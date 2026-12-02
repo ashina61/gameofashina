@@ -1,0 +1,94 @@
+{
+  "5": {
+    "source": [
+      1774,
+      887
+    ],
+    "sourceBytes": 1900876,
+    "sourceSHA256": "ac0ae21f8b3aa9005dd418bbbdc94d5198eb2e660eabdf02ffdc48afa2ef3e1e",
+    "sourceFullyTransparent": 870886,
+    "files": {
+      "full": {
+        "width": 960,
+        "height": 381,
+        "bytes": 123132,
+        "fullyTransparent": 132826
+      },
+      "sm": {
+        "width": 480,
+        "height": 190,
+        "bytes": 38370,
+        "fullyTransparent": 31983
+      }
+    }
+  },
+  "10": {
+    "source": [
+      1774,
+      887
+    ],
+    "sourceBytes": 1990007,
+    "sourceSHA256": "c3cb4f423a24f877fd2fcae0d0fd751a196ae4bb2c6a4588d2a97880954a70be",
+    "sourceFullyTransparent": 828007,
+    "files": {
+      "full": {
+        "width": 960,
+        "height": 365,
+        "bytes": 117970,
+        "fullyTransparent": 121027
+      },
+      "sm": {
+        "width": 480,
+        "height": 183,
+        "bytes": 36638,
+        "fullyTransparent": 29538
+      }
+    }
+  },
+  "15": {
+    "source": [
+      1774,
+      887
+    ],
+    "sourceBytes": 2498936,
+    "sourceSHA256": "a0babb949e062687ddbd8de42b40cde7974b2b669d06ead619a6cf5c7e22e395",
+    "sourceFullyTransparent": 679740,
+    "files": {
+      "full": {
+        "width": 960,
+        "height": 458,
+        "bytes": 158936,
+        "fullyTransparent": 165481
+      },
+      "sm": {
+        "width": 480,
+        "height": 229,
+        "bytes": 48556,
+        "fullyTransparent": 40268
+      }
+    }
+  },
+  "20": {
+    "source": [
+      1536,
+      1024
+    ],
+    "sourceBytes": 2700553,
+    "sourceSHA256": "f175eb26a5a004b56fa251529d4cd37b13f7cd1c8dca438004a8099ba05a66b1",
+    "sourceFullyTransparent": 744115,
+    "files": {
+      "full": {
+        "width": 960,
+        "height": 545,
+        "bytes": 174380,
+        "fullyTransparent": 171261
+      },
+      "sm": {
+        "width": 480,
+        "height": 273,
+        "bytes": 54148,
+        "fullyTransparent": 41844
+      }
+    }
+  }
+}
