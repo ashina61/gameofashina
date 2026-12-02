@@ -34,7 +34,7 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
 }) {
   const here = activeCity(empire)
   const [sel, setSel] = useState<IslandId | null>(null)
-  const maxX = Math.max(...ISLANDS.map(i => i.x)) + 1.5, maxY = Math.max(...ISLANDS.map(i => i.y)) + 1.5
+  const maxX = Math.max(...ISLANDS.map(i => i.x)) + 2.35, maxY = Math.max(...ISLANDS.map(i => i.y)) + 2.25
   const W = maxX * U, H = maxY * U
   const routes = useMemo(() => empire.cities.filter(c => c.id !== here.id).map(c => ISLANDS.find(i => i.id === c.islandId)!), [empire.cities, here.id])
   const home = ISLANDS.find(i => i.id === here.islandId)!
@@ -78,8 +78,22 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
     el.scrollLeft = Math.max(0, point.x * scale - el.clientWidth / 2)
     el.scrollTop = Math.max(0, point.y * scale - el.clientHeight / 2)
   }
+  const choices = ISLANDS.map(i => ({
+    ...i, travel: seaTravelMs(here.islandId, i.id, here.game),
+    owned: empire.cities.some(c => c.islandId === i.id),
+  })).sort((a, b) => a.travel - b.travel)
+  const preview = sel && sel !== home.id ? at(sel) : null
+  const origin = at(home.id)
   return <div className="world-map">
-    <div className="atlas-map-tools"><label htmlFor="atlas-island">Ada seç</label><select id="atlas-island" value={sel ?? ''} onChange={e => { if (e.target.value) selectIsland(e.target.value as IslandId) }}><option value="">16 ada · bir ada seç</option>{ISLANDS.map(i => <option key={i.id} value={i.id}>{i.name} [{i.x}:{i.y}]{empire.cities.some(c => c.islandId === i.id) ? ' · Şehrin' : ''}</option>)}</select></div>
+    <div className="atlas-map-tools">
+      <label htmlFor="atlas-island">Ada seç</label>
+      <select id="atlas-island" value={sel ?? ''} onChange={e => e.target.value ? selectIsland(e.target.value as IslandId) : setSel(null)}>
+        <option value="">{ISLANDS.length} ada · yakından uzağa</option>
+        {choices.map(i => <option key={i.id} value={i.id}>
+          {i.name} · {i.specialty} · {i.id === home.id ? 'Buradasın' : '~' + clock(i.travel)}{i.owned && i.id !== home.id ? ' · Şehrin' : ''}
+        </option>)}
+      </select>
+    </div>
     <MapViewport width={W} height={H} viewportRef={scroller} className="world-map-scroll">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label="Dünya haritası, adalar">
         <defs>
@@ -101,6 +115,10 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
             <path d={d} stroke="#f6ecd6" strokeWidth="2.2" strokeDasharray="7 6" fill="none" markerEnd="url(#wm-arrow)" />
           </g>
         })}
+        {preview && <g className="wm-route-preview" aria-hidden="true">
+          <path d={['M',origin.x,origin.y,'L',preview.x,preview.y].join(' ')} fill="none" stroke="#0e2a33" strokeWidth="5" />
+          <path d={['M',origin.x,origin.y,'L',preview.x,preview.y].join(' ')} fill="none" stroke="#fde59c" strokeWidth="2.4" strokeDasharray="3 6" />
+        </g>}
         {/* Yapay rakiplerin kendi aralarındaki savaşlar: kızıl, akan kesikli çizgi. */}
         {wars.map(w => w.same
           ? <g key={w.id} className="wm-war-mark" transform={`translate(${w.x1} ${w.y1 - 26})`}><title>{w.title}</title><circle r="8" fill="#8a1f14" stroke="#f6ecd6" strokeWidth="1.5" /><path d="M-4 -4 L4 4 M4 -4 L-4 4" stroke="#fff4d8" strokeWidth="1.8" strokeLinecap="round" /></g>
@@ -117,7 +135,7 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
           const mine = empire.cities.find(c => c.islandId === i.id)
           const rv = RIVALS.filter(r => r.islandId === i.id).length
           const active = i.id === sel
-          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-pressed={active}
+          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı'} aria-pressed={active}
             onClick={() => setSel(i.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(i.id) } }}>
             <rect x={cx - 35} y={cy - 36} width="70" height="80" fill="transparent" />
             {/* Ada, kendi boyalı ada görselinden kırpılmış simgeyle çizilir (tools/art/island-thumbs.py). */}
@@ -126,15 +144,16 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
             <ellipse cx={cx} cy={cy + 6} rx="27" ry="29" fill="none" stroke="#e8f6f1" strokeOpacity=".55" strokeWidth="1.6" strokeDasharray="3 5" className="wm-foam" />
             <image href={asset(`/images/game/islands/map-${i.id}.webp`)} x={cx - 25} y={cy - 30} width="50" height="60" preserveAspectRatio="xMidYMid meet" />
             {active && <ellipse cx={cx} cy={cy} rx="31" ry="35" fill="none" stroke="#fff2bf" strokeWidth="2.2" strokeDasharray="6 4" />}
-            <circle cx={cx - 21} cy={cy + 22} r="5" fill={LUX_TINT[i.luxury]} stroke="#f6ecd6" strokeWidth="1.3"><title>Lüks yatağı</title></circle>
+            <circle cx={cx - 21} cy={cy + 22} r="5" fill={LUX_TINT[i.luxury]} stroke="#f6ecd6" strokeWidth="1.3"><title>{i.specialty} yatağı</title></circle>
             {mine && <g><circle cx={cx} cy={cy - 2} r="7" fill="#b3261e" stroke="#f6ecd6" strokeWidth="1.5" /><path d={`M${cx - 3} ${cy - 2} l2 2 4 -4`} stroke="#fff" strokeWidth="1.6" fill="none" /></g>}
             {Array.from({ length: rv }, (_, k) => <circle key={k} cx={cx + 10 + k * 7} cy={cy + 10} r="3.5" fill="#24406e" stroke="#f6ecd6" strokeWidth="1" />)}
-            <text x={cx} y={cy + 44} className={active ? 'wm-label is-active' : 'wm-label'}>{i.name}</text>
+            <text x={cx} y={cy + 41} className={active ? 'wm-label is-active' : 'wm-label'}>{i.name}</text>
+            <text x={cx} y={cy + 55} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{i.specialty}</text>
           </g>
         })}
       </svg>
     </MapViewport>
-    <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{wars.length > 0 && <span><i className="wm-dot wm-war" />Savaş</span>}</div>
+    <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{wars.length > 0 && <span><i className="wm-dot wm-war" />Savaş</span>}</div>
     {!sel && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
     {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} missing={missing} colonyCost={colonyCost} onClose={() => setSel(null)}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={onViewIsland} />}
@@ -156,20 +175,30 @@ function IslandSheet({ empire, now, id, missing, colonyCost, onClose, onSelectCi
       <button type="button" className="bp-back bp-close" onClick={onClose} aria-label={t.action.close}><X /></button>
     </header>
     <div className="bp-scroll wm-sheet">
+      <dl className="wm-decision">
+        <div><dt>Kaynak</dt><dd>{island.specialty}</dd></div>
+        <div><dt>Deniz yolu</dt><dd>{id === here.islandId ? 'Buradasın' : '~' + clock(travel)}</dd></div>
+        <div><dt>Yerleşim</dt><dd>{own ? own.name : rivals.length + ' rakip'}</dd></div>
+      </dl>
+      {!own && <div className="atlas-colony" id="atlas-colony-requirements">
+        <p>Koloni bedeli: <strong>{colonyCost}</strong></p>
+        {missing && <p className="atlas-warning">Önce: {missing}</p>}
+      </div>}
       <div className="batch-row">
-        <GameButton variant="outline" onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>
+        <GameButton variant={own?.id === here.id || (!own && missing) ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>
         {own
-          ? <GameButton onClick={() => onSelectCity(own.id)} disabled={own.id === here.id}>{own.id === here.id ? 'Bu şehir' : 'Şehre git'}</GameButton>
-          : <GameButton disabled={!!missing} onClick={() => onColonize(id)}>Koloni kur</GameButton>}
+          ? own.id !== here.id && <GameButton onClick={() => onSelectCity(own.id)}>Şehre git</GameButton>
+          : <GameButton disabled={!!missing} aria-describedby="atlas-colony-requirements" onClick={() => onColonize(id)}>Koloni kur</GameButton>}
       </div>
-      {!own && <div className="atlas-colony"><p>Koloni bedeli: {colonyCost}.</p>{missing && <p className="atlas-warning">{missing}</p>}</div>}
-      <div className="atlas-island-heading"><img src={asset(`/images/game/islands/map-${id}.webp`)} alt="" width={64} height={64} /><p><strong>{island.specialty} yatağı</strong><br />Harika: {MIRACLES[island.wonder].wonder}<br />[{island.x}:{island.y}]</p></div>
-      <ul className="wm-facts">
-        <li><Crown className="size-4" />{own ? `Şehrin: ${own.name} (Divanhane ${own.game.buildings.divan})` : 'Burada şehrin yok'}</li>
-        {rivals.map(r => <li key={r.id}><span className="wm-dot wm-rival" />{r.city} · {r.ruler} · Sv. {rivalLevel(empire, r, now)} (yapay rakip){rivalWarLine(empire, r.id) ? ` · ⚔ ${rivalWarLine(empire, r.id)!.split(' (')[0]}` : ''}</li>)}
-        <li><Anchor className="size-4" />Üç bağımsız yerleşim: köy, korsan ini, asi kalesi</li>
-        {id !== here.islandId && <li><KumSaatiArt className="size-4" />{here.name} şehrinden deniz yolu ~{clock(travel)}</li>}
-      </ul>
+      <details className="wm-island-details">
+        <summary>Ada ayrıntıları</summary>
+        <ul className="wm-facts">
+          <li><Crown className="size-4" />Harika: {MIRACLES[island.wonder].wonder} · [{island.x}:{island.y}]</li>
+          {rivals.map(r => <li key={r.id}><span className="wm-dot wm-rival" />{r.city} · {r.ruler} · Sv. {rivalLevel(empire, r, now)} (yapay rakip){rivalWarLine(empire, r.id) ? ' · ⚔ ' + rivalWarLine(empire, r.id)!.split(' (')[0] : ''}</li>)}
+          <li><Anchor className="size-4" />Üç bağımsız yerleşim: köy, korsan ini, asi kalesi</li>
+          {id !== here.islandId && <li><KumSaatiArt className="size-4" />Deniz yolu hesabı: {here.name} şehrinden</li>}
+        </ul>
+      </details>
     </div>
   </BottomSheet>
 }

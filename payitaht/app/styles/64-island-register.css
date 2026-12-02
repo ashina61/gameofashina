@@ -67,3 +67,12 @@
 .game-shell.has-page .island-view { visibility: hidden; pointer-events: none; }
 .game-shell.has-page > .bp[role='dialog'] { background-color: var(--c-parch); }
 .game-shell.has-page > .bp[role='dialog'] > .bp-scroll { background-color: var(--c-parch); }
+
+/* Preserve the painted labels while distinguishing ownership and resources. */
+.island-toolbar .island-key-facts { display: flex; flex-wrap: wrap; gap: 2px 8px; font-size: 12px; }
+.island-key-facts > span { color: var(--c-gold-pale); }
+.island-label:has(> .island-kind-mark), .island-city .island-label { display: inline-flex; align-items: center; gap: 4px; }
+.island-label > svg { width: 14px; height: 14px; }
+.island-kind-mark { display: inline-block; width: 7px; height: 7px; background: #e5c76e; transform: rotate(45deg); }
+.island-rival .island-kind-mark { background: #8cb9ee; border-radius: 50%; transform: none; }
+.island-map-note > p { margin: 0; }
