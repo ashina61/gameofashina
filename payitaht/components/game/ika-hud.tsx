@@ -7,7 +7,7 @@
  * altta Şehir, Ada, Harita, İttifak, Görevler ana menüsü.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Shield, ChevronDown, Swords, Gift } from './ui-art'
+import { Castle, ChevronDown, Compass, Gift, ScrollText, Shield, Swords, TreePalm } from './ui-art'
 import { cn } from '@/lib/utils'
 import {
   LUXURY_NAMES, might, BUILDINGS, UNITS, actionPoints, capacity, fullResources, maxPopulation, population, rates, researchReason, RESEARCH_IDS, type Game, formatRate, formatShort, luxuryRates, growthRate,
@@ -17,7 +17,7 @@ import { actionsInUse } from '@/lib/game/expeditions'
 import { luxuryIcons } from './game-widgets'
 import { AkceArt, HamleArt, IlimArt, KeresteArt, NufusArt } from './resource-art'
 import { AdvisorPortrait, type AdvisorId } from './advisor-portraits'
-import { ApprovedArt, RoyalCrest } from './approved-court-art'
+import { RoyalCrest } from './approved-court-art'
 import { CountUp } from './count-up'
 import { profileOf } from '@/lib/game/profile'
 import type { BadgeMode } from '@/lib/game/badges'
@@ -226,20 +226,19 @@ export type IkaNavKey = 'city' | 'island' | 'map' | 'alliance' | 'objectives'
 /** ALT MENÜ: Şehir, Ada, Harita, İttifak, Görevler. Onaylı boyalı oyun sanatı kullanır. */
 export function IkaNav({ active, badges, modes, onSelect }: { active: IkaNavKey | null; badges: Partial<Record<IkaNavKey, number>>; modes?: Partial<Record<IkaNavKey, BadgeMode>>; onSelect: (k: IkaNavKey) => void }) {
   const [tap, setTap] = useState<{ key: IkaNavKey; stamp: number } | null>(null)
-  const items: { key: IkaNavKey; label: string; art: string }[] = [
-    { key: 'city', label: 'Şehir', art: 'nav-city.webp' },
-    { key: 'island', label: 'Ada', art: 'nav-island.webp' },
-    { key: 'map', label: 'Harita', art: 'nav-map.webp' },
-    { key: 'alliance', label: 'İttifak', art: 'nav-alliance.webp' },
-    { key: 'objectives', label: 'Görevler', art: 'nav-quests.webp' },
-  ]
-  return <nav className="ika-nav exact-nav" aria-label="Oyun menüsü" style={{ '--exact-bottom': `url("${asset('/images/game/ui/exact-hud/bottom.webp')}")`, '--exact-wood': `url("${asset('/images/game/ui/exact-hud/wood.webp')}")` } as React.CSSProperties}>{items.map((i, index) => <button key={i.key} type="button"
-    className={cn('ika-nav-item', i.key === 'map' && 'ika-nav-center', active === i.key && 'ika-nav-active')} data-nav={i.key} data-news={badges[i.key] ?? 0} aria-current={active === i.key ? 'page' : undefined}
-    aria-label={(badges[i.key] ?? 0) > 0 ? `${i.label}: ${badges[i.key]} yeni` : i.label} onClick={() => { setTap(previous => ({ key: i.key, stamp: (previous?.stamp ?? 0) + 1 })); onSelect(i.key) }}>
-    <span className="ika-nav-paint" aria-hidden="true" style={{ backgroundPosition: `${index * 25}% center` }}>{i.key === 'objectives' && <span className="ika-nav-clear-seal" />}</span>
-    {tap?.key === i.key && <span key={tap.stamp} className="ika-nav-tap-flash" aria-hidden="true" />}
-    <span className="ika-nav-icon" aria-hidden="true"><ApprovedArt src={i.art} alt="" className="ika-nav-approved-art" /></span><span className="ika-nav-label">{i.label}</span>
-    {(badges[i.key] ?? 0) > 0 && <Badge n={badges[i.key]!} mode={modes?.[i.key] ?? 'count'} />}
+  const items = [
+    { key: 'city', label: 'Şehir', Icon: Castle },
+    { key: 'island', label: 'Ada', Icon: TreePalm },
+    { key: 'map', label: 'Harita', Icon: Compass },
+    { key: 'alliance', label: 'İttifak', Icon: Shield },
+    { key: 'objectives', label: 'Görevler', Icon: ScrollText },
+  ] satisfies { key: IkaNavKey; label: string; Icon: typeof Castle }[]
+  return <nav className="ika-nav exact-nav compact-nav" aria-label="Oyun menüsü" style={{ '--exact-wood': `url("${asset('/images/game/ui/exact-hud/wood.webp')}")` } as React.CSSProperties}>{items.map(({ key, label, Icon }) => <button key={key} type="button"
+    className={cn('ika-nav-item', key === 'map' && 'ika-nav-center', active === key && 'ika-nav-active')} data-nav={key} data-news={badges[key] ?? 0} aria-current={active === key ? 'page' : undefined}
+    aria-label={(badges[key] ?? 0) > 0 ? `${label}: ${badges[key]} yeni` : label} onClick={() => { setTap(previous => ({ key, stamp: (previous?.stamp ?? 0) + 1 })); onSelect(key) }}>
+    {tap?.key === key && <span key={tap.stamp} className="ika-nav-tap-flash" aria-hidden="true" />}
+    <span className="ika-nav-icon" aria-hidden="true"><Icon size={24} className="ika-nav-approved-art" /></span><span className="ika-nav-label">{label}</span>
+    {(badges[key] ?? 0) > 0 && <Badge n={badges[key]!} mode={modes?.[key] ?? 'count'} />}
   </button>)}</nav>
 }
 

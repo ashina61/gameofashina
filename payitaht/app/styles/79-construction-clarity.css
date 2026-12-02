@@ -23,3 +23,39 @@
   .game-shell.has-building-preview .building-inspector { animation: none; }
 }
 .game-shell.has-building-preview .building-inspector-effects > summary { min-height: 44px; padding-block: 12px; font: 700 14px/1.4 Georgia,serif; cursor: pointer; }
+
+/* Core buildings: motor-backed benefits before art and background notes. */
+.game-shell.has-building-preview .building-inspector-core {
+  /* Size to the rows, not a screen percentage; reserve both HUD regions. */
+  max-height: calc(100dvh - var(--ika-top) - var(--ika-nav) - 18px);
+}
+.game-shell.has-building-preview .building-inspector-core .building-inspector-content { padding: 6px 12px 0; }
+.building-inspector-comparison { color: var(--c-ink); }
+.building-inspector-levels { margin: 0; font-size: .875rem; font-weight: 700; line-height: 1.35; }
+.building-inspector-comparison dl { margin: 4px 0 0; }
+.building-inspector-comparison dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 6px;
+  border-top: 1px solid var(--c-parch-edge);
+  padding-block: 4px;
+}
+.building-inspector-comparison :is(dt, dd) { margin: 0; font-size: .875rem; line-height: 1.3; overflow-wrap: anywhere; }
+.building-inspector-comparison dd { text-align: end; font-variant-numeric: tabular-nums; }
+.building-inspector-arrow { color: var(--c-ink-soft); }
+.building-inspector-context > summary {
+  display: list-item;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 11px 0;
+  border-top: 1px solid var(--c-parch-edge);
+  cursor: pointer;
+  color: var(--c-ink);
+  font-size: .875rem;
+  font-weight: 700;
+}
+.game-shell.has-building-preview .building-inspector-core .building-inspector-details {
+  min-height: 44px;
+  font-size: .875rem;
+}
