@@ -14,7 +14,7 @@ import { RivalPortrait } from './deep-art'
 import { Hint } from './hint'
 import { CourtTabs } from './court-kit'
 import { useState } from 'react'
-import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, Minus, Plus, Ship, Anchor, Skull, Flag, Bookmark, BookmarkCheck, Trash2 } from './ui-art'
+import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, LockKeyhole, Minus, Plus, Ship, Anchor, Skull, Flag, Bookmark, BookmarkCheck, Trash2 } from './ui-art'
 import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
 import { asset, buildingImage } from '@/lib/asset'
@@ -72,7 +72,7 @@ export function IslandView({ empire, islandId, now, onCity, onIsland, onMine, on
       <GameButton size="sm" variant="outline" onClick={onReports}><ScrollText aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Raporlar{unread > 0 ? ` · ${unread}` : ''}</span></GameButton>
     </div>
     <MapViewport key={island.id} width={layout.size[0]} height={layout.size[1]} fitContain className="island-map-viewport">
-    <div className="island-map" style={{ backgroundImage: `url(${asset('/images/game/terrain/world-sea.webp')})`, backgroundSize: 'cover' }}>
+    <div className="island-map">
       <img className="island-bg" src={asset('/images/game/islands/settlement-map-v2.webp')} alt="" width={layout.size[0]} height={layout.size[1]} />
       {city && <button className="island-spot island-city" style={place('city')} onClick={home ? onCity : undefined} disabled={!home} aria-label={`${city.name} şehri`}>
         <img src={buildingImage('divan', city.game.buildings.divan)} alt="" />
@@ -80,7 +80,7 @@ export function IslandView({ empire, islandId, now, onCity, onIsland, onMine, on
       </button>}
       <button className="island-spot island-mine" style={place('mine')} onClick={home ? onMine : undefined} disabled={!home} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
         <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />
-        <span className="island-label"><span className="island-kind-mark" aria-hidden="true" /><strong>{LUXURY_NAMES[island.luxury]} madeni</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
+        <span className="island-label">{home ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{LUXURY_NAMES[island.luxury]} madeni</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
       </button>
       {npcs.map(npc => {
         const state = npcState(empire, npc.id)
@@ -94,7 +94,7 @@ export function IslandView({ empire, islandId, now, onCity, onIsland, onMine, on
       })}
       {<button disabled={!home} className="island-spot island-forest" style={place('forest')} onClick={onForest} aria-label={home ? `Ada ormanı, seviye ${active.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
         <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />
-        <span className="island-label"><span className="island-kind-mark" aria-hidden="true" /><strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
+        <span className="island-label">{home ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
       {layout.reserved.map((site, i) => <div key={site.id} className="island-reserved" style={{ left: `${site.at[0] * 100}%`, top: `${site.at[1] * 100}%` }} aria-label={`Boş yerleşim alanı ${i + 1}`}><Flag aria-hidden="true" /><span>Boş alan {i + 1}</span></div>)}
       {rivals.map((r, i) => {
@@ -112,7 +112,7 @@ export function IslandView({ empire, islandId, now, onCity, onIsland, onMine, on
     </MapViewport>
     <div className="island-map-note">
       <p>Harika: {MIRACLES[island.wonder].wonder} · {rivals.length} yapay rakip · {layout.reserved.length} boş alan</p>
-      <p>{home ? 'Üretim için madene veya ormana dokun.' : city ? 'Üretimi yönetmek için Şehirler’den bu şehre geç.' : 'Koloni şartlarını Dünya Haritası’ndaki ada kartında gör.'}</p>
+      <p>{home ? 'Üretim: maden ve orman.' : city ? 'Üretim için bu şehre geç.' : 'Koloni şartları: Dünya Haritası.'}</p>
     </div>
   </section>
 }
