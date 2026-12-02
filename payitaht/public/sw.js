@@ -1,9 +1,11 @@
-const CACHE = 'payitaht-shell-v169'
+const CACHE = 'payitaht-shell-v170'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/medrese-${level}${size}.webp`))),
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/ambar-${level}${size}.webp`))),
+  ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/konut-${level}${size}.webp`))),
+  ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/kereste-${level}${size}.webp`))),
   ...['liman','liman-duz','tersane','tersane-duz'].flatMap(id => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-v9/${id}${size}.webp`))),
   ...['ambar','kereste'].flatMap(id => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-v8/${id}${size}.webp`))),
   ...['ormanci','mimar','gozlukcu','hamam','konut'].flatMap(id => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-v7/${id}${size}.webp`))),
