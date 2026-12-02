@@ -2,6 +2,9 @@ import { LIVE_SLOTS } from './live-adapter'
 import { asset, buildingArtKey, buildingImage, buildingStage, type ArtSize, type CoastFacing } from '@/lib/asset'
 import bounds from './parcel-art-bounds.json'
 import growthBounds from './divan-growth-bounds.json'
+import medreseGrowthArt from './medrese-growth-art.json'
+import ambarGrowthArt from './ambar-growth-art.json'
+import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
 
@@ -87,14 +90,24 @@ const waterfrontArt = new Set(['liman','liman-duz','tersane','tersane-duz','kors
 export function parcelBuildingName(id:string,index:number|null|undefined){
  return id==='korsan_kalesi'&&index!=null&&index>=25&&index<=27?'korsan_kalesi-iskele':id
 }
-export function divanStage(level:number):1|5|10|15|20 {
- return level>=20?20:level>=15?15:level>=10?10:level>=5?5:1
+export const divanStage = buildingVisualMilestone
+export const medreseStage = buildingVisualMilestone
+type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][]}
+const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Map([
+ ['medrese',medreseGrowthArt],
+ ['ambar',ambarGrowthArt],
+])
+function growthArt(id:string,level:number):GrowthArt|undefined {
+ return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]
 }
 export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
- return id==='divan'?`divan-growth-${divanStage(level)}`:buildingArtKey(id,level,facing)
+ if(id==='divan')return `divan-growth-${divanStage(level)}`
+ if(growthArtByBuilding.has(id))return `${id}-growth-${buildingVisualMilestone(level)}`
+ return buildingArtKey(id,level,facing)
 }
 export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:ArtSize='sm'){
  if(id==='divan'&&divanStage(level)<20)return asset(`/images/game/buildings/parcel-growth/divan-${divanStage(level)}${size==='sm'?'-sm':''}.webp`)
+ if(growthArt(id,level))return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
  const name=(id==='liman'||id==='tersane')&&facing==='straight'?id+'-duz':id
  if(id==='liman'||id==='tersane')return asset(`/images/game/buildings/parcel-v9/${name}${size==='sm'?'-sm':''}.webp`)
  if(name==='ambar'||name==='kereste')return asset(`/images/game/buildings/parcel-v8/${name}${size==='sm'?'-sm':''}.webp`)
@@ -110,6 +123,8 @@ export function cityArtOutline(id:string,level:number,size:ArtSize){
   const record=growthBounds as Record<string,Record<ArtSize,number[][]>>
   return record[divanStage(level)][size].map(([x,y])=>({x,y}))
  }
+ const growth=growthArt(id,level)
+ if(growth)return growth.bounds[size].map(([x,y])=>({x,y}))
  const key=id==='kisla'?'kisla':id.startsWith('__')?id:`${id}-${buildingStage(level)}`
  return (bounds as Record<string,Record<string,number[][]>>)[key]?.[size]?.map(([x,y])=>({x,y}))
 }
@@ -162,8 +177,9 @@ const workshopWidth: Record<string, number> = {
 const groundSurveys: Record<string, number[][]> = buildingContacts
 const artFrames = new Map<string, ReturnType<typeof parcelArtFrame> & {groundPolygon:ParcelPoint[]}>()
 
-export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip=false){
- const key = JSON.stringify([id,p.index,width,height,flip,outline])
+export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip=false,level=1){
+ const growth=growthArt(id,level)
+ const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground])
  const cached = artFrames.get(key)
  if(cached)return cached
 
@@ -175,7 +191,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const dock=p.index>=25&&p.index<=27
  const isLand=p.index<25
  const shoreContact=dock?COAST_CONTACTS[id]:undefined
- const measured=(isLand||shoreContact)?groundSurveys[id]:undefined
+ const measured=(isLand||shoreContact)?growth?.ground??groundSurveys[id]:undefined
  const ground=measured?.map(([x,y])=>projectSource({x,y}))??points
  const groundX=ground.map(q=>q.x), groundY=ground.map(q=>q.y)
  const shorePin=shoreContact?projectSource(shoreContact):undefined

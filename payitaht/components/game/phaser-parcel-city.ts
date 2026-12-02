@@ -213,7 +213,7 @@ export class ParcelCityScene extends CityScene {
     const source=this.textures.get(key).getSourceImage() as HTMLImageElement,size:ArtSize=level>0?cityArtSize():'full'
     const name=level>0?(facing==='straight'?variant+'-duz':variant):'__site',flip=facing?facing==='right':this.state.flips.includes(id)
     const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
-    const f=cityBuildingArtFrame(name,p,source.width,source.height,outline,flip)
+    const f=cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
     if(f.width<=0||f.height<=0)return
     if(p.index<25)this.drawContactShade(p,f.groundPolygon)
     const image=this.add.image(f.x,f.y,key).setDisplaySize(f.width,f.height).setFlipX(flip).setDepth(p.center.y+1)

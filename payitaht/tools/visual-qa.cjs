@@ -44,7 +44,7 @@ async function main() {
         diagnostics.missingGameAssets.push(`${label}: ${response.status()} ${url}`)
       }
       // Telefon boyu kopya (-sm, V2 Faz 6.1) aynı aşama sayılır.
-      if (/\/images\/game\/buildings\/[a-z0-9_-]+-[123](?:-sm)?\.webp(?:\?|$)/.test(url) || /\/images\/game\/buildings\/(?:parcel-v[0-9]+|painted-town-v1)\/[a-z0-9_-]+(?:-sm)?\.webp(?:\?|$)/.test(url)) {
+      if (/\/images\/game\/buildings\/[a-z0-9_-]+-[123](?:-sm)?\.webp(?:\?|$)/.test(url) || /\/images\/game\/buildings\/(?:parcel-v[0-9]+|painted-town-v1|parcel-growth)\/[a-z0-9_-]+(?:-sm)?\.webp(?:\?|$)/.test(url)) {
         buildingStageLoads.add(url.split('?')[0].replace(/-sm\.webp$/, '.webp'))
       }
     })
@@ -232,7 +232,7 @@ async function main() {
       }
     }
     if (width === 390) {
-      for (const expected of ['cami.webp', 'saray.webp', 'konut.webp', 'kisla.webp', 'medrese.webp', 'carsi.webp', 'kereste.webp', 'ambar.webp', 'elcilik.webp', 'hamam.webp', 'kahvehane.webp', 'muze.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
+      for (const expected of ['cami.webp', 'saray.webp', 'konut.webp', 'kisla.webp', 'medrese-5.webp', 'carsi.webp', 'kereste.webp', 'ambar-5.webp', 'elcilik.webp', 'hamam.webp', 'kahvehane.webp', 'muze.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
       const specialists = path.join(out, `city-crafts-upgrade-${label}.png`)

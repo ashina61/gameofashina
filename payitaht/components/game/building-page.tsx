@@ -27,6 +27,7 @@ import { CostTokens } from './stat-kit'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { BuildingVisualProgress } from './building-visual-progress'
 import {
   BUILDINGS, BUILDING_EFFECTS, LUXURY_IDS, LUXURY_NAMES, MAX_LEVEL, RESEARCH, RESOURCE_IDS, RESOURCE_NAMES,
   actionPoints, activeJob, armyUpkeep, buildReason, contentment, corruption, cost, duration,
@@ -308,6 +309,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
       spies={<><ArmyPanel game={game} onRecruit={onRecruit} onBuild={onBuildingNav} home="elcilik" register />{children}<GameButton variant="outline" onClick={() => onBuildingNav('siginak')}>Gizli Sığınak</GameButton></>}
       development={<><UpgradeDock game={game} id={id} onBuild={onBuild} /><Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
         {forecast.length > 0 && <Box title="Sonraki seviyeler"><Table head={['Sv.', 'Maliyet', 'Süre']} rows={forecast.map(f => [`${f.level}`, <span key="c" className="bp-mini-costs">{RESOURCE_IDS.filter(r => f.price[r] > 0).map(r => <span key={r}><ResIcon id={r} />{num(f.price[r])}</span>)}</span>, time(f.seconds)])} /></Box>}
+        <BuildingVisualProgress id={id} level={level} />
         <details className="building-description"><summary>Yapı bilgisi ve düzenleme</summary><p>{b.description}</p>
         {level > 0 && <div className="management-tools"><GameButton variant="outline" onClick={onFlip}>Yönünü çevir</GameButton>{id !== 'divan' && <><GameButton variant="outline" onClick={onMove}>Başka arsaya taşı</GameButton><GameButton variant="destructive" onClick={() => setRazing(v => !v)}>Yapıyı yık</GameButton></>}</div>}
         {razing && <DemolishConfirm game={game} id={id} onCommand={onCommand} onClose={() => setRazing(false)} />}</details></>} />
@@ -355,6 +357,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
         <figcaption>Seviye {level}</figcaption>
       </figure>}
       {id === 'medrese' && <figure className="academy-banner"><img src={asset('/images/game/ui/medrese/library.webp')} alt="Osmanlı medresesinde ilim meclisi" /><figcaption>Seviye {level}</figcaption></figure>}
+      <BuildingVisualProgress id={id} level={level} facing={facing} />
       <details className="building-description"><summary>{b.name} hakkında</summary><p>{b.description}</p></details>
       {level > 0 && <details className="building-operations"><summary>Yapı işlemleri</summary><div>
         {movable && b.art && coast && <GameButton variant="outline" onClick={() => coastId && onCommand({ type: 'face', id: coastId, facing: nextFacing })}><RotateCw />Yön: {facingLabel}</GameButton>}
