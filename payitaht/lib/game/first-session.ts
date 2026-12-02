@@ -5,8 +5,8 @@ type Step = { title: string; action: string; building?: BuildingId; choosePlot?:
 const STEPS: Record<string, Step> = {
   'first-upgrade': { title: 'Divanhaneyi yükselt', action: 'Divanhaneyi aç', building: 'divan' },
   'first-academy': { title: 'Medreseyi kur', action: 'Arsa seç', building: 'medrese', choosePlot: true },
-  'first-worker': { title: 'Medresede ilim üret', action: 'Âlim ata' },
-  'first-research': { title: 'İlk araştırmanı tamamla', action: 'Araştır' },
+  'first-worker': { title: 'İlk âlimini ata', action: 'Medreseyi aç' },
+  'first-research': { title: 'İlk araştırmanı tamamla', action: 'Araştırmaya git' },
   barracks: { title: 'Kışlayı kur', action: 'Arsa seç', building: 'kisla', choosePlot: true },
   walls: { title: 'Şehir surlarını inşa et', action: 'Surları aç', building: 'surlar' },
   troops: { title: 'Beş kara askeri yetiştir', action: 'Asker eğit' },
@@ -38,4 +38,13 @@ export function firstSessionStep(game: Game) {
   const status = build ? build.start > game.updatedAt ? 'İnşaat sırasında' : 'İnşaat sürüyor'
     : study ? 'Araştırma sürüyor' : training ? 'Eğitim sürüyor' : null
   return { ...step, objective, index, done, job, status }
+}
+
+/** Shared presentation for the city's guide and the matching objective card. */
+export function firstSessionLabels(step: NonNullable<ReturnType<typeof firstSessionStep>>) {
+  return {
+    progress: `İlk adımlar · ${step.index + 1}/${GUIDED_STEPS}`,
+    status: step.done ? 'Ödül hazır' : step.status ?? 'Sıradaki hedef',
+    action: step.done ? 'Ödülü al' : step.job ? 'İncele' : step.action,
+  }
 }

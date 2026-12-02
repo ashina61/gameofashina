@@ -16,6 +16,7 @@ import { asset } from '@/lib/asset'
 import { capitalCity, colonyPalaceLevel, COLONY_COST, type Empire } from '@/lib/game/empire'
 import { luxuryCost, unitLuxuryCost } from '@/lib/game/engine'
 import { effectLines } from '@/lib/game/building-info'
+import { firstSessionStep } from '@/lib/game/first-session'
 import { FIELD_ROW_NAMES, ROLE_NAMES } from '@/lib/game/glossary'
 import { Term } from './term'
 import { actionPoints, armyUpkeep, type UnitRole } from '@/lib/game/engine'
@@ -69,6 +70,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
   const sel = picked && RESEARCH[picked].branch === branch ? picked : firstOpen(branch) ?? ids[0]
   const rate = rates(game).knowledge
   const r = RESEARCH[sel], reason = researchReason(game, sel), state = researchState(game, sel)
+  const firstStudy = sel === 'tools' && state === 'open' && firstSessionStep(game)?.objective.id === 'first-research'
   const short = Math.max(0, r.cost - game.resources.knowledge)
   // Dal sayfaları: şeride dokununca kaydırılır, parmakla kaydırınca dal değişir.
   const pager = useRef<HTMLDivElement>(null)
@@ -109,7 +111,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
     </div>
     <article ref={detail} tabIndex={-1} aria-label={`${r.name} araştırması`} className={`rs-detail is-${state}`}>
       <div className="rs-detail-top"><ResearchEmblem id={sel} size={48} state={state} />
-        <span><span className="eyebrow">{RESEARCH_BRANCHES.find(b => b.key === branch)!.title.toLocaleUpperCase('tr')} · {ids.indexOf(sel) + 1}. ARAŞTIRMA</span><h3>{r.name}</h3></span></div>
+        <span><span className="eyebrow">{firstStudy ? 'İLK ARAŞTIRMA İÇİN ÖNERİLEN' : `${RESEARCH_BRANCHES.find(b => b.key === branch)!.title.toLocaleUpperCase('tr')} · ${ids.indexOf(sel) + 1}. ARAŞTIRMA`}</span><h3>{r.name}</h3></span></div>
       <p className="rs-effect"><b>Etkisi:</b> {r.description}</p>
       <ul className="rs-needs">
         {r.needs && <li className={game.research.includes(r.needs) ? 'is-ok' : 'is-no'}>{game.research.includes(r.needs) ? <Check className="size-3" /> : <LockKeyhole className="size-3" />}{RESEARCH[r.needs].name}</li>}

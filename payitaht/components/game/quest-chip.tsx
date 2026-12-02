@@ -2,8 +2,8 @@
 
 import { ChevronRight, Gift, Hammer, ScrollText } from './ui-art'
 import { flyGoods } from '@/lib/fx'
-import { BUILDINGS, GUIDED_STEPS, OBJECTIVES, timeLeft, type BuildingId, type Game } from '@/lib/game/engine'
-import { firstSessionStep } from '@/lib/game/first-session'
+import { BUILDINGS, OBJECTIVES, timeLeft, type BuildingId, type Game } from '@/lib/game/engine'
+import { firstSessionLabels, firstSessionStep } from '@/lib/game/first-session'
 import { t } from '@/lib/i18n/tr'
 
 export function QuestChip({ game, onOpen, onGo, onClaim, placement, onCancelPlacement }: {
@@ -18,12 +18,12 @@ export function QuestChip({ game, onOpen, onGo, onClaim, placement, onCancelPlac
   if (!next) return null
   const guided = firstSessionStep(game)
   const done = next.done(game)
-  const index = OBJECTIVES.indexOf(next)
+  const labels = guided && firstSessionLabels(guided)
   const title = placement ? `${BUILDINGS[placement].name} için arsa seç` : guided?.title ?? next.description
   const caption = placement ? 'Haritadaki işaretli arsalardan birine dokun.'
     : done ? `Tamamlandı · +${next.reward} akçe`
-    : guided?.status ?? (guided ? `İlk adımlar · ${index + 1}/${GUIDED_STEPS}` : next.title)
-  const action = placement ? t.action.cancel : done ? 'Ödülü al' : guided?.job ? 'İncele' : guided?.action ?? 'Göreve git'
+    : guided?.status ?? labels?.progress ?? next.title
+  const action = placement ? t.action.cancel : labels?.action ?? (done ? 'Ödülü al' : 'Göreve git')
   const Icon = placement ? Hammer : done ? Gift : ScrollText
 
   return <aside className={`quest-chip${guided ? ' is-guided' : ''}${done ? ' is-done' : ''}${placement ? ' is-placing' : ''}`} aria-label="Sıradaki hedef">

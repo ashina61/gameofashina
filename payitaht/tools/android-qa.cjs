@@ -105,7 +105,7 @@ async function main() {
         assert.ok(!['transparent', 'rgba(0, 0, 0, 0)'].includes(layout.paper), `${label}: opaque fallback`)
         await page.getByRole('button', { name: 'Bir artır', exact: true }).click()
         await settle()
-        await page.getByRole('button', { name: 'Onayla', exact: true }).click()
+        await page.getByRole('button', { name: panel === 'forest' ? '1 oduncu ata' : '1 madenci ata', exact: true }).click()
         await page.waitForFunction(index => {
           const empire = JSON.parse(localStorage.getItem('payitaht-adalari-v1'))
           const game = empire.cities.find(city => city.id === empire.activeCityId).game

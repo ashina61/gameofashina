@@ -97,10 +97,15 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
     <MapViewport width={W} height={H} viewportRef={scroller} className="world-map-scroll">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label="Dünya haritası, adalar">
         <defs>
+          <linearGradient id="wm-sea-tone" x1="0" x2="0" y1="0" y2="1">
+            <stop stopColor="#073336" stopOpacity=".32" />
+            <stop offset="1" stopColor="#062e45" stopOpacity=".48" />
+          </linearGradient>
           <filter id="wm-shadow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" /></filter>
           <marker id="wm-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 1 L9 5 L0 9 Z" fill="#f6ecd6" /></marker>
         </defs>
         <image href={asset('/images/game/terrain/world-sea.webp')} width={W} height={H} preserveAspectRatio="none" />
+        <rect width={W} height={H} fill="url(#wm-sea-tone)" aria-hidden="true" pointerEvents="none" />
         {Array.from({ length: Math.ceil(maxX) }, (_, x) => <g key={`x${x}`}><path d={`M${x * U} 0 V${H}`} stroke="#d8cfad" strokeOpacity="0.035" /><text x={x * U + 3} y={11} className="wm-coord" data-tiny>{x}</text></g>)}
         {Array.from({ length: Math.ceil(maxY) }, (_, y) => <g key={`y${y}`}><path d={`M0 ${y * U} H${W}`} stroke="#d8cfad" strokeOpacity="0.035" /><text x={3} y={y * U + 11} className="wm-coord" data-tiny>{y}</text></g>)}
         <g className="wm-compass" transform={`translate(${W - 38} 36)`} aria-hidden="true"><circle r="18" fill="#102e38" fillOpacity=".45" stroke="#c8b57c" strokeOpacity=".7" /><path d="M0 -13 L3 -3 13 0 3 3 0 13 -3 3 -13 0 -3 -3Z" fill="#d7c58e" /><circle r="2.5" fill="#713b24" /><text y="-22">K</text></g>
@@ -137,12 +142,13 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
           const active = i.id === sel
           return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı'} aria-pressed={active}
             onClick={() => setSel(i.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(i.id) } }}>
-            <rect x={cx - 35} y={cy - 36} width="70" height="80" fill="transparent" />
+            <rect x={cx - 39} y={cy - 35} width="78" height="96" fill="transparent" />
+            <ellipse cx={cx} cy={cy} rx="31" ry="34" className="wm-focus-ring" fill="none" aria-hidden="true" />
             {/* Ada, kendi boyalı ada görselinden kırpılmış simgeyle çizilir (tools/art/island-thumbs.py). */}
             <ellipse cx={cx + 3} cy={cy + 7} rx="26" ry="27" fill="#071e29" opacity=".5" filter="url(#wm-shadow)" />
             {/* Kıyı köpüğü: adanın çevresinde kırık beyaz halka, yavaşça döner. */}
             <ellipse cx={cx} cy={cy + 6} rx="27" ry="29" fill="none" stroke="#e8f6f1" strokeOpacity=".55" strokeWidth="1.6" strokeDasharray="3 5" className="wm-foam" />
-            <image href={asset(`/images/game/islands/map-${i.id}.webp`)} x={cx - 25} y={cy - 30} width="50" height="60" preserveAspectRatio="xMidYMid meet" />
+            <image href={asset(`/images/game/islands/map-${i.id}.webp`)} x={cx - 30} y={cy - 35} width="60" height="70" preserveAspectRatio="xMidYMid meet" />
             {active && <ellipse cx={cx} cy={cy} rx="31" ry="35" fill="none" stroke="#fff2bf" strokeWidth="2.2" strokeDasharray="6 4" />}
             <circle cx={cx - 21} cy={cy + 22} r="5" fill={LUX_TINT[i.luxury]} stroke="#f6ecd6" strokeWidth="1.3"><title>{i.specialty} yatağı</title></circle>
             {mine && <g><circle cx={cx} cy={cy - 2} r="7" fill="#b3261e" stroke="#f6ecd6" strokeWidth="1.5" /><path d={`M${cx - 3} ${cy - 2} l2 2 4 -4`} stroke="#fff" strokeWidth="1.6" fill="none" /></g>}

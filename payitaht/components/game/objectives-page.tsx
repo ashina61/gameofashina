@@ -9,7 +9,8 @@ import { ApprovedArt } from './approved-court-art'
 import { GameButton } from './game-button'
 import { PageDetails } from './mobile-page'
 import { AkceArt, KeresteArt, IlimArt } from './resource-art'
-import { OBJECTIVES, objectiveDone, formatNumber, type Game, type Resource } from '@/lib/game/engine'
+import { OBJECTIVES, objectiveDone, formatNumber, timeLeft, type Game, type Resource } from '@/lib/game/engine'
+import { firstSessionLabels, firstSessionStep } from '@/lib/game/first-session'
 import { advanceEmpire, type Empire } from '@/lib/game/empire'
 import { DAILY_TASKS, claimLogin, claimTask, loginReward, taskProgress } from '@/lib/game/daily'
 import { MILESTONES, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
@@ -42,8 +43,8 @@ function Rewards({ reward }: { reward: Reward }) {
     return <span className="quest-prize" key={key}><Icon aria-hidden="true" /><span><b>{formatNumber(value)}</b><small>{REWARD_NAMES[key]}</small></span></span>
   })}</div>
 }
-function Seal({ state }: { state: State }) {
-  return <span className={`quest-seal is-${state}`}><span aria-hidden="true">{state === 'claimed' ? '✓' : state === 'ready' ? '✦' : '◷'}</span>{STATE_LABEL[state]}</span>
+function Seal({ state, label }: { state: State; label?: string }) {
+  return <span className={`quest-seal is-${state}`}><span aria-hidden="true">{state === 'claimed' ? '✓' : state === 'ready' ? '✦' : '◷'}</span>{label ?? STATE_LABEL[state]}</span>
 }
 function Progress({ value, need, label }: { value: number; need: number; label: string }) {
   const current = Math.min(need, Math.max(0, value))
@@ -82,6 +83,9 @@ export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, 
   const objective = OBJECTIVES.find(o => o.id === selectedId) ?? first ?? OBJECTIVES[OBJECTIVES.length - 1]
   const objectiveState: State = game.claimed.includes(objective.id) ? 'claimed' : objectiveDone(game, objective.id) ? 'ready' : 'ongoing'
   const cityReady = foundingCity ? OBJECTIVES.filter(o => !game.claimed.includes(o.id) && objectiveDone(game, o.id)) : []
+  const guided = foundingCity ? firstSessionStep(game) : null
+  const activeGuide = guided?.objective.id === objective.id ? guided : null
+  const guideLabels = activeGuide ? firstSessionLabels(activeGuide) : null
   const cityDone = OBJECTIVES.filter(o => game.claimed.includes(o.id) || objectiveDone(game, o.id)).length
   const daily = empire?.daily
   const tasks = daily?.tasks.map(key => DAILY_TASKS.find(t => t.id === key)!).filter(Boolean) ?? []
@@ -107,19 +111,20 @@ export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, 
   }).filter(m => !readyOnly || (empire && !empire.milestones?.includes(m.id) && milestoneDone(empire, m)))
 
   const foundation = <>
-        <RuleTitle count={`${cityDone} / ${OBJECTIVES.length} tamamlandı`}>Şehrin yükselişi</RuleTitle>
+        <RuleTitle count={guided ? undefined : `${cityDone} / ${OBJECTIVES.length} tamamlandı`}>Şehrin yükselişi</RuleTitle>
         {!foundingCity ? <article className="quest-colony"><img src={scene('harbour')} alt="" /><h3>Yeni bir ufuk</h3><p>Bu koloni kendi yolunu çizecek. Başlangıç fermanların kurucu şehrinde seni bekliyor.</p><GameButton onClick={onFoundingCity}>Kurucu şehre git<ChevronRight aria-hidden="true" /></GameButton></article> : <>
           <article ref={featureRef} tabIndex={-1} className={`quest-feature is-${objectiveState}`}>
-            <div className="quest-feature-picture"><img src={scene(objectiveScene(objective.go))} alt="" /><span className="quest-chapter-plaque">Ferman {OBJECTIVES.indexOf(objective) + 1}</span><Seal state={objectiveState} /><h3>{objective.title}</h3></div>
-            <div className="quest-feature-body"><p>{objective.description}</p><div className="quest-ornament" aria-hidden="true">✧</div><span className="quest-reward-title">Fermanın mükâfatı</span><Rewards reward={{ gold: objective.reward }} />
-              {objectiveState === 'ongoing' ? <GameButton className="quest-claim" onClick={() => onGo(objective.id)}><ScrollText painted aria-hidden="true" />Fermanı yerine getir<ChevronRight aria-hidden="true" /></GameButton> : <Claim state={objectiveState} reward={{ gold: objective.reward }} onClaim={() => onClaim(objective.id)} />}
+            <div className="quest-feature-picture"><img src={scene(objectiveScene(objective.go))} alt="" /><span className="quest-chapter-plaque">{guideLabels?.progress ?? `Ferman ${OBJECTIVES.indexOf(objective) + 1}`}</span><Seal state={objectiveState} label={guideLabels?.status} /><h3>{activeGuide?.title ?? objective.title}</h3></div>
+            <div className="quest-feature-body"><p>{objective.description}{activeGuide?.job && <> · <time>{timeLeft(activeGuide.job, game.updatedAt)}</time></>}</p><div className="quest-ornament" aria-hidden="true">✧</div><span className="quest-reward-title">Fermanın mükâfatı</span><Rewards reward={{ gold: objective.reward }} />
+              {objectiveState === 'ongoing' ? <GameButton className="quest-claim" aria-label={guideLabels ? `Fermanı yerine getir: ${guideLabels.action}` : undefined} onClick={() => onGo(objective.id)}><ScrollText painted aria-hidden="true" />{guideLabels?.action ?? 'Fermanı yerine getir'}<ChevronRight aria-hidden="true" /></GameButton> : <Claim state={objectiveState} reward={{ gold: objective.reward }} onClaim={() => onClaim(objective.id)} />}
             </div>
           </article>
           <PageDetails title="Diğer şehir fermanları">          <div className="quest-chapters" aria-label="Şehir fermanları">{OBJECTIVES.map((o, index) => <button key={o.id} type="button" aria-label={`Ferman ${index + 1}: ${o.title}`} aria-pressed={objective.id === o.id}
             className={game.claimed.includes(o.id) ? 'is-claimed' : objectiveDone(game, o.id) ? 'is-ready' : ''} onClick={() => setSelectedId(o.id)}><span>{index + 1}</span>{game.claimed.includes(o.id) && <Check aria-hidden="true" />}</button>)}</div>
-</PageDetails>
+            {guided && <Progress value={game.claimed.length} need={OBJECTIVES.length} label="Şehir fermanları · ödülü alınan" />}
+          </PageDetails>
           {cityReady.length > 1 && <div className="quest-treasury-call"><img src={scene('treasury')} alt="" /><span><b>{cityReady.length} ferman tamamlandı</b><small>{formatNumber(cityReady.reduce((sum, o) => sum + o.reward, 0))} akçe seni bekliyor</small></span><GameButton onClick={event => { flyGoods(event.currentTarget, { gold: cityReady.reduce((sum, o) => sum + o.reward, 0) }); cityReady.forEach(o => onClaim(o.id)) }}>Hepsini al</GameButton></div>}
-          <Progress value={game.claimed.length} need={OBJECTIVES.length} label="Şehir fermanları · ödülü alınan" />
+          {!guided && <Progress value={game.claimed.length} need={OBJECTIVES.length} label="Şehir fermanları · ödülü alınan" />}
         </>}
   </>
   return <div ref={pageRef} className="quest-court">
