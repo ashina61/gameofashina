@@ -78,7 +78,7 @@ test('every new groundless building has real alpha and fits matching parcels in 
     const level=id==='liman'||id==='tersane'?5:id==='elcilik'?20:1
     const file=cityBuildingImage(id,level,facing,size)
     if(id==='saray'||id==='valilik')assert.match(file,/\/(?:parcel-growth\/|saray-painted-|parcel-v2\/valilik)/)
-    else assert.match(file,/\/parcel-v[256789]\//)
+    else assert.match(file,/\/parcel-v(?:10|[256789])\//)
     assert.ok(!seen.has(file),`${id}: reused another type's sprite`);seen.add(file)
     const {data,info}=await sharp('public'+file).ensureAlpha().raw().toBuffer({resolveWithObject:true})
     let transparent=0,opaque=0

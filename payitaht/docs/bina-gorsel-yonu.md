@@ -9,6 +9,13 @@
 - Gösterişli üst seviye, komşu binaları örtmez. Büyüme; kanat, avlu, revak, güverte veya iş bölümüyle anlatılır. Siluet, ilk ve son aşamada da aynı işi söyler.
 - Beş aşama varsayılanı 1 / 5 / 10 / 15 / 20. Her eşikte yapısal değişiklik; önceki resmin büyütülmesi/yeniden renklendirilmesi yeterli değil.
 
+## Ortak sokak ölçeği
+
+- Aynı şehir kamerasında ham görsel tuvali değil, saydamlık dışındaki mimari ölçülür. Küçük atölyeler yaklaşık 170–185 dünya pikseli; çarşı ve depo yaklaşık 223–228; Divanhane yaklaşık 250–265. Oran ve gerçek arsa/yol sınırı korunur. Minareli, kuleli ve kıyıda suya basan yapıların oranı farklıdır; bunları aynı genişliğe zorlamak doğru değildir.
+- Yeni seviye aynı arsada fiziksel olarak güçlenmeli. Divanhane'nin ilk aşaması artık son aşamadan geniş olamaz. Atölye ve kiler, büyük yapı gibi görünmek için boş arsayı doldurmaz.
+- Malzeme eşleşmesini aynı şehirde denetle; tekil konsept sayfasında anlaşılmayan doygunluk, mikro-doku ve gölge farkları komşuda belirginleşir. Araç: `node --import tsx tools/city-scale-audit.cjs`; sahne: `tools/civic-style-qa.cjs`.
+- 0.156'da yeniden çizilenler: Camcı Atölyesi, Hamam, Ormancı Evi, Gözlükçü. Diğer aileler ölçek denetimine dahil, tümü yeniden çizilmiş sayılmaz. İnce minareli erken Cami silueti bir sonraki görsel eşleme çalışmasında karşılaştırılacak.
+
 ## Uzaktan okunan işaretler
 
 | Yapı | Korunacak siluet | İlk bakışta neyle karışmamalı? |
