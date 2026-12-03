@@ -38,9 +38,9 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export function IslandView({ empire, islandId, now, onCity, onIsland, onMine, onForest, onNpc, onReports }: {
+export function IslandView({ empire, islandId, now, onCity, onSelectCity, onIsland, onMine, onForest, onNpc, onReports }: {
   empire: Empire; islandId: IslandId; now: number
-  onCity: () => void; onIsland: (id: IslandId) => void; onMine: () => void; onForest: () => void; onNpc: (id: string) => void; onReports: () => void
+  onCity: () => void; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: () => void; onForest: () => void; onNpc: (id: string) => void; onReports: () => void
 }) {
   const active = activeCity(empire)
   const island = ISLANDS.find(i => i.id === islandId)!
@@ -74,9 +74,9 @@ export function IslandView({ empire, islandId, now, onCity, onIsland, onMine, on
     <MapViewport key={island.id} width={layout.size[0]} height={layout.size[1]} fitContain className="island-map-viewport">
     <div className="island-map">
       <img className="island-bg" src={asset('/images/game/islands/settlement-map-v2.webp')} alt="" width={layout.size[0]} height={layout.size[1]} />
-      {city && <button className="island-spot island-city" style={place('city')} onClick={home ? onCity : undefined} disabled={!home} aria-label={`${city.name} şehri`}>
+      {city && <button className="island-spot island-city" style={place('city')} onClick={() => onSelectCity(city.id)} aria-label={`${city.name} şehri`}>
         <img src={buildingImage('divan', city.game.buildings.divan)} alt="" />
-        <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Şehirler panelinden geç'}</small></span>
+        <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
       <button className="island-spot island-mine" style={place('mine')} onClick={home ? onMine : undefined} disabled={!home} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
         <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />

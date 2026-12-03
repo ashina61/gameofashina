@@ -7,13 +7,11 @@ import { t } from '@/lib/i18n/tr'
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { ArrowUp, Hammer, LockKeyhole, Check, BookOpen, ChevronRight, Warehouse, UserRound, TriangleAlert, Swords, Ship, ShieldCheck, Handshake, FlipHorizontal2, Move } from './ui-art'
 import { AkceArt, IlimArt, KumSaatiArt, NufusArt } from './resource-art'
-import { idleMerchants } from '@/lib/game/expeditions'
 import { GameButton } from './game-button'
 import { NowNext } from './stat-kit'
 import { CostDisplay, JobProgress } from './game-widgets'
 import { BUILDINGS, MAX_LEVEL, RESEARCH, RESEARCH_IDS, RESEARCH_BRANCHES, UNITS, UNIT_IDS, activeJob, cargoCapacity, cityDefense, cost, duration, buildReason, power, rates, recruitReason, researchReason, scientistCount, scientistUpkeepPerMinute, idleWorkers, soldiers, takesPlot, tradeCapacity, unitCost, unitDuration, wallDefense, type BuildingId, type ResearchId, type ResearchBranch, type UnitId, type Game, formatRate } from '@/lib/game/engine'
 import { asset } from '@/lib/asset'
-import { capitalCity, colonyPalaceLevel, COLONY_COST, type Empire } from '@/lib/game/empire'
 import { luxuryCost, unitLuxuryCost } from '@/lib/game/engine'
 import { effectLines } from '@/lib/game/building-info'
 import { firstSessionStep } from '@/lib/game/first-session'
@@ -416,11 +414,3 @@ export function BuildingEffects({ game, id, level, max }: { game: Game; id: Buil
       nowLabel={level > 0 ? `Sv. ${level}` : 'Kurulmadı'} nextLabel={`Sv. ${level + 1}`} />)}
   </section>
 }
-
-/** Koloni kurmanın önündeki engel (yoksa null) ve bedeli; dünya haritası çekmecesi gösterir. */
-export function colonyBlocker(empire: Empire): string | null {
-  const capital = capitalCity(empire).game
-  return capital.buildings.saray < colonyPalaceLevel(empire) ? `Saray ${colonyPalaceLevel(empire)}. seviye gerekli`
-    : capital.buildings.liman < 1 || idleMerchants(empire) < 3 ? 'Başkentte liman ve limanda boş 3 ticaret gemisi gerekli' : null
-}
-export const colonyCostText = `${COLONY_COST.gold} akçe, ${COLONY_COST.wood} kereste`
