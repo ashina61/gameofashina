@@ -357,7 +357,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
         <figcaption>Seviye {level}</figcaption>
       </figure>}
       {id === 'medrese' && <figure className="academy-banner"><img src={asset('/images/game/ui/medrese/library.webp')} alt="Osmanlı medresesinde ilim meclisi" /><figcaption>Seviye {level}</figcaption></figure>}
-      <BuildingVisualProgress id={id} level={level} facing={facing} />
+      <BuildingVisualProgress id={id} level={level} facing={facing ?? (game.flips.includes(id) ? 'right' : undefined)} />
       <details className="building-description"><summary>{b.name} hakkında</summary><p>{b.description}</p></details>
       {level > 0 && <details className="building-operations"><summary>Yapı işlemleri</summary><div>
         {movable && b.art && coast && <GameButton variant="outline" onClick={() => coastId && onCommand({ type: 'face', id: coastId, facing: nextFacing })}><RotateCw />Yön: {facingLabel}</GameButton>}

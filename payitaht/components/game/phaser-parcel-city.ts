@@ -69,12 +69,15 @@ export class ParcelCityScene extends CityScene {
     if(localStorage.getItem('payitaht-qa')==='1'){
       const reviewCamera=(event:Event)=>{
         const {x,y,zoom}=(event as CustomEvent<{x:number;y:number;zoom:number}>).detail
-        if(![x,y,zoom].every(Number.isFinite))return
-        this.cameras.main.setZoom(Phaser.Math.Clamp(zoom,this.minZoom,this.maxZoom))
+        const camera=this.cameras?.main
+        if(!this.built||!camera||![x,y,zoom].every(Number.isFinite))return
+        camera.setZoom(Phaser.Math.Clamp(zoom,this.minZoom,this.maxZoom))
         this.centerInBand(x,y);this.velocity={x:0,y:0};this.markReady()
       }
       document.addEventListener('payitaht-qa-camera',reviewCamera)
-      this.events.once('shutdown',()=>document.removeEventListener('payitaht-qa-camera',reviewCamera))
+      const stopReview=()=>document.removeEventListener('payitaht-qa-camera',reviewCamera)
+      this.events.once('shutdown',stopReview)
+      this.events.once('destroy',stopReview)
     }
     const cleanup=()=>{
       this.built=false

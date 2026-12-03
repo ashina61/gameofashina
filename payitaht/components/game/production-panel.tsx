@@ -1,4 +1,4 @@
-import { BUILDING_EFFECTS, LUXURY_NAMES, capacity, formatRate, forestProduction, idleWorkers, luxuryProduction, luxuryRates, mineCapacity, rates, workerCapacity, type BuildingId, type Command, type Game, type Luxury } from '@/lib/game/engine'
+import { BUILDING_EFFECTS, LOCAL_PRODUCTION_RESOURCE, LUXURY_NAMES, capacity, formatRate, forestProduction, idleWorkers, luxuryProduction, luxuryRates, mineCapacity, rates, workerCapacity, type BuildingId, type Command, type Game, type Luxury } from '@/lib/game/engine'
 import { Box } from './building-page'
 import { GameButton } from './game-button'
 import { luxuryIcons, resourceIcons } from './game-widgets'
@@ -7,10 +7,10 @@ import { WorkforceSlider } from './workforce'
 export const PRODUCTION = {
   kereste: { scene: 'lumber', alt: 'Osmanlı kereste ocağında oduncular ve istiflenen kütükler', resource: 'wood' },
   ormanci: { scene: 'ormanci', alt: 'Ormancı evinin fidanlığı ve bakımlı orman', resource: 'wood' },
-  bagci: { scene: 'bagci', alt: 'Kahve fidanlığında bitki bakımı', resource: 'kahve' },
-  tasci: { scene: 'tasci', alt: 'Taşçı ustalarının mermer işlediği avlu', resource: 'mermer' },
-  camci: { scene: 'camci', alt: 'Osmanlı camcı atölyesinde kristal işleyen ustalar', resource: 'kristal' },
-  simyahane: { scene: 'simyahane', alt: 'Osmanlı simyahanesinde kükürt arıtma avlusu', resource: 'kukurt' },
+  bagci: { scene: 'bagci', alt: 'Kahve fidanlığında bitki bakımı', resource: LOCAL_PRODUCTION_RESOURCE.bagci },
+  tasci: { scene: 'tasci', alt: 'Taşçı ustalarının mermer işlediği avlu', resource: LOCAL_PRODUCTION_RESOURCE.tasci },
+  camci: { scene: 'camci', alt: 'Osmanlı camcı atölyesinde kristal işleyen ustalar', resource: LOCAL_PRODUCTION_RESOURCE.camci },
+  simyahane: { scene: 'simyahane', alt: 'Osmanlı simyahanesinde kükürt arıtma avlusu', resource: LOCAL_PRODUCTION_RESOURCE.simyahane },
 } as const
 export type ProductionId = keyof typeof PRODUCTION
 export const isProduction = (id: BuildingId): id is ProductionId => id in PRODUCTION

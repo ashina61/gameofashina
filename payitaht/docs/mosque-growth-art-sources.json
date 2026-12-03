@@ -1,0 +1,31 @@
+{
+  "10": {
+    "asset": "parcel-growth/cami-10.webp",
+    "source_sha256": "139deea384d532ee26658aba8896e3127eb8f932ac9273af4da5be4dd34b0425",
+    "generator": "built-in imagegen",
+    "references": {
+      "architecture": "parcel-growth/cami-15.webp"
+    },
+    "prompt_summary": "Earlier one-minaret mosque with two front cupolas, smaller stone arcade and side room, matching the same stone, roofing and angle."
+  },
+  "15": {
+    "asset": "parcel-growth/cami-15.webp",
+    "source_sha256": "90c7fe4de7729aaf56c09f6b4765c5917d7c8324a496a8df1ffb120b571bf39f",
+    "generator": "built-in imagegen",
+    "references": {
+      "architecture": "parcel-v2/cami-sm.webp",
+      "materials_and_light": "parcel-v4/kisla-sm.webp"
+    },
+    "prompt_summary": "Add a twin-minaret silhouette and connected stone arcade. Consistent warm stone and slate-blue roofing, isometric angle and top-left sun; transparent groundless cutout."
+  },
+  "20": {
+    "asset": "parcel-growth/cami-20.webp",
+    "source_sha256": "70af8734d763b9036b4ce9cd03b0c0f1574d6d8ae4837c97683cdb9017610311",
+    "generator": "built-in imagegen",
+    "references": {
+      "architecture": "parcel-v2/cami-sm.webp",
+      "materials_and_light": "parcel-v4/kisla-sm.webp"
+    },
+    "prompt_summary": "Extend the twin-minaret mosque with a broad arcaded forecourt and central fountain. Consistent warm stone and slate-blue roofing, isometric angle and top-left sun; transparent groundless cutout."
+  }
+}

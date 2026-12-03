@@ -30,6 +30,7 @@ test('new buildings and units are locked behind research like Ikariam', () => {
   g.resources = { gold: 1e6, wood: 1e6, knowledge: 0 }
   assert.match(buildReason(g, 'bagci')!, /Kahvecilik/)
   g.research.push('bagcilik')
+  g.mine.specialty = 'kahve'
   assert.equal(buildReason(g, 'bagci'), null)
   assert.match(recruitReason(g, 'kocbasi', 1)!, /Mühendislik/)
 })
