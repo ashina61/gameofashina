@@ -5,7 +5,7 @@ import { SLOTS, isRoadCell } from '../layout'
 import { BUILDING_IDS, type BuildingId, COAST_FACING_IDS, type CoastFacing, type CoastFacings, FOREST_MAX_LEVEL, GOVERNMENT_IDS, type Game, type Government, type IslandForest, type IslandMine, type Job, LUXURY_IDS, type LuxuryStock, MIRACLE_IDS, PLOTS, QUEUE_LIMIT, RESEARCH_BRANCHES, RESEARCH_IDS, RESOURCE_IDS, type ResearchBranch, type ResearchId, type Resources, type Temple, WONDER_MAX, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, takesPlot, zoneOf } from './types'
 import { type Army, OBJECTIVES, UNIT_IDS, type UnitId } from './data'
 import { MINE_MAX_LEVEL, clampWorkers, maxPopulation, soldiers } from './economy'
-import { MAX_LEVEL } from './rules'
+import { ISLET_BUILDING, MAX_LEVEL, plotFits } from './rules'
 
 /**
  * v1 kaydini v2'ye tasir.
@@ -68,11 +68,20 @@ function fillMissing(g: Record<string, unknown>): Record<string, unknown> {
    * artik bir goc yolu yazmayi gerektirmiyor.
    */
   const used = new Set<number>()
+  // Reserve the island before repairing other plots. Move the existing castle
+  // (including an unfinished first build) without changing levels or jobs.
+  const island = SLOTS.find(slot => slot.islet && plotFits(slot.index, ISLET_BUILDING))
+  const hasCastle = out.buildings[ISLET_BUILDING] > 0 || out.placement[ISLET_BUILDING] !== null
+    || (Array.isArray(g.queue) && g.queue.some(job => job?.kind === 'build' && job?.id === ISLET_BUILDING))
+  if (island && hasCastle) {
+    out.placement[ISLET_BUILDING] = island.index
+    used.add(island.index)
+  }
   for (const id of BUILDING_IDS) {
+    if (id === ISLET_BUILDING && island && hasCastle) continue
     const at = out.placement[id]
     if (at === null) continue
-    const fits = Number.isInteger(at) && at >= 0 && at < SLOTS.length && SLOTS[at].zone === zoneOf(id as BuildingId)
-      && (!SLOTS[at].islet || id === 'korsan_kalesi')
+    const fits = Number.isInteger(at) && plotFits(at, id)
     if (fits && !used.has(at as number)) { used.add(at as number); continue }
     /*
      * Once KENDI BOLGESINDE bos arsa aranir; yoksa herhangi bir bos arsa.

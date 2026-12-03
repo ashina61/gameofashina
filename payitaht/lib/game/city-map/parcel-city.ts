@@ -34,7 +34,7 @@ function plot(index:number,source:number[]){
  // The eastern end of the western beach is diagonal. Its landward edge
  // follows the shoulder of plot 17 instead of forcing a tiny square dock.
  const polygon=index===27?[
-  {x:center.x-128,y:center.y-140},{x:center.x+128,y:center.y-193},
+  {x:center.x-128,y:center.y-142},{x:center.x+128,y:center.y-198},
   {x:center.x+128,y:center.y+90},{x:center.x+96,y:center.y+122},
   {x:center.x-96,y:center.y+122},{x:center.x-128,y:center.y+90},
  ]:dock?[
@@ -57,7 +57,14 @@ export const COAST_CONTACTS:Record<string,ParcelPoint>={
  tersane:{x:.50,y:.58},'tersane-duz':{x:.50,y:.56},
  'korsan_kalesi-iskele':{x:.50,y:.60},
 }
-export const coastContactTarget=(p:CityParcel)=>({x:p.center.x,y:coastShoreY[p.index-25]-18})
+// The dock centre is for placement; the masonry pin is on the painted sand.
+const coastMasonryPins:readonly ParcelPoint[]=[
+ {x:950,y:1605},{x:2412,y:1596},{x:1253,y:1535},
+]
+export const coastContactTarget=(p:CityParcel)=>coastMasonryPins[p.index-25]??p.center
+const seaportWidth:Record<string,number>={
+ liman:175,'liman-duz':175,tersane:190,'tersane-duz':190,
+}
 export const HARBOUR_SHIP_WIDTH=96
 /** Depart from the saved harbour's seaward edge, clear of its piers. */
 export function harbourSailingRoute(p:CityParcel,outline:ParcelPoint[]=[],shipHeight=72){
@@ -203,10 +210,11 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const shorePin=shoreContact?projectSource(shoreContact):undefined
  const anchorX=shorePin?.x??(Math.min(...groundX)+Math.max(...groundX))/2
  const anchorY=shorePin?.y??(Math.min(...groundY)+Math.max(...groundY))/2
- const targetY=shorePin?coastContactTarget(p).y:p.center.y
+ const target=shorePin?coastContactTarget(p):p.center
+ const targetY=target.y
 
- const widthLimit=p.index===0?380:dock?222:p.index===28?202:workshopWidth[id]??272
- const heightLimit=p.index===0?204:dock?220:p.index===28?106:152
+ const widthLimit=p.index===0?380:dock?(seaportWidth[id]??222):p.index===28?202:workshopWidth[id]??272
+ const heightLimit=p.index===0?204:dock?(seaportWidth[id]?205:220):p.index===28?106:152
  const limit=Math.min(widthLimit/visibleWidth,heightLimit/visibleHeight)
  const edges=p.polygon.map((a,i)=>{
   const b=p.polygon[(i+1)%p.polygon.length],nx=b.y-a.y,ny=a.x-b.x
@@ -220,12 +228,12 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
   return {left,top,x:left+w/2,y:top+h/2,width:w,height:h,polygon:points.map(project),groundPolygon:ground.map(project)}
  }
 
- let best=frame(0,p.center.x,targetY),bestScore=0
+ let best=frame(0,target.x,targetY),bestScore=0
  // Prefer the surveyed centre of the bare ground. A small change in the
  // anchor can make an asymmetric roof fit without shrinking the whole house.
  const shifts=isLand?[-8,0,8,16,24].flatMap(dy=>[-16,-8,0,8,16].map(dx=>[dx,dy])):[[0,0]]
  for(const [dx,dy] of shifts){
-  const x=p.center.x+dx,y=targetY+dy
+  const x=target.x+dx,y=targetY+dy
   let scale=limit
   for(const {a,nx,ny,support,margin} of edges){
    const room=nx*(a.x-x)+ny*(a.y-y)-margin

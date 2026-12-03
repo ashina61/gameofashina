@@ -30,7 +30,7 @@ async function main(){
    await page.clock.install({time:now});await page.goto(qaOrigin('MARITIME_CITY_QA_URL'));await enterGame(page)
    await page.clock.runFor(900);await page.waitForFunction(()=>document.documentElement.dataset.parcelReview&&window.__payitahtQa)
    const camera=async(index)=>{
-    const x=index===25?950:index===26?2412:1250,y=1630,zoom=1.15
+    const x=index===25?950:index===26?2412:1253,y=1630,zoom=1.15
     await page.evaluate(detail=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail})),{x,y,zoom});await page.clock.runFor(100)
     return {x,y,zoom}
    }
@@ -43,7 +43,7 @@ async function main(){
     if(!baseline){
      assert.ok(loaded.some(url=>url.includes(`/parcel-v9/${name}-sm.webp`)),`${name}: old art loaded`)
      const band=await page.evaluate(()=>({top:document.querySelector('.ika-top').getBoundingClientRect().bottom,bottom:document.querySelector('.ika-nav').getBoundingClientRect().top}))
-     const shore=index===25?1591:index===26?1570:1505
+     const shore=index===25?1605:index===26?1596:1535
      await page.mouse.click(width/2,(band.top+band.bottom)/2+(shore-cam.y)*cam.zoom)
      await page.clock.runFor(100);await page.locator(`.building-inspector[data-building="${id}"]`).waitFor()
      await page.evaluate(()=>window.__payitahtQa.close());await page.clock.runFor(100)
@@ -81,6 +81,25 @@ async function main(){
    }
    await context.close()
   }
+  // Read both western docks at the same zoom; a slot must not make a sprite tiny.
+  const mixed=structuredClone(seed),g=mixed.cities[0].game
+  g.placement.liman=27;g.placement.tersane=25
+  g.coastFacing.liman='straight';g.coastFacing.tersane='right'
+  const pair=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'})
+  try{
+   await skipGuide(pair);await seedSave(pair,mixed);await pair.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
+   const page=await pair.newPage()
+   page.on('pageerror',error=>errors.push(error.message))
+   await page.clock.install({time:now});await page.goto(qaOrigin('MARITIME_CITY_QA_URL'));await enterGame(page)
+   await page.clock.runFor(900);await page.waitForFunction(()=>!!document.documentElement.dataset.parcelReview)
+   await page.evaluate(()=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail:{x:1100,y:1590,zoom:.72}})))
+   await page.clock.runFor(200)
+   const widths=await page.evaluate(()=>Object.fromEntries(JSON.parse(document.documentElement.dataset.parcelReview)
+     .filter(p=>p.id==='liman'||p.id==='tersane').map(p=>[p.id,Math.max(...p.outline.map(q=>q.x))-Math.min(...p.outline.map(q=>q.x))])))
+   if(!baseline)assert.ok(widths.liman/widths.tersane>=.86&&widths.liman<widths.tersane,'western port shrinks against its neighbour')
+   await page.screenshot({path:path.join(out,'western-docks-shared-camera.png')})
+   cases.push({sharedCamera:true,widths})
+  }finally{await pair.close()}
   assert.deepEqual(errors,[]);assert.deepEqual(missing,[])
  }finally{await browser.close()}
  await fs.writeFile(path.join(out,'report.json'),JSON.stringify({baseline,cases,errors,missing},null,2))

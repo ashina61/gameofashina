@@ -362,7 +362,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
       {level > 0 && <details className="building-operations"><summary>Yapı işlemleri</summary><div>
         {movable && b.art && coast && <GameButton variant="outline" onClick={() => coastId && onCommand({ type: 'face', id: coastId, facing: nextFacing })}><RotateCw />Yön: {facingLabel}</GameButton>}
         {movable && b.art && !coast && <GameButton variant="outline" onClick={onFlip}><FlipHorizontal2 />Yönünü çevir</GameButton>}
-        {movable && <GameButton variant="outline" onClick={onMove}><Move />Başka arsaya taşı</GameButton>}
+        {movable && id !== 'korsan_kalesi' && <GameButton variant="outline" onClick={onMove}><Move />Başka arsaya taşı</GameButton>}
         <GameButton variant="destructive" onClick={() => setRazing(v => !v)}><Trash2 />Yapıyı yık</GameButton>
       </div></details>}
       </div>

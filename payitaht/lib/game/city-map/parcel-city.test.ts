@@ -158,6 +158,21 @@ test('waterfront buildings attach at their masonry contact, not the roof or rear
   }
 })
 
+test('port and shipyard retain their visible scale across coastal parcels',async()=>{
+ for(const id of ['liman','tersane'])for(const facing of ['left','right','straight'] as const)for(const size of ['full','sm'] as const){
+  const name=facing==='straight'?id+'-duz':id
+  const m=await sharp('public'+cityBuildingImage(id,1,facing,size)).metadata()
+  const widths=PARCEL_PLOTS.slice(25,28).map(p=>{
+   const f=cityBuildingArtFrame(name,p,m.width!,m.height!,cityArtOutline(name,1,size)!,facing==='right')
+   assert.ok(buildingRoadClear(f.polygon,7),id+' covers painted road')
+   assert.ok(f.polygon.every(q=>parcelContainsPoint(p,q,2)))
+   const x=f.polygon.map(q=>q.x)
+   return Math.max(...x)-Math.min(...x)
+  })
+  assert.ok(Math.min(...widths)/Math.max(...widths)>=.90,`${name}/${facing}/${size}: ${widths}`)
+ }
+})
+
 test('departing ships follow every saved harbour position beyond its pier and into open sea',async()=>{
  const tiles=await Promise.all(terrainTiles.map(async tile=>({...tile,...await sharp('public'+tile.file).removeAlpha().raw().toBuffer({resolveWithObject:true})})))
  const sprite=await sharp('public/images/game/ships/ship-a.webp').ensureAlpha().raw().toBuffer({resolveWithObject:true})
