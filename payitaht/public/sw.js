@@ -1,8 +1,9 @@
-const CACHE = 'payitaht-shell-v171'
-const PREVIOUS_CACHE = 'payitaht-shell-v170'
+const CACHE = 'payitaht-shell-v172'
+const PREVIOUS_CACHE = 'payitaht-shell-v171'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
+  ...[1,5,10,15].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/kisla-${level}${size}.webp`))),
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/medrese-${level}${size}.webp`))),
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/ambar-${level}${size}.webp`))),
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/konut-${level}${size}.webp`))),

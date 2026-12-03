@@ -45,10 +45,10 @@ test('all existing building stages and both directions fit every matching parcel
 
 test('two-storey barracks keeps its open yard and the entire silhouette inside the clearing',async()=>{
   for(const size of ['full','sm'] as const){
-    const {data,info}=await sharp('public'+cityBuildingImage('kisla',1,undefined,size)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
+    const {data,info}=await sharp('public'+cityBuildingImage('kisla',20,undefined,size)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
     for(const [x,y] of [[.48,.55],[.40,.54],[.58,.60],[.70,.69],[.43,.53]])assert.ok(data[(Math.round(y*info.height)*info.width+Math.round(x*info.width))*4+3]<8,'courtyard must reveal shared terrain')
     for(const p of PARCEL_PLOTS.slice(0,25))for(const flip of [false,true]){
-      const f=cityBuildingArtFrame('kisla',p,info.width,info.height,cityArtOutline('kisla',1,size)!,flip)
+      const f=cityBuildingArtFrame('kisla',p,info.width,info.height,cityArtOutline('kisla',20,size)!,flip,20)
       if(p.index>0)assert.ok(barracksRoadClear(f.polygon))
       for(let y=0;y<info.height;y++){
         let left=-1,right=-1

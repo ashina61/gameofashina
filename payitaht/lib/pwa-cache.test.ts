@@ -12,7 +12,7 @@ test('service worker Pages base path altında kaydolur', () => {
 
 test('service worker cache sürümü ve asset yenileme stratejisi güncel', () => {
   const sw = readFileSync('public/sw.js', 'utf8')
-  assert.match(sw, /payitaht-shell-v171/)
+  assert.match(sw, /payitaht-shell-v172/)
   assert.match(sw, /self\.registration\.scope/)
   assert.match(sw, /url\.pathname\.startsWith\(gameImages\)/)
   // Yalnızca JavaScript sözdizimini derle; self çağrıları çalıştırılmaz.
@@ -101,7 +101,7 @@ test('explicit full preparation reports failure, retries missing files, and pers
   f.breakUrl()
   await f.event('message', { type: 'PREPARE_OFFLINE', urls: [gameChunk] })
   assert.equal(f.replies.at(-1), 'ready')
-  const cache = await f.open('payitaht-shell-v171')
+  const cache = await f.open('payitaht-shell-v172')
   assert.ok(await cache.match(gameChunk))
   for (const route of f.paths.full) assert.ok(await cache.match(route), route)
   await f.event('message', { type: 'OFFLINE_STATUS' })
@@ -110,7 +110,7 @@ test('explicit full preparation reports failure, retries missing files, and pers
 
 test('migration preserves the previous offline package but clears older game caches', async () => {
   const f = workerFixture()
-  for (const name of ['payitaht-shell-v171', 'payitaht-shell-v170', 'payitaht-shell-v169', 'other-app']) await f.open(name)
+  for (const name of ['payitaht-shell-v172', 'payitaht-shell-v171', 'payitaht-shell-v170', 'other-app']) await f.open(name)
   await f.event('activate')
-  assert.deepEqual([...f.cachesByName.keys()], ['payitaht-shell-v171', 'payitaht-shell-v170', 'other-app'])
+  assert.deepEqual([...f.cachesByName.keys()], ['payitaht-shell-v172', 'payitaht-shell-v171', 'other-app'])
 })
