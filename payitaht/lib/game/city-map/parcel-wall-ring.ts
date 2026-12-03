@@ -13,6 +13,21 @@ export type WallSpan = {
 // wall reveals more courses instead of stretching three rows into boulders.
 export const WALL_MASONRY = { width: 72, height: 24 }
 
+// All five silhouettes use the same surveyed ground path. Growth adds visible
+// masonry and bastions without shifting a gate, a road or the coastline.
+export const WALL_GROWTH = [
+  {level:1,height:34,towerCount:6,merlonStep:0,merlonWidth:0,walkTrim:false},
+  {level:5,height:40,towerCount:10,merlonStep:34,merlonWidth:10,walkTrim:false},
+  {level:10,height:46,towerCount:14,merlonStep:30,merlonWidth:12,walkTrim:false},
+  {level:15,height:52,towerCount:17,merlonStep:27,merlonWidth:12,walkTrim:true},
+  {level:20,height:58,towerCount:20,merlonStep:25,merlonWidth:14,walkTrim:true},
+] as const
+export type WallGrowth = (typeof WALL_GROWTH)[number]
+export function wallGrowth(level:number):WallGrowth {
+  return level>=20?WALL_GROWTH[4]:level>=15?WALL_GROWTH[3]:level>=10?WALL_GROWTH[2]:level>=5?WALL_GROWTH[1]:WALL_GROWTH[0]
+}
+
+
 export function wallMasonrySlices(length:number,offset:number){
   const slices:Array<{x:number;width:number;sourceX:number;sourceWidth:number}>=[]
   for(let x=0;x<length-1e-8;){
@@ -104,3 +119,9 @@ export const CITY_WALL_PLAN={
   gates,spans,towers,
   waterfront:{start:last(runs.length-1),end:runs[0][0]},
 }
+
+
+// Endpoints and main bends first, then fill in the long curtains.
+const TOWER_ORDER=[0,3,4,13,17,19,1,6,11,16,2,8,10,15,5,9,18,7,12,14]
+export const wallGrowthTowers=(stage:WallGrowth):ParcelPoint[]=>
+  TOWER_ORDER.slice(0,stage.towerCount).map(index=>CITY_WALL_PLAN.towers[index])

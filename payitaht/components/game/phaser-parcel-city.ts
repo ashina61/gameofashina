@@ -9,7 +9,7 @@ import { PEACEFUL_CITY, siegeAppearanceKey, type SiegeAppearance } from '@/lib/g
 import { PARCEL_PLOTS, PARCEL_WORLD, parcelPlot, CITY_ROADS, parcelContainsPoint, buildingRoadClear, parcelArtFrame, cityBuildingArtFrame, cityArtOutline, cityBuildingImage, parcelBuildingName, cityBuildingTextureKey, harbourSailingRoute, HARBOUR_SHIP_WIDTH, type CityParcel, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
 import { cityArtSize, isTap } from './city/shared'
 import { parcelCameraViewport, parcelCityZoom } from '@/lib/game/city-map/parcel-camera'
-import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallSpanDepth, wallTowerDepth, type WallSpan } from '@/lib/game/city-map/parcel-wall-ring'
+import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallSpanDepth, wallTowerDepth, wallGrowth, wallGrowthTowers, type WallGrowth, type WallSpan } from '@/lib/game/city-map/parcel-wall-ring'
 import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
@@ -269,7 +269,8 @@ export class ParcelCityScene extends CityScene {
     })
     this.pieces.push(image)
   }
-  drawParcelWallSpan(span:WallSpan,height:number){
+  drawParcelWallSpan(span:WallSpan,stage:WallGrowth){
+    const {height,merlonStep,merlonWidth,walkTrim}=stage
     const {start,end,backStart,backEnd}=span
     // The visible stone face is the side closest to the camera. Consecutive
     // sections use the same back vertices, including where the wall turns.
@@ -319,7 +320,7 @@ export class ParcelCityScene extends CityScene {
     ctx.fillStyle=shade;ctx.fillRect(0,-height,length,height)
     ctx.restore()
 
-    const lift=(point:ParcelPoint,amount=height)=>({x:point.x,y:point.y-amount})
+    const lift=(point:ParcelPoint,amount:number=height)=>({x:point.x,y:point.y-amount})
     const cap=[a,b,c,d].map(q=>lift(q))
     shape(cap,'#af9870')
     // Lay stone texture onto the horizontal patrol walk, clipped at the bend.
@@ -330,14 +331,19 @@ export class ParcelCityScene extends CityScene {
     ctx.drawImage(stone,0,stone.height*.4,stone.width,stone.height*.22,0,-.5,length,2)
     ctx.restore()
 
+    if(walkTrim){
+      ctx.beginPath();ctx.moveTo(cap[0].x,cap[0].y+1);ctx.lineTo(cap[1].x,cap[1].y+1)
+      ctx.strokeStyle='#d9c59c';ctx.lineWidth=1.7;ctx.stroke()
+    }
+
     // Short merlons are small solid blocks with a lit top and a shaded flank.
     const at=(u:number,v:number,z:number)=>({
       x:a.x+dx*u+((d.x-a.x)*(1-u)+(c.x-b.x)*u)*v,
       y:a.y+dy*u+((d.y-a.y)*(1-u)+(c.y-b.y)*u)*v-height-z,
     })
     const toothHeight=height*.21
-    for(let x=11;x+13<length-5;x+=27){
-      const u=x/length,v=(x+12)/length
+    for(let x=11;merlonStep>0&&x+merlonWidth<length-5;x+=merlonStep){
+      const u=x/length,v=(x+merlonWidth)/length
       const nearA=at(u,0,0),nearB=at(v,0,0),farB=at(v,.52,0)
       const topA=lift(nearA,toothHeight),topB=lift(nearB,toothHeight),topFar=lift(farB,toothHeight)
       const face=[nearA,nearB,topB,topA]
@@ -367,12 +373,13 @@ export class ParcelCityScene extends CityScene {
   }
   drawParcelWalls(){
     const level=this.state.buildings.surlar
-    const {spans,gates,towers}=CITY_WALL_PLAN,north=gates[0]
-    const tier=level>=12?3:level>=5?2:1
-    const height=28+tier*6+Math.min(level,20)*.32
+    const {spans,gates}=CITY_WALL_PLAN,north=gates[0]
+    const stage=wallGrowth(level),{height}=stage
+    const visibleTowers=level>0?wallGrowthTowers(stage):[]
+    if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.wallReview=JSON.stringify({level,stage:level>0?stage.level:0,towers:visibleTowers.length,gate:north.center})
     if(level>0){
-      for(const span of spans)this.drawParcelWallSpan(span,height)
-      for(const point of towers)this.drawParcelWallTower(point.x,point.y,height)
+      for(const span of spans)this.drawParcelWallSpan(span,stage)
+      for(const point of visibleTowers)this.drawParcelWallTower(point.x,point.y,height)
       for(const gate of gates){
         if(!gate.arch)continue
         const source=this.textures.get('parcel-wall-gate').getSourceImage() as HTMLImageElement
