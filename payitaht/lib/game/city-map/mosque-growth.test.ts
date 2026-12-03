@@ -10,7 +10,7 @@ test('mosque exposes five distinct architectural stages and phone assets stay wi
   const paths=BUILDING_VISUAL_MILESTONES.map(level=>cityBuildingImage('cami',level,undefined,size))
   assert.equal(new Set(paths).size,5)
   for(const file of paths)assert.ok(size!=='sm'||statSync('public'+file).size<=49152,file)
-  assert.match(paths[2],/\/parcel-growth\/cami-10/)
+  assert.match(paths[2],/\/parcel-growth\/cami-neighborhood-10/)
  }
  for(const level of BUILDING_VISUAL_MILESTONES){
   assert.equal(cityBuildingTextureKey('cami',level),`cami-growth-${level}`)

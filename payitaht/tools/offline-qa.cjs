@@ -38,8 +38,8 @@ async function main() {
       }
       assert.ok(await page.evaluate(() => localStorage.getItem('payitaht-adalari-v1').includes('Çınarhisar')))
     }
-    const unused = new URL('images/game/buildings/parcel-growth/kereste-20-sm.webp', gameUrl).pathname
-    assert.ok(!downloaded.has(unused), 'an unvisited late-game sprite should not download automatically')
+    const lateSprites = ['kereste-20-sm.webp', 'cami-neighborhood-20-sm.webp'].map(name => new URL(`images/game/buildings/parcel-growth/${name}`, gameUrl).pathname)
+    for (const path of lateSprites) assert.ok(!downloaded.has(path), 'an unvisited late-game sprite should not download automatically')
     await page.waitForFunction(async () => {
       const name = (await caches.keys()).find(key => key.startsWith('payitaht-shell-'))
       if (!name) return false
@@ -60,12 +60,14 @@ async function main() {
     await settings.getByRole('button', { name: 'Çevrimdışı paketi hazırla', exact: true }).tap()
     await settings.getByText(/Tam paket hazır/).waitFor({ timeout: 150_000 })
     await context.setOffline(true)
-    const sprite = await page.evaluate(async url => {
-      const res = await fetch(url)
-      return [res.status, (await res.arrayBuffer()).byteLength]
-    }, new URL(unused, gameUrl).href)
-    assert.equal(sprite[0], 200)
-    assert.ok(sprite[1] > 1000)
+    for (const path of lateSprites) {
+      const sprite = await page.evaluate(async url => {
+        const res = await fetch(url)
+        return [res.status, (await res.arrayBuffer()).byteLength]
+      }, new URL(path, gameUrl).href)
+      assert.equal(sprite[0], 200)
+      assert.ok(sprite[1] > 1000)
+    }
     await resumeOffline()
     console.log('saved city reopened offline')
     assert.deepEqual(errors, [])
