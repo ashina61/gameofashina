@@ -9,6 +9,7 @@ import keresteGrowthArt from './kereste-growth-art.json'
 import kislaGrowthArt from './kisla-growth-art.json'
 import coastGrowthArt from './coast-growth-art.json'
 import embassyGrowthArt from './elcilik-growth-art.json'
+import mosqueGrowthArt from './cami-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
@@ -112,6 +113,7 @@ const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Ma
  ['kereste',keresteGrowthArt],
  ['kisla',kislaGrowthArt],
  ['elcilik',embassyGrowthArt],
+ ['cami',mosqueGrowthArt],
 ])
 function growthArt(id:string,level:number):GrowthArt|undefined {
  return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]

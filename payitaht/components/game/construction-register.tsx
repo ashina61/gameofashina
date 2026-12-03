@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { asset } from '@/lib/asset'
 import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
-import { BUILDINGS, BUILDING_IDS, MAX_LEVEL, PLOTS, QUEUE_LIMIT, buildReason, cost, duration, freePlots, luxuryCost, nextPlotDivan, plotFits, plotOpen, takesPlot, type BuildingId, type Game } from '@/lib/game/engine'
+import { BUILDINGS, BUILDING_IDS, LUXURY_NAMES, MAX_LEVEL, PLOTS, QUEUE_LIMIT, buildReason, cost, duration, freePlots, localProductionReason, luxuryCost, nextPlotDivan, plotFits, plotOpen, requiredLocalProduction, takesPlot, type BuildingId, type Game } from '@/lib/game/engine'
 import { GameButton } from './game-button'
 import { CostDisplay, JobProgress } from './game-widgets'
 import { KumSaatiArt } from './resource-art'
@@ -39,13 +39,16 @@ function ConstructionEntry({ game, id, plot, open, onToggle, onSelect, onBuild }
   const job = game.queue.find(j => j.id === id)
   const reason = plotReason(game, plot) ?? buildReason(game, id)
   const choosePlot = !level && !job && takesPlot(id)
-  const state = job ? 'İnşaat sırasında' : complete ? 'En yüksek seviye' : reason ? 'Koşul eksik · ayrıntıyı aç' : level ? 'Yükseltmeye hazır' : 'İnşaya hazır'
+  const localReason = !level && !job ? localProductionReason(game, id) : null
+  const required = requiredLocalProduction(id)
+  const state = job ? 'İnşaat sırasında' : complete ? 'En yüksek seviye' : localReason && required ? `${LUXURY_NAMES[required]} üreten şehir gerekli` : reason ? 'Koşul eksik · ayrıntıyı aç' : level ? 'Yükseltmeye hazır' : 'İnşaya hazır'
   return <details ref={entryRef} className="construction-entry" data-building={id} open={open}>
     <summary onClick={event => { event.preventDefault(); onToggle() }}><span className="construction-art">{b.art ? <img src={cityBuildingImage(id, level)} alt="" width={88} height={88} loading="lazy" decoding="async" /> : <Hammer aria-hidden="true" />}</span><span className="construction-copy"><small>{b.category} · {level ? `${level}. seviye` : job ? 'Yapım aşamasında' : 'Yeni yapı'}</small><strong>{b.name}</strong><span className={reason ? 'construction-locked' : 'construction-ready'}>{state}</span></span><ChevronRight aria-hidden="true" /></summary>
     <div className="construction-detail">
       {!complete && !job && <><h3>{level ? `${level + 1}. seviyenin bedeli` : 'İlk inşanın bedeli'}</h3><CostDisplay exact value={cost(game, id)} lux={luxuryCost(game, id)} /><p className="construction-duration"><KumSaatiArt aria-hidden="true" />{duration(game, id).toLocaleString('tr-TR')} saniye</p></>}
       {job && <JobProgress job={job} now={game.updatedAt} />}
       {reason && <p className="construction-lock-note">{reason}</p>}
+      {localReason && localReason !== reason && <p className="construction-lock-note">{localReason}</p>}
       {plot !== undefined ? <GameButton disabled={!!reason} onClick={() => onBuild?.(id, plot)}><Hammer aria-hidden="true" />{b.name} inşa et</GameButton> : <GameButton disabled={choosePlot && !!reason} onClick={() => onSelect?.(id)}>{choosePlot ? 'Şehirde arsa seç' : level || job ? 'Binaya git' : 'Yapıyı incele'}<ChevronRight aria-hidden="true" /></GameButton>}
       <p>{b.description}</p>
     </div>

@@ -1,5 +1,10 @@
 import { type Zone } from '../layout'
-import { type BuildingId, type Game, type ResearchBranch, type ResearchId, type Resources } from './types'
+import { type BuildingId, type Game, type Luxury, type ResearchBranch, type ResearchId, type Resources } from './types'
+
+/** These workshops boost raw island production, not imports or spending. */
+export const LOCAL_PRODUCTION_RESOURCE = {
+  tasci: 'mermer', bagci: 'kahve', camci: 'kristal', simyahane: 'kukurt',
+} as const satisfies Partial<Record<BuildingId, Luxury>>
 
 /**
  * Yapi katalogu.

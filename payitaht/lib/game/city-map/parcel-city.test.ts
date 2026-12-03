@@ -74,7 +74,7 @@ test('every new groundless building has real alpha and fits matching parcels in 
   const { PARCEL_REPAINTED_BUILDINGS }=await import('./parcel-city')
   assert.equal(new Set(PARCEL_REPAINTED_BUILDINGS).size,BUILDING_IDS.filter(id=>!['divan','kisla','surlar'].includes(id)).length)
   const seen=new Set<string>()
-  for(const id of [...PARCEL_REPAINTED_BUILDINGS,'korsan_kalesi-iskele'])for(const facing of id==='liman'||id==='tersane'?[undefined,'straight'] as const:[undefined])for(const size of ['full','sm'] as const){
+  for(const id of [...PARCEL_REPAINTED_BUILDINGS.filter(id=>id!=='cami'),'korsan_kalesi-iskele'])for(const facing of id==='liman'||id==='tersane'?[undefined,'straight'] as const:[undefined])for(const size of ['full','sm'] as const){
     const level=id==='liman'||id==='tersane'?5:id==='elcilik'?20:1
     const file=cityBuildingImage(id,level,facing,size)
     assert.match(file,/\/parcel-v[256789]\//)

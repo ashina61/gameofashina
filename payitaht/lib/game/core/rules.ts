@@ -1,8 +1,8 @@
 import { lutufCap, lutufRate } from '../gods'
 import { himmetCap, himmetRate } from '../guilds'
 import { type Zone } from '../layout'
-import { type BuildingId, FAITH_CAP, type Game, type Job, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
-import { BUILDINGS, BUILDING_EFFECTS, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
+import { type BuildingId, FAITH_CAP, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
+import { BUILDINGS, BUILDING_EFFECTS, LOCAL_PRODUCTION_RESOURCE, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
 import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, rates, unitLuxuryCost, workerCapacity } from './economy'
 
 /**
@@ -158,6 +158,18 @@ export const MAX_LEVEL: Record<BuildingId, number> = {
   ticaret_merkezi: 32, harita_arsivi: 32, valilik: 32, korsan_kalesi: 32, kara_pazar: 32, siginak: 32, tekke: 32, mabet: 32, karagoz: 32,
 }
 
+export function requiredLocalProduction(id: BuildingId): Luxury | undefined {
+  return (LOCAL_PRODUCTION_RESOURCE as Partial<Record<BuildingId, Luxury>>)[id]
+}
+
+export function localProductionReason(g: Game, id: BuildingId): string | null {
+  const required = requiredLocalProduction(id)
+  if (!required || g.buildings[id] > 0 || g.mine.specialty === required) return null
+  const want = LUXURY_NAMES[required].toLocaleLowerCase('tr')
+  const here = LUXURY_NAMES[g.mine.specialty].toLocaleLowerCase('tr')
+  return `Yalnız ${want} üreten şehirde kurulur. Bu şehir ${here} üretiyor.`
+}
+
 export function buildReason(g: Game, id: BuildingId): string | null {
   if (g.queue.length >= QUEUE_LIMIT) return `İnşaat sırası dolu (en fazla ${QUEUE_LIMIT}).`
   /*
@@ -181,6 +193,8 @@ export function buildReason(g: Game, id: BuildingId): string | null {
   if (needs && g.buildings[needs.id] < needs.level) return `${BUILDINGS[needs.id].name} ${needs.level}. seviye gerekli.`
   const tech = BUILDINGS[id].tech
   if (tech && !g.research.includes(tech)) return `${RESEARCH[tech].name} araştırması gerekli.`
+  const local = localProductionReason(g, id)
+  if (local) return local
   const only = BUILDINGS[id].only
   const capital = g.empire?.capital ?? true
   if (only === 'capital' && !capital) return 'Saray yalnızca başkentte kurulur; kolonide Valilik kur.'
