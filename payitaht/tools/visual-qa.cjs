@@ -227,8 +227,8 @@ async function main() {
     const loadedNames = [...buildingStageLoads].map(url => url.split('/').pop())
     const coastVariant = coastFacing === 'straight' ? '-duz' : ''
     for (const id of ['liman','tersane']) {
-      const expected = coastLevel >= 5 ? `coast-${id}${coastVariant}-5.webp` : `${id}${coastVariant}.webp`
-      const alternatives = coastLevel >= 5 ? [expected, `${id}${coastVariant}-painted-1.webp`] : [expected]
+      const expected = coastLevel < 5 ? `coast-${id}${coastVariant}-1.webp` : `${id}${coastVariant}.webp`
+      const alternatives = coastLevel < 5 ? [expected, `${id}${coastVariant}-painted-1.webp`] : [expected]
       if (!alternatives.some(name => loadedNames.includes(name))) {
         throw new Error(`${label}: expected coast texture was not loaded: ${expected}; loaded=${loadedNames.join(',')}`)
       }

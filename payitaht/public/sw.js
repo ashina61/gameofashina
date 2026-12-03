@@ -9,7 +9,7 @@ const ASSETS = [
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/konut-${level}${size}.webp`))),
   ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/kereste-${level}${size}.webp`))),
   ...['liman','liman-duz','tersane','tersane-duz'].flatMap(id => [
-    ...[5,10,15,20].map(level => p(`/images/game/buildings/parcel-growth/coast-${id}-${level}-sm.webp`)),
+    ...[1,10,15,20].map(level => p(`/images/game/buildings/parcel-growth/coast-${id}-${level}-sm.webp`)),
     p(`/images/game/buildings/parcel-growth/coast-${id}-20.webp`),
     ...[1,2,3].map(level => p(`/images/game/buildings/${id}-painted-${level}.webp`)),
   ]),

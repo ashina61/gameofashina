@@ -14,7 +14,7 @@ for (const id of coastNames) {
       const paths = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingImage(id,level,facing,size))
       assert.equal(new Set(paths).size,5)
       assert.equal(new Set(BUILDING_VISUAL_MILESTONES.map(l => cityBuildingTextureKey(id,l,facing))).size,5)
-      const base = statSync('public'+paths[0]).size
+      const base = statSync('public'+paths[1]).size
       for (const path of paths) assert.ok(size!=='sm'||statSync('public'+path).size<=base,path)
     }
     for(const level of BUILDING_VISUAL_MILESTONES){

@@ -7,10 +7,10 @@ const sharp = require('sharp')
 const root = 'public/images/game/buildings'
 // Hand-mark the root of each pier or central slipway where it crosses the masonry.
 const surveys = {
-  liman: {5:[1,.45,.56],10:[3,.46,.58],15:[2,.46,.62],20:[null,.46,.62]},
-  'liman-duz': {5:[1,.45,.55],10:[3,.51,.68],15:[2,.49,.66],20:[null,.49,.66]},
-  tersane: {5:[1,.55,.59],10:[2,.53,.60],15:[3,.56,.65],20:[null,.56,.64]},
-  'tersane-duz': {5:[1,.50,.48],10:[2,.50,.58],15:[3,.54,.65],20:[null,.54,.65]},
+  liman: {1:[1,.45,.56],10:[3,.46,.58],15:[2,.46,.62],20:[null,.46,.62]},
+  'liman-duz': {1:[1,.45,.55],10:[3,.51,.68],15:[2,.49,.66],20:[null,.49,.66]},
+  tersane: {1:[1,.55,.59],10:[2,.53,.60],15:[3,.56,.65],20:[null,.56,.64]},
+  'tersane-duz': {1:[1,.50,.48],10:[2,.50,.58],15:[3,.54,.65],20:[null,.54,.65]},
 }
 function hull(points){
   points.sort(([a,b],[c,d])=>a-c||b-d)
