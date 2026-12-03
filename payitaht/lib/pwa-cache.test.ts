@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
+import { runInNewContext } from 'node:vm'
 
 test('service worker Pages base path altında kaydolur', () => {
   const hook = readFileSync('hooks/use-pwa.ts', 'utf8')
@@ -11,9 +12,105 @@ test('service worker Pages base path altında kaydolur', () => {
 
 test('service worker cache sürümü ve asset yenileme stratejisi güncel', () => {
   const sw = readFileSync('public/sw.js', 'utf8')
-  assert.match(sw, /payitaht-shell-v170/)
+  assert.match(sw, /payitaht-shell-v171/)
   assert.match(sw, /self\.registration\.scope/)
   assert.match(sw, /url\.pathname\.startsWith\(gameImages\)/)
   // Yalnızca JavaScript sözdizimini derle; self çağrıları çalıştırılmaz.
   assert.doesNotThrow(() => new Function(sw))
+})
+
+type Listener = (event: {
+  data?: { type: string; urls?: string[] }
+  ports?: { postMessage: (value: unknown) => void }[]
+  waitUntil: (promise: Promise<unknown>) => void
+}) => void
+
+function workerFixture() {
+  const origin = 'https://example.test', base = '/gameofashina/'
+  const listeners = new Map<string, Listener>()
+  const cachesByName = new Map<string, Map<string, Response>>()
+  const fetched: string[] = [], replies: unknown[] = []
+  const key = (url: string) => new URL(url, origin).href
+  let broken: string | undefined
+  const open = async (name: string) => {
+    const store = cachesByName.get(name) ?? new Map<string, Response>()
+    cachesByName.set(name, store)
+    const addAll = async (urls: string[]) => {
+      fetched.push(...urls)
+      const unavailable = broken
+      if (unavailable && urls.some(url => key(url) === key(unavailable))) throw new Error('asset unavailable')
+      for (const url of urls) store.set(key(url), new Response('cached'))
+    }
+    return {
+      addAll, add: (url: string) => addAll([url]),
+      match: async (url: string) => store.get(key(url)),
+      put: async (url: string, value: Response) => { store.set(key(url), value) },
+    }
+  }
+  const sw = readFileSync('public/sw.js', 'utf8')
+  const context = {
+    URL, Response, self: {
+      registration: { scope: origin + base }, location: { origin },
+      addEventListener: (name: string, fn: Listener) => { listeners.set(name, fn) },
+      skipWaiting() {}, clients: { claim() {} },
+    },
+    caches: { open, keys: async () => [...cachesByName.keys()], delete: async (name: string) => cachesByName.delete(name) },
+  }
+  const paths = runInNewContext(sw + '\n;({ full: Array.from(ASSETS), shell: Array.from(SHELL) })', context) as { full: string[]; shell: string[] }
+  async function event(name: string, data?: { type: string; urls?: string[] }) {
+    const work: Promise<unknown>[] = []
+    const listen = listeners.get(name)
+    assert.ok(listen)
+    listen({ data, ports: [{ postMessage: value => replies.push(value) }], waitUntil: promise => work.push(promise) })
+    await Promise.all(work)
+  }
+  return { origin, base, paths, event, open, fetched, replies, cachesByName, breakUrl: (url?: string) => { broken = url } }
+}
+
+test('install downloads only a small core and observed assets never claim the full package is ready', async () => {
+  const f = workerFixture()
+  await f.event('install')
+  assert.deepEqual(f.fetched, Array.from(f.paths.shell))
+  assert.ok(f.paths.shell.length <= 8)
+  const coreBytes = f.paths.shell.reduce((sum, request) => {
+    const file = request.slice(f.base.length)
+    if (!file || file === 'manifest.webmanifest') return sum
+    return sum + readFileSync('public/' + file).byteLength
+  }, 0)
+  assert.ok(coreBytes < 700_000)
+  assert.ok(f.paths.full.length > 600)
+  assert.ok(!f.fetched.some(url => url.includes('/parcel-growth/')))
+  const local = f.origin + f.base + '_next/static/chunks/played.js'
+  await f.event('message', { type: 'CACHE_ASSETS', urls: [local, local, 'https://foreign.test/gameofashina/images/game/not-local.webp'] })
+  assert.equal(f.fetched.filter(url => url === local).length, 1)
+  assert.ok(!f.fetched.some(url => url.includes('foreign.test')))
+  await f.event('message', { type: 'OFFLINE_STATUS' })
+  assert.equal(f.replies.at(-1), 'idle')
+})
+
+test('explicit full preparation reports failure, retries missing files, and persists readiness', async () => {
+  const f = workerFixture()
+  await f.event('install')
+  const gameChunk = f.origin + f.base + '_next/static/chunks/game.js'
+  const missing = f.paths.full[8]
+  f.breakUrl(missing)
+  await f.event('message', { type: 'PREPARE_OFFLINE', urls: [gameChunk] })
+  assert.equal(f.replies.at(-1), 'error')
+  await f.event('message', { type: 'OFFLINE_STATUS' })
+  assert.equal(f.replies.at(-1), 'idle')
+  f.breakUrl()
+  await f.event('message', { type: 'PREPARE_OFFLINE', urls: [gameChunk] })
+  assert.equal(f.replies.at(-1), 'ready')
+  const cache = await f.open('payitaht-shell-v171')
+  assert.ok(await cache.match(gameChunk))
+  for (const route of f.paths.full) assert.ok(await cache.match(route), route)
+  await f.event('message', { type: 'OFFLINE_STATUS' })
+  assert.equal(f.replies.at(-1), 'ready')
+})
+
+test('migration preserves the previous offline package but clears older game caches', async () => {
+  const f = workerFixture()
+  for (const name of ['payitaht-shell-v171', 'payitaht-shell-v170', 'payitaht-shell-v169', 'other-app']) await f.open(name)
+  await f.event('activate')
+  assert.deepEqual([...f.cachesByName.keys()], ['payitaht-shell-v171', 'payitaht-shell-v170', 'other-app'])
 })

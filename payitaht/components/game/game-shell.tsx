@@ -86,7 +86,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   const [npc, setNpc] = useState<string | null>(null)
   /** Ada görünümünde gösterilen ada (boşsa aktif şehrin adası). */
   const [viewIsland, setViewIsland] = useState<IslandId | null>(null)
-  const { install, installAvailable, installed, offlineReady } = usePwa()
+  const { install, installAvailable, installed, offlineState, prepareOffline, canPrepareOffline } = usePwa()
   useAlerts(empire)
   const notify = useNotifySetting()
   const [panel, setPanel] = useState<Panel>(null)
@@ -427,7 +427,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       {panel === 'objectives' && <ObjectivesPage game={game} empire={empire} foundingCity={foundingCity} cityName={currentCityName}
         onExpansion={goExpansion} onClaim={id => act({ type: 'claim', id })} onGo={target} onFoundingCity={() => visitCity(empire!.cities[0].id)} run={runOp} />}
       {panel === 'settings' && <SettingsPanel empire={empire} run={runOp} warning={warning} native={native}
-        pwa={{ installed, installAvailable, install, offlineReady }} notify={notify}
+        pwa={{ installed, installAvailable, install, offlineState, prepareOffline, canPrepareOffline }} notify={notify}
         onBackup={() => void backupSaveFile()} onRestore={file => void restoreSaveFile(file)}
         onReset={() => { reset(); say.ok('Yeni şehrin kuruldu.') }} onTitle={onTitle} onChangelog={() => openPanel('changelog')} />}
     </>}</IkaPage>}
