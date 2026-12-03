@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.149.0', date: '3 Aralık 2026', title: 'Kışla beş aşamada büyüyor', notes: ['Kışla 1, 5, 10, 15 ve 20. seviyelerde talim avlusundan çift kuleli yapıya büyür. Şehirde ve Gelişim sekmesinde aynı çizimler kullanılır. Arsalar ve yükseltme kuralları değişmez.'] },
   { version: '0.148.0', date: '3 Aralık 2026', title: 'Haritada kaldığın yere dön', notes: ['Bir adayı haritadan açıp geri dönünce seçili ada, rota, yakınlaştırma ve haritanın konumu korunur.'] },
   { version: '0.147.0', date: '3 Aralık 2026', title: 'Elçiyle görüşmeye git', notes: ['Elçi’den bir hükümdar açılınca Sefer yerine İlişkiler öne gelir. Anlaşmalar, hediyeler ve mektuplar askerî seçeneklerden ayrıldı.', 'Geri düğmesi Elçi’de açtığın deftere dönüyor; Ada’dan bir yerleşimi açınca Sefer sekmesi eskisi gibi duruyor.'] },
   { version: '0.146.0', date: '3 Aralık 2026', title: 'İlk kolonide neyin eksik olduğunu gör', notes: ['Dünya Haritası başkentte eksik akçe ve keresteyi, boş gemi sayısını ve gerekli binaları koloni kurmadan önce gösterir.', 'Ada görünümünde kendi şehrine dokunarak doğrudan gidebilirsin. Yeni koloni kurulduğunda şehir ekranı açılır.'] },

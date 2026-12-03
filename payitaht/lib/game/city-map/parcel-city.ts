@@ -6,6 +6,7 @@ import medreseGrowthArt from './medrese-growth-art.json'
 import ambarGrowthArt from './ambar-growth-art.json'
 import konutGrowthArt from './konut-growth-art.json'
 import keresteGrowthArt from './kereste-growth-art.json'
+import kislaGrowthArt from './kisla-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
@@ -95,11 +96,12 @@ export function parcelBuildingName(id:string,index:number|null|undefined){
 export const divanStage = buildingVisualMilestone
 export const medreseStage = buildingVisualMilestone
 type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][]}
-const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Map([
+const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Map<string,Record<string,GrowthArt>>([
  ['medrese',medreseGrowthArt],
  ['ambar',ambarGrowthArt],
  ['konut',konutGrowthArt],
  ['kereste',keresteGrowthArt],
+ ['kisla',kislaGrowthArt],
 ])
 function growthArt(id:string,level:number):GrowthArt|undefined {
  return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]
