@@ -22,7 +22,7 @@ import { Toaster } from '@/components/ui/sonner'
 
 import { CityScene } from './city-scene'
 import { CityAgenda } from './city-agenda'
-import { BuildingList, ResearchPanel, PlotPicker, IslandPanel, colonyBlocker, colonyCostText } from './game-panels'
+import { BuildingList, ResearchPanel, PlotPicker, IslandPanel } from './game-panels'
 import { ArmyRegister } from './army-register'
 import { WorldMap } from './world-map'
 import { PeoplePage, SettlementsPage } from './civic-pages'
@@ -229,11 +229,12 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     const error = selectCity(id)
     if (error) { say.no(error); return }
     setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
+    setView('city'); setViewIsland(null)
   }
   function foundIsland(islandId: IslandId) {
     const error = colonize(islandId)
     if (error) { say.no(error); return }
-    setPanel(null); setSelected(null); setPlot(null)
+    setPanel(null); setSelected(null); setPlot(null); setView('city'); setViewIsland(null)
     say.ok('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.')
   }
   function dispatchCargo(to: string, resource: Cargo, amount: number) {
@@ -352,8 +353,8 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     {/*
       * ÜST ŞERİT (ika-hud.tsx): şehir seçici, dört danışman ve kaynaklar.
       */}
-    {game && <IkaTopBar resourcesOpen={resourcesOpen} onResourcesOpen={setResourcesOpen} game={game} empire={empire} news={news} modes={{ army: badges.army, diplo: badges.diplo, city: badges.city, research: badges.research }} activeAdvisor={activeAdvisor} onProfile={() => openPanel('profile')} onCity={() => openPanel('cities')} onSelectCity={id => { visitCity(id); setView('city'); setViewIsland(null) }} onEconomy={() => openPanel('economy')} onAdvisor={openAdvisor} />}
-{game ? <>{empire && <ThreatBanner empire={empire} now={game.updatedAt} onOpen={() => openPanel('army')} />}<div className="game-body"><div className="city-column"><CityScene fleet={cityLifeFleet(empire)} key={empire?.activeCityId} raid={(empire?.threats ?? []).some(t => t.cityId === empire?.activeCityId && (t.intent || t.arriveAt - game.updatedAt <= THREAT_WARNING_MS))} paused={view === 'island' || (!!selected && buildingDetails) || (!!panel && !moving)} siege={citySiegeAppearance(empire)} banner={bannerLook(empire)} shortcuts={(!guided || activityCount > 0) && <CityAgenda open={agendaOpen} onOpenChange={setAgendaOpen} count={offerCount + claimable + activityCount + (empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length}><CityActivity game={game} empire={empire} onBuilding={openBuilding} onArmy={() => openPanel('army')} onResearch={() => openPanel('research')} />{!guided && <CityShortcuts now={game.updatedAt} offers={offerCount} reports={(empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length} daily={claimable + (empire?.daily && empire.daily.loginDay !== empire.daily.day ? 1 : 0)} onObjectives={() => openPanel('objectives')} onOffers={() => openAdvisor('diplo')} onReports={() => openAdvisor('army')} />}</CityAgenda>} game={game} placing={plot !== null || moving !== null} buildTarget={placement?.id ?? null} chosenPlot={placement?.plot ?? null} onBuilding={openBuilding} onPlot={openPlot} onRoad={cell => act({ type: 'road', cell })} moving={moving} movePlot={movePlot} onMine={() => { setSelected(null); setPlot(null); setPanel('island') }} onMovePlot={setMovePlot} />{view === 'island' && empire && <IslandView empire={empire} islandId={viewIsland ?? activeCity(empire).islandId} onIsland={setViewIsland} now={game.updatedAt} onCity={() => { setView('city'); setViewIsland(null) }} onMine={() => { setNpc(null); setPanel('island') }} onForest={() => { setNpc(null); setPanel('forest') }} onNpc={id => { setPanel(null); setSelected(null); setPlot(null); setNpc(id) }} onReports={() => openAdvisor('army')} />}</div></div>
+    {game && <IkaTopBar resourcesOpen={resourcesOpen} onResourcesOpen={setResourcesOpen} game={game} empire={empire} news={news} modes={{ army: badges.army, diplo: badges.diplo, city: badges.city, research: badges.research }} activeAdvisor={activeAdvisor} onProfile={() => openPanel('profile')} onCity={() => openPanel('cities')} onSelectCity={visitCity} onEconomy={() => openPanel('economy')} onAdvisor={openAdvisor} />}
+{game ? <>{empire && <ThreatBanner empire={empire} now={game.updatedAt} onOpen={() => openPanel('army')} />}<div className="game-body"><div className="city-column"><CityScene fleet={cityLifeFleet(empire)} key={empire?.activeCityId} raid={(empire?.threats ?? []).some(t => t.cityId === empire?.activeCityId && (t.intent || t.arriveAt - game.updatedAt <= THREAT_WARNING_MS))} paused={view === 'island' || (!!selected && buildingDetails) || (!!panel && !moving)} siege={citySiegeAppearance(empire)} banner={bannerLook(empire)} shortcuts={(!guided || activityCount > 0) && <CityAgenda open={agendaOpen} onOpenChange={setAgendaOpen} count={offerCount + claimable + activityCount + (empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length}><CityActivity game={game} empire={empire} onBuilding={openBuilding} onArmy={() => openPanel('army')} onResearch={() => openPanel('research')} />{!guided && <CityShortcuts now={game.updatedAt} offers={offerCount} reports={(empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length} daily={claimable + (empire?.daily && empire.daily.loginDay !== empire.daily.day ? 1 : 0)} onObjectives={() => openPanel('objectives')} onOffers={() => openAdvisor('diplo')} onReports={() => openAdvisor('army')} />}</CityAgenda>} game={game} placing={plot !== null || moving !== null} buildTarget={placement?.id ?? null} chosenPlot={placement?.plot ?? null} onBuilding={openBuilding} onPlot={openPlot} onRoad={cell => act({ type: 'road', cell })} moving={moving} movePlot={movePlot} onMine={() => { setSelected(null); setPlot(null); setPanel('island') }} onMovePlot={setMovePlot} />{view === 'island' && empire && <IslandView empire={empire} islandId={viewIsland ?? activeCity(empire).islandId} onIsland={setViewIsland} now={game.updatedAt} onSelectCity={visitCity} onCity={() => { setView('city'); setViewIsland(null) }} onMine={() => { setNpc(null); setPanel('island') }} onForest={() => { setNpc(null); setPanel('forest') }} onNpc={id => { setPanel(null); setSelected(null); setPlot(null); setNpc(id) }} onReports={() => openAdvisor('army')} />}</div></div>
       {/* TAŞIMA ONAY ŞERİDİ — referanstaki yeşil ✓/✗. */}
       {moving && <div className="move-confirm">
         <span className="move-confirm-title">{BUILDINGS[moving].name} taşınıyor</span>
@@ -407,7 +408,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       {plot !== null && <PlotPicker game={game} plot={plot} onBuild={(id, at) => { if (act({ type: 'build', id, plot: at })) setPlot(null) }} />}
       {panel === 'people' && <PeoplePage game={game} cityName={empire ? activeCity(empire).name : 'Şehir'} onAssign={(id, value) => act({ type: 'workers', id, value })} onBuilding={openBuilding} onForest={() => { setViewIsland(null); setView('island'); setPanel('forest') }} onIsland={() => { setViewIsland(null); setView('island'); setPanel('island') }} />}
       {panel === 'cities' && empire && <SettlementsPage run={runOp} game={game} empire={empire} onBuilding={openBuilding} onSelectCity={visitCity} onCargo={dispatchCargo} onMap={() => openPanel('map')} />}
-      {panel === 'map' && empire && <WorldMap empire={empire} now={game.updatedAt} missing={colonyBlocker(empire)} colonyCost={colonyCostText}
+      {panel === 'map' && empire && <WorldMap empire={empire} now={game.updatedAt}
         onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={id => { setViewIsland(id); setPanel(null); setView('island') }} />}
       {panel === 'army' && empire && <ArmyRegister game={game} empire={empire} run={runOp} onRecruit={(id, count) => act({ type: 'recruit', id, count })} onBuild={openBuilding} onIsland={() => { setViewIsland(null); setView('island'); setPanel(null) }} />}
       {panel === 'diplomacy' && empire && <WorldPanel empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} initial={(empire.world?.proposals ?? []).some(p => p.until > game.updatedAt) ? 'offers' : (empire.world?.messages ?? []).some(m => !m.read) ? 'mail' : 'diplo'} />}

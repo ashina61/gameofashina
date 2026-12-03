@@ -15,7 +15,7 @@ import { MapViewport } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
-import { activeCity, type Empire } from '@/lib/game/empire'
+import { activeCity, colonyBlockers, COLONY_COST, type Empire } from '@/lib/game/empire'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel, seaMinutes } from '@/lib/game/rivals'
@@ -28,8 +28,8 @@ const U = 44 // bir koordinat birimi (px, viewBox içinde)
 const clock = (ms: number) => { const m = Math.round(ms / 60_000); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk` }
 
 
-export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onColonize, onViewIsland }: {
-  empire: Empire; now: number; missing: string | null; colonyCost: string
+export function WorldMap({ empire, now, onSelectCity, onColonize, onViewIsland }: {
+  empire: Empire; now: number
   onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland: (id: IslandId) => void
 }) {
   const here = activeCity(empire)
@@ -161,18 +161,19 @@ export function WorldMap({ empire, now, missing, colonyCost, onSelectCity, onCol
     </MapViewport>
     <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{wars.length > 0 && <span><i className="wm-dot wm-war" />Savaş</span>}</div>
     {!sel && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
-    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} missing={missing} colonyCost={colonyCost} onClose={() => setSel(null)}
+    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} onClose={() => setSel(null)}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={onViewIsland} />}
   </div>
 }
 
-function IslandSheet({ empire, now, id, missing, colonyCost, onClose, onSelectCity, onColonize, onViewIsland }: {
-  empire: Empire; now: number; id: IslandId; missing: string | null; colonyCost: string; onClose: () => void
+function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland }: {
+  empire: Empire; now: number; id: IslandId; onClose: () => void
   onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland: (id: IslandId) => void
 }) {
   const here = activeCity(empire)
   const island = ISLANDS.find(i => i.id === id)!
   const own = empire.cities.find(c => c.islandId === id)
+  const blockers = own ? [] : colonyBlockers(empire)
   const rivals = RIVALS.filter(r => r.islandId === id)
   const travel = seaTravelMs(here.islandId, id, here.game)
   return <BottomSheet label={`${island.name} adası`} onClose={onClose} modeless className="bp-atlas bp-royal">
@@ -187,14 +188,14 @@ function IslandSheet({ empire, now, id, missing, colonyCost, onClose, onSelectCi
         <div><dt>Yerleşim</dt><dd>{own ? own.name : rivals.length + ' rakip'}</dd></div>
       </dl>
       {!own && <div className="atlas-colony" id="atlas-colony-requirements">
-        <p>Koloni bedeli: <strong>{colonyCost}</strong></p>
-        {missing && <p className="atlas-warning">Önce: {missing}</p>}
+        <p>Koloni bedeli: <strong>{COLONY_COST.gold} akçe, {COLONY_COST.wood} kereste</strong> (başkentten)</p>
+        {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}
       <div className="batch-row">
-        <GameButton variant={own?.id === here.id || (!own && missing) ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>
+        <GameButton variant={own?.id === here.id || blockers.length > 0 ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>
         {own
           ? own.id !== here.id && <GameButton onClick={() => onSelectCity(own.id)}>Şehre git</GameButton>
-          : <GameButton disabled={!!missing} aria-describedby="atlas-colony-requirements" onClick={() => onColonize(id)}>Koloni kur</GameButton>}
+          : <GameButton disabled={blockers.length > 0} aria-describedby="atlas-colony-requirements" onClick={() => onColonize(id)}>Koloni kur</GameButton>}
       </div>
       <details className="wm-island-details">
         <summary>Ada ayrıntıları</summary>

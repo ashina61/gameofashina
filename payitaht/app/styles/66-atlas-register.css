@@ -72,6 +72,7 @@
 .wm-sheet .wm-decision dd { margin: 3px 0 0; font: 700 16px/1.25 Georgia,serif; overflow-wrap: anywhere; }
 .wm-sheet .atlas-colony { margin: 0 0 8px; }
 .wm-sheet .atlas-colony p { margin: 2px 0; }
+.wm-sheet .atlas-warning { margin: 4px 0 0; padding-inline-start: 18px; list-style: disc; line-height: 1.35; }
 .wm-sheet .batch-row > .gbtn:only-child { grid-column: 1 / -1; }
 .wm-sheet .wm-island-details > summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; font: 700 14px/1.4 Georgia,serif; }
 .wm-sheet .wm-island-details > summary::before { content: '›'; margin-inline-end: 8px; }

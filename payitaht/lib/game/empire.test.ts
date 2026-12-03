@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execute, freePlots, initialGame, parseSave } from './engine'
 import {
-  activeCity, advanceEmpire, COLONY_COST, foundColony, initialEmpire,
+  activeCity, advanceEmpire, colonyBlockers, COLONY_COST, foundColony, initialEmpire,
   ISLANDS, parseEmpire, shipResources,
 } from './empire'
 
@@ -40,6 +40,19 @@ test('new island requires palace, harbour, ships and actual capital resources', 
   e.cities[0].game.army.nakliye = 3
   assert.match(foundColony(e, 'zeytin', now).error!, /kereste/)
   assert.equal(e.cities.length, 1, 'a failed expedition must not change source')
+})
+
+test('the atlas names both capital shortages before the player spends anything', () => {
+  const e = preparedEmpire()
+  const capital = e.cities[0].game
+  capital.resources.gold = COLONY_COST.gold - 30.5
+  capital.resources.wood = COLONY_COST.wood - 1
+  assert.deepEqual(colonyBlockers(e), ['Başkentte 31 akçe eksik.', 'Başkentte 1 kereste eksik.'])
+  assert.equal(foundColony(e, 'zeytin', now).error, colonyBlockers(e)[0])
+  capital.resources.gold = COLONY_COST.gold
+  capital.resources.wood = COLONY_COST.wood
+  assert.deepEqual(colonyBlockers(e), [])
+  assert.equal(foundColony(e, 'zeytin', now).error, undefined)
 })
 
 test('colonies are independent playable cities; each island holds at most one city', () => {

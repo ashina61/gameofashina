@@ -337,6 +337,23 @@ export function colonyPalaceLevel(empire: Empire) {
   return Math.max(1, empire.cities.length - (capitalCity(empire).game.research.includes('genisleme') ? 1 : 0))
 }
 
+/** Haritadaki koloni uyarıları ile kurma komutu aynı koşulları kullanır. */
+export function colonyBlockers(empire: Empire): string[] {
+  if (empire.cities.length >= MAX_CITIES) return ['Şehir sınırına ulaştın.']
+  const capital = capitalCity(empire).game
+  const palaceNeed = colonyPalaceLevel(empire)
+  const missing: string[] = []
+  if (capital.buildings.saray < palaceNeed) missing.push(`Başkentte Saray ${palaceNeed}. seviye olmalı.`)
+  if (capital.buildings.liman < 1) missing.push('Başkentte Ticaret Limanı gerekli.')
+  const idle = idleMerchants(empire)
+  if (idle < COLONY_SHIPS) missing.push(`Boş ticaret gemisi: ${idle}/${COLONY_SHIPS}.`)
+  for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
+    const deficit = Math.ceil(amount - capital.resources[resource])
+    if (deficit > 0) missing.push(`Başkentte ${deficit} ${resource === 'gold' ? 'akçe' : 'kereste'} eksik.`)
+  }
+  return missing
+}
+
 export function foundColony(source: Empire, islandId: IslandId, now: number):
   { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
@@ -345,21 +362,9 @@ export function foundColony(source: Empire, islandId: IslandId, now: number):
   if (empire.cities.some(city => city.islandId === islandId)) {
     return { empire, error: 'Bu adada zaten bir şehrin var.' }
   }
-  if (empire.cities.length >= MAX_CITIES) return { empire, error: 'Şehir sınırına ulaştın.' }
+  const [error] = colonyBlockers(empire)
+  if (error) return { empire, error }
   const capital = capitalCity(empire).game
-  const palaceNeed = colonyPalaceLevel(empire)
-  if (capital.buildings.saray < palaceNeed) {
-    return { empire, error: `Yeni bir şehir için Saray en az ${palaceNeed}. seviye olmalı.` }
-  }
-  if (capital.buildings.liman < 1 || idleMerchants(empire) < COLONY_SHIPS) {
-    return { empire, error: 'Başkentte Ticaret Limanı ve limanda boş en az 3 ticaret gemisi gerekli.' }
-  }
-  for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
-    if (capital.resources[resource] < amount) {
-      const resourceName = { gold: 'akçe', wood: 'kereste' }[resource]
-      return { empire, error: `Koloni için ${amount} ${resourceName} gerekli.` }
-    }
-  }
   for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
     capital.resources[resource] -= amount
   }
