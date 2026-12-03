@@ -114,16 +114,15 @@ export function freePlots(g: Game, zone?: Zone): number[] {
 export const ISLET_BUILDING: BuildingId = 'korsan_kalesi'
 /**
  * Yapı bu arsaya oturur mu? Bölgesi tutmalı; korsan adasına yalnız Korsan
- * Kalesi kurulur (kıyı arsalarına da kurulabilir).
+ * Kalesi kurulur ve kale kıyı iskelelerini kullanamaz.
  */
 export function plotFits(index: number, id: BuildingId) {
   const slot = PLOTS[index]
-  return !!slot && slot.zone === zoneOf(id) && (!slot.islet || id === ISLET_BUILDING)
+  return !!slot && slot.zone === zoneOf(id) && Boolean(slot.islet) === (id === ISLET_BUILDING)
 }
-/** Yapının kurulabileceği boş arsalar; Korsan Kalesi önce adayı dener. */
+/** Yapının kurulabileceği boş arsalar. */
 export function freePlotsFor(g: Game, id: BuildingId): number[] {
-  const free = freePlots(g, zoneOf(id)).filter(index => plotFits(index, id))
-  return id === ISLET_BUILDING ? [...free.filter(i => PLOTS[i].islet), ...free.filter(i => !PLOTS[i].islet)] : free
+  return freePlots(g, zoneOf(id)).filter(index => plotFits(index, id))
 }
 
 /**
@@ -188,7 +187,8 @@ export function buildReason(g: Game, id: BuildingId): string | null {
   if (only === 'colony' && capital) return 'Valilik yalnızca kolonilerde kurulur; başkentte Saray var.'
   // Hic kurulmamis yapi once KENDI BOLGESINDE bir arsaya yerlestirilmeli.
   if (takesPlot(id) && g.placement[id] === null && freePlotsFor(g, id).length === 0) {
-    return zoneOf(id) === 'liman' ? 'Limanda boş iskele kalmadı.'
+    return id === ISLET_BUILDING ? 'Korsan Kalesi için Korsan Adası boş olmalı.'
+      : zoneOf(id) === 'liman' ? 'Limanda boş iskele kalmadı.'
       : nextPlotDivan(g) ? `Boş arsa kalmadı. Divanhane ${nextPlotDivan(g)}. seviyede şehir büyür, yeni arsalar açılır.` : 'Boş arsa kalmadı.'
   }
   if (id !== 'divan' && g.buildings[id] >= g.buildings.divan + 1) return `Divanhane ${g.buildings.divan + 1}. seviye gerekli.`

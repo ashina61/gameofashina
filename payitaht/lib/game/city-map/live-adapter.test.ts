@@ -97,18 +97,26 @@ test('göç: yeni düzen kaydı olduğu gibi yeniden yüklenir (idempotent)', ()
 
 /*
  * KORSAN ADASI: liman ağzındaki kayalık. Yalnız Korsan Kalesi kurulur; Korsan
- * Kalesi önce adayı dener, kıyı iskelelerine de kurulabilir.
+ * Kalesi kıyı iskelelerine kurulamaz.
  */
-test('korsan adası: yalnız Korsan Kalesi, ve Korsan Kalesi önce adaya', () => {
+test('korsan adası: yalnız Korsan Kalesi ve yalnızca adaya', () => {
   const g = initialGame(now)
-  assert.equal(freePlotsFor(g, 'korsan_kalesi')[0], 28)
-  assert.ok(freePlotsFor(g, 'korsan_kalesi').includes(25), 'kıyı iskelesi de olur')
+  assert.deepEqual(freePlotsFor(g, 'korsan_kalesi'), [28])
   assert.ok(!freePlotsFor(g, 'liman').includes(28))
   assert.ok(!freePlotsFor(g, 'tersane').includes(28))
   g.buildings.divan = 3
   g.resources = { ...g.resources, gold: 1e6, wood: 1e6 }
   const r = execute(g, { type: 'build', id: 'liman', plot: 28 }, now)
   assert.match(r.error ?? '', /Korsan adasına yalnız Korsan Kalesi/)
+  g.buildings.tersane = 2
+  g.placement.tersane = 26
+  const wrong = execute(g, { type: 'build', id: 'korsan_kalesi', plot: 25 }, now)
+  assert.match(wrong.error ?? '', /yalnız Korsan Adası/)
+  const build = execute(g, { type: 'build', id: 'korsan_kalesi', plot: 28 }, now)
+  assert.equal(build.error, undefined)
+  assert.equal(build.game.placement.korsan_kalesi, 28)
+  const wrongMove = execute(build.game, { type: 'move', id: 'korsan_kalesi', plot: 25 }, now)
+  assert.match(wrongMove.error ?? '', /yalnız Korsan Adası/)
 })
 
 test('göç: adaya düşen başka yapı kıyıya taşınır, Korsan Kalesi adada kalır', () => {
@@ -119,7 +127,23 @@ test('göç: adaya düşen başka yapı kıyıya taşınır, Korsan Kalesi adada
   g.placement.korsan_kalesi = 26
   const parsed = parseSave(JSON.stringify(g))
   assert.ok(isCoastIndex(parsed.placement.liman!), 'liman bir kıyı iskelesine taşınır')
-  assert.equal(parsed.placement.korsan_kalesi, 26, 'kıyıdaki korsan kalesi yerinde kalır')
+  assert.equal(parsed.placement.korsan_kalesi, 28, 'kıyıdaki korsan kalesi adaya taşınır')
+  assert.equal(parsed.buildings.korsan_kalesi, 1)
+  assert.deepEqual(parsed.resources, g.resources)
   const moved = parseSave(JSON.stringify({ ...g, placement: { ...g.placement, liman: 25, korsan_kalesi: 28 } }))
   assert.equal(moved.placement.korsan_kalesi, 28)
+})
+
+
+test('göç: ilk kale inşaatı adaya taşınır ve kuyruğu değişmez', () => {
+  const g = initialGame(now)
+  g.placement.korsan_kalesi = 27
+  g.buildings.tersane = 2
+  g.placement.tersane = 26
+  g.queue = [{ id: 'korsan_kalesi', kind: 'build', start: now, end: now + 90_000 }]
+  const parsed = parseSave(JSON.stringify(g))
+  assert.equal(parsed.placement.korsan_kalesi, 28)
+  assert.equal(parsed.placement.tersane, 26)
+  assert.equal(parsed.buildings.korsan_kalesi, 0)
+  assert.deepEqual(parsed.queue, g.queue)
 })
