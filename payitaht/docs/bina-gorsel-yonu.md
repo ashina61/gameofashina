@@ -16,6 +16,8 @@
 | Cami | Tek baskın kubbe, ince minare; üst aşamada revaklı şadırvan avlusu | Medrese: minareyi kamera uzaklığında kaybetme |
 | Medrese | Derslik revakları ve açık, alçak avlu; daha küçük kubbeler | Cami: ana mimari avlu, kule değil |
 | Kışla | Alçak dikdörtgen talim avlusu, hedefler, kapı ve köşeli nöbet kuleleri | Saray/Elçilik: dekoratif kubbe veya yüksek kabul salonu yok |
+| Saray | Mavi kurşun örtülü kabul salonu, çeşmeli merasim avlusu ve yeni revaklar; minare yok | Valilik: süs değil merkezi kubbe ve avlu |
+| Valilik | Kiremitli alçak kanatlar, açık ahşap balkon ve başvuru avlusu; kubbe yok | Saray: küçük saray kopyası değil, taşra idaresi |
 | Elçilik | Kabul portikosu, ahşap çıkmalar, konuk ve sicil kanatları | Divanhane: merasime değil görüşme ve kabul yapısına benzer |
 | Ambar | Silo, yükleme kapıları ve görünür depolama | Konaklar: ikamet pencereleri/kabul cephesi yok |
 | Konaklar | Saçaklı konut kanatları, cumbalar ve mahallenin kapısı | Ambar: yükleme hatları yok |
@@ -25,7 +27,7 @@
 
 ## Yayın kontrolü
 
-1. Aynı kayıtta, 360/390/430 px şehir sahnesinde etiketler kapalı, aynı yakınlık ve kamera. Cami, medrese ve kışla yan yana okunur. `tools/building-silhouette-qa.cjs` sabit sahne resimlerini üretir, ayrıca üç binanın doğru açıldığını kontrol eder. Görsel kimlik kararını ekran görüntüsünde insan gözüyle doğrula.
+1. Aynı kayıtta, 360/390/430 px şehir sahnesinde etiketler kapalı, aynı yakınlık ve kamera. Cami, medrese ve kışla yan yana okunur. `tools/building-silhouette-qa.cjs` sabit sahne resimlerini üretir, ayrıca üç binanın doğru açıldığını kontrol eder. Saray ile Valilik için `tools/civic-silhouette-qa.cjs` başkent ve koloni kayıtlarını aynı arsa, komşular ve kamerayla karşılaştırır. Görsel kimlik kararını ekran görüntüsünde insan gözüyle doğrula.
 2. Şeffaflık, gerçek bina tabanı, aynalı yön, komşu arsa ve yol açıklığını hem telefon hem tam boyda test et. Karoları ve kayıt kimliklerini görsel için değiştirme.
 3. Dört seviye geçişinde şehir resmi ve Gelişim galerisi birlikte güncellensin, yuvada ve yönde sıçrama olmasın.
 4. Açılışta tüm aşamaları indirme. Yeni telefon resimleri mevcut oyun kalitesini koruyacak kadar keskin, gerektiği kadar küçük; tüm aşamalar yalnız isteğe bağlı çevrimdışı pakette bulunur.
