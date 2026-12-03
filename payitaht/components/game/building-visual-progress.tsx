@@ -21,7 +21,7 @@ export function BuildingVisualProgress({ id, level, facing }: {
     <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Binanın beş görünümü">
       {stages.map(({ at, src }) => <li key={at} aria-current={current === at ? 'step' : undefined}>
         <figure className="m-0 grid gap-1 text-center">
-          <img src={src} alt="" height={84} width={116} loading="lazy" decoding="async" className="mx-auto h-[84px] w-full object-contain" />
+          <img src={src} alt="" height={84} width={116} loading="lazy" decoding="async" className={`mx-auto h-[84px] w-full object-contain${facing === 'right' ? ' -scale-x-100' : ''}`} />
           <figcaption>Seviye {at}{current === at ? ' · Şu an' : ''}</figcaption>
         </figure>
       </li>)}

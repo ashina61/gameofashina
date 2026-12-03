@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.152.0', date: '3 Aralık 2026', title: 'Liman ve Tersane büyüyor', notes: ['Liman ve Tersane 1, 5, 10, 15 ve 20. seviyelerde görünüm değiştirir.', 'Gelişim sekmesinde beş görünüm ve güncel aşama görülür. Yükseltme kıyı yuvasını ve yönünü değiştirmez.', 'Şehir sahnesi, tüm seviyeleri değil görünen aşamaları yükler.'] },
   { version: '0.151.0', date: '3 Aralık 2026', title: 'Liman, Tersane ve Korsan Adası', notes: ['Liman ve Tersane doğal kıyı noktalarına oturur; yuva değiştirince aynı yapı artık belirgin biçimde küçülmez.', 'Korsan Kalesi yalnızca kayalık adaya kurulur. Eski iskele kaleleri ve bekleyen inşaatlar seviyeleri ve süreleri korunarak adaya taşınır.'] },
   { version: '0.150.0', date: '3 Aralık 2026', title: 'Surlar beş aşamada büyüyor', notes: ['Surlar 1, 5, 10, 15 ve 20. seviyelerde yeni burçlar, siperler ve taş işçiliği kazanır. Kapının yeri, yollar ve dere değişmez.'] },
   { version: '0.149.0', date: '3 Aralık 2026', title: 'Kışla beş aşamada büyüyor', notes: ['Kışla 1, 5, 10, 15 ve 20. seviyelerde talim avlusundan çift kuleli yapıya büyür. Şehirde ve Gelişim sekmesinde aynı çizimler kullanılır. Arsalar ve yükseltme kuralları değişmez.'] },

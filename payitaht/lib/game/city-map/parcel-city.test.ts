@@ -34,7 +34,7 @@ test('all existing building stages and both directions fit every matching parcel
     const {width,height}=await sharp('public'+file).metadata();assert.ok(width&&height)
     const outline=cityArtOutline(id,level,size);assert.ok(outline&&outline.length>=3,`${id}/${level}/${size}`)
     for(const p of PARCEL_PLOTS.filter(p=>p.slot.zone===(id==='liman'||id==='tersane'||id==='korsan_kalesi'?'liman':'sehir')))for(const flip of [false,true]){
-      const f=cityBuildingArtFrame(id,p,width,height,outline,flip)
+      const f=cityBuildingArtFrame(id,p,width,height,outline,flip,level)
       assert.ok(Math.abs(f.width/f.height-width/height)<1e-8)
       assert.ok(f.width>0&&f.height>0)
       assert.ok(f.polygon.every(q=>parcelContainsPoint(p,q,2)),`${id}/${p.index}/${flip}`)
@@ -75,7 +75,8 @@ test('every new groundless building has real alpha and fits matching parcels in 
   assert.equal(new Set(PARCEL_REPAINTED_BUILDINGS).size,BUILDING_IDS.filter(id=>!['divan','kisla','surlar'].includes(id)).length)
   const seen=new Set<string>()
   for(const id of [...PARCEL_REPAINTED_BUILDINGS,'korsan_kalesi-iskele'])for(const facing of id==='liman'||id==='tersane'?[undefined,'straight'] as const:[undefined])for(const size of ['full','sm'] as const){
-    const file=cityBuildingImage(id,1,facing,size)
+    const level=id==='liman'||id==='tersane'?5:1
+    const file=cityBuildingImage(id,level,facing,size)
     assert.match(file,/\/parcel-v[256789]\//)
     assert.ok(!seen.has(file),`${id}: reused another type's sprite`);seen.add(file)
     const {data,info}=await sharp('public'+file).ensureAlpha().raw().toBuffer({resolveWithObject:true})
@@ -95,12 +96,12 @@ test('every new groundless building has real alpha and fits matching parcels in 
     assert.ok(opaque/total>.10,`${id}: missing architecture`)
     for(const [x,y] of [[0,0],[info.width-1,0],[0,info.height-1],[info.width-1,info.height-1]])assert.ok(data[(y*info.width+x)*4+3]<8,`${id}: opaque backdrop`)
     const name=facing==='straight'?id+'-duz':id
-    const outline=cityArtOutline(name,1,size);assert.ok(outline,`${id}: missing contour`)
+    const outline=cityArtOutline(name,level,size);assert.ok(outline,`${id}: missing contour`)
     const plots=id==='korsan_kalesi-iskele'||id==='liman'||id==='tersane'
       ?PARCEL_PLOTS.slice(25,28)
       :id==='korsan_kalesi'?PARCEL_PLOTS.slice(28):PARCEL_PLOTS.slice(1,25)
     for(const p of plots)for(const flip of [false,true]){
-      const f=cityBuildingArtFrame(name,p,info.width,info.height,outline,flip)
+      const f=cityBuildingArtFrame(name,p,info.width,info.height,outline,flip,level)
       assert.ok(edge.every(q=>parcelContainsPoint(p,{x:f.left+(flip?1-q.x:q.x)*f.width,y:f.top+q.y*f.height})),`${id}/${facing}/${size}/${p.index}/${flip}: alpha outside parcel`)
     }
   }
@@ -145,9 +146,9 @@ test('waterfront buildings attach at their masonry contact, not the roof or rear
   }
   for(const [name,pin] of Object.entries(COAST_CONTACTS))for(const size of ['full','sm'] as const){
     const straight=name.endsWith('-duz'),id=straight?name.slice(0,-4):name
-    const m=await sharp('public'+cityBuildingImage(id,1,straight?'straight':undefined,size)).metadata()
+    const m=await sharp('public'+cityBuildingImage(id,5,straight?'straight':undefined,size)).metadata()
     for(const p of PARCEL_PLOTS.slice(25,28))for(const flip of [false,true]){
-      const f=cityBuildingArtFrame(name,p,m.width!,m.height!,cityArtOutline(name,1,size)!,flip)
+      const f=cityBuildingArtFrame(name,p,m.width!,m.height!,cityArtOutline(name,5,size)!,flip,5)
       const foot={x:f.left+(flip?1-pin.x:pin.x)*f.width,y:f.top+pin.y*f.height}
       const target=coastContactTarget(p)
       assert.ok(Math.hypot(foot.x-target.x,foot.y-target.y)<.01,`${name}/${p.index}: detached from shore`)
@@ -161,9 +162,9 @@ test('waterfront buildings attach at their masonry contact, not the roof or rear
 test('port and shipyard retain their visible scale across coastal parcels',async()=>{
  for(const id of ['liman','tersane'])for(const facing of ['left','right','straight'] as const)for(const size of ['full','sm'] as const){
   const name=facing==='straight'?id+'-duz':id
-  const m=await sharp('public'+cityBuildingImage(id,1,facing,size)).metadata()
+  const m=await sharp('public'+cityBuildingImage(id,5,facing,size)).metadata()
   const widths=PARCEL_PLOTS.slice(25,28).map(p=>{
-   const f=cityBuildingArtFrame(name,p,m.width!,m.height!,cityArtOutline(name,1,size)!,facing==='right')
+   const f=cityBuildingArtFrame(name,p,m.width!,m.height!,cityArtOutline(name,5,size)!,facing==='right',5)
    assert.ok(buildingRoadClear(f.polygon,7),id+' covers painted road')
    assert.ok(f.polygon.every(q=>parcelContainsPoint(p,q,2)))
    const x=f.polygon.map(q=>q.x)
@@ -182,9 +183,9 @@ test('departing ships follow every saved harbour position beyond its pier and in
  }
  for(const facing of [undefined,'straight'] as const)for(const flip of [false,true]){
   const name=facing==='straight'?'liman-duz':'liman'
-  const meta=await sharp('public'+cityBuildingImage('liman',1,facing,'sm')).metadata()
+  const meta=await sharp('public'+cityBuildingImage('liman',5,facing,'sm')).metadata()
   for(const p of PARCEL_PLOTS.slice(25,28)){
-   const f=cityBuildingArtFrame(name,p,meta.width!,meta.height!,cityArtOutline(name,1,'sm')!,flip)
+   const f=cityBuildingArtFrame(name,p,meta.width!,meta.height!,cityArtOutline(name,5,'sm')!,flip,5)
    const route=harbourSailingRoute(p,f.polygon)!
    const tipY=Math.max(...f.polygon.map(q=>q.y))
    const tip=f.polygon.filter(q=>q.y>=tipY-10)
