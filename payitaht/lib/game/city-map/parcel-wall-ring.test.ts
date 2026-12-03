@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { CITY_ROADS, PARCEL_PLOTS, PARCEL_WORLD, parcelContainsPoint } from './parcel-city'
-import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallDistanceToSegment, wallSpanDepth, wallTowerDepth, wallFaceLength } from './parcel-wall-ring'
+import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallDistanceToSegment, wallSpanDepth, wallTowerDepth, wallFaceLength, WALL_GROWTH, wallGrowth, wallGrowthTowers } from './parcel-wall-ring'
 
 const distance=(a:{x:number;y:number},b:{x:number;y:number})=>Math.hypot(a.x-b.x,a.y-b.y)
 
@@ -74,4 +74,21 @@ test('curtain walls leave the painted roads and northern stream open',()=>{
   }
   assert.ok(distance(gates[0].center,CITY_ROADS[0][1])<45,'north arch misses the road')
   assert.ok(spans.every(s=>wallDistanceToSegment({x:2288,y:278},s.start,s.end).distance>=24),'wall spans the stream')
+})
+
+
+test('walls grow through five distinct silhouettes on the same land trace',()=>{
+  assert.deepEqual(WALL_GROWTH.map(stage=>stage.level),[1,5,10,15,20])
+  let previous:ReturnType<typeof wallGrowthTowers>=[]
+  for(const [i,stage] of WALL_GROWTH.entries()){
+    const end=WALL_GROWTH[i+1]?.level??41
+    for(let level=stage.level;level<end;level++)assert.equal(wallGrowth(level),stage)
+    const towers=wallGrowthTowers(stage)
+    assert.equal(new Set(towers).size,stage.towerCount)
+    assert.ok(towers.length>previous.length)
+    assert.ok(previous.every(point=>towers.includes(point)))
+    assert.ok(towers.every(point=>CITY_WALL_PLAN.towers.includes(point)))
+    previous=towers
+  }
+  assert.equal(previous.length,CITY_WALL_PLAN.towers.length)
 })
