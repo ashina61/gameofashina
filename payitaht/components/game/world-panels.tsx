@@ -327,21 +327,22 @@ export function RivalSupport({ empire, rivalId, now, run, painted = false }: { e
 
 /* ------------------------------------------------------------ DÜNYA */
 
-type Tab = 'rank' | 'diplo' | 'offers' | 'market' | 'news' | 'mail'
-export function WorldPanel({ empire, now, run, onRival, initial = 'rank' }: { empire: Empire; now: number; run: Run; onRival: (id: string) => void; initial?: Tab }) {
-  const [tab, setTab] = useState<Tab>(initial)
+export type EnvoyTab = 'rank' | 'diplo' | 'offers' | 'market' | 'news' | 'mail'
+export function WorldPanel({ empire, now, run, onRival, initial = 'rank' }: { empire: Empire; now: number; run: Run; onRival: (id: string, tab: EnvoyTab) => void; initial?: EnvoyTab }) {
+  const [tab, setTab] = useState<EnvoyTab>(initial)
+  const visitRival = (id: string) => onRival(id, tab)
   const unread = (empire.world?.messages ?? []).filter(m => !m.read).length
   const offers = (empire.world?.proposals ?? []).filter(p => p.until > now).length
-  const badge = (key: Tab) => key === 'mail' ? unread : key === 'offers' ? offers : 0
+  const badge = (key: EnvoyTab) => key === 'mail' ? unread : key === 'offers' ? offers : 0
   const tabs = ([['mail', 'Mektuplar'], ['offers', 'Teklifler'], ['diplo', 'Hükümdarlar'], ['market', 'Pazar'], ['news', 'Haberler'], ['rank', 'Sıralama']] as const).map(([id, label]) => ({ id, label: `${label}${badge(id) ? ` (${badge(id)})` : ''}`, Icon: ScrollText, art: `/images/game/ui/approved-court/${id === 'mail' ? 'seal' : id === 'offers' || id === 'market' ? 'trade' : id === 'rank' ? 'laurel' : id === 'news' ? 'bell' : 'city'}.webp` }))
   return <div className="royal-page diplomatic-page envoy-page">
     <CourtTabs items={tabs} value={tab} onChange={key => { setTab(key); if (key === 'mail' && unread) run((e, x) => readMessages(e, x)) }} label="Elçi defterleri">
-      {tab === 'rank' && <Rankings empire={empire} now={now} onRival={onRival} />}
-      {tab === 'diplo' && <Diplomacy empire={empire} now={now} run={run} onRival={onRival} />}
-      {tab === 'market' && <TradeCenter empire={empire} now={now} run={run} onRival={onRival} />}
-      {tab === 'mail' && <Inbox empire={empire} onRival={onRival} />}
-      {tab === 'offers' && <ProposalsPanel empire={empire} now={now} run={run} onRival={onRival} />}
-      {tab === 'news' && <NewsPanel empire={empire} now={now} onRival={onRival} />}
+      {tab === 'rank' && <Rankings empire={empire} now={now} onRival={visitRival} />}
+      {tab === 'diplo' && <Diplomacy empire={empire} now={now} run={run} onRival={visitRival} />}
+      {tab === 'market' && <TradeCenter empire={empire} now={now} run={run} onRival={visitRival} />}
+      {tab === 'mail' && <Inbox empire={empire} onRival={visitRival} />}
+      {tab === 'offers' && <ProposalsPanel empire={empire} now={now} run={run} onRival={visitRival} />}
+      {tab === 'news' && <NewsPanel empire={empire} now={now} onRival={visitRival} />}
       <div className="diplomatic-counsel"><ApprovedArt name="seal" /><p>{diploAdvice(empire)}</p></div>
       <p className="diplomatic-simulation">Bu adaların hükümdarları yapay rakiplerdir.</p>
     <PageDetails title="Elçinin dairesi"><DiplomaticScene title="Elçinin defterleri" subtitle={`${activeCity(empire).name} · Adalar arası ilişkiler`} /></PageDetails>
