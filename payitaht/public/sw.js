@@ -1,4 +1,5 @@
-const CACHE = 'payitaht-shell-v170'
+const CACHE = 'payitaht-shell-v171'
+const PREVIOUS_CACHE = 'payitaht-shell-v170'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
@@ -205,36 +206,73 @@ const ASSETS = [
   ...['divan', 'konut', 'kereste', 'ambar', 'medrese'].map(name => p(`/images/game/buildings/${name}-painted-1-sm.webp`)),
 ]
 
+// Only the title shell is eagerly fetched; a visited city is cached on demand.
+const SHELL = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/images/game/terrain/title-background.webp'].map(p)
+const OFFLINE_MARKER = p('/.payitaht-offline-ready')
+const LEGACY_PREFIX = 'payitaht-shell-'
+const ASSET_PATHS = new Set(ASSETS)
+
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()))
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(SHELL)).then(() => self.skipWaiting()))
 })
 
 self.addEventListener('activate', event => {
   event.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key.startsWith('payitaht-shell-') && key !== CACHE).map(key => caches.delete(key))))
+      // Keep the previous installed release as a last resort during the transition.
+      .then(keys => Promise.all(keys.filter(key => key.startsWith(LEGACY_PREFIX) && key !== CACHE && key !== PREVIOUS_CACHE).map(key => caches.delete(key))))
       .then(() => self.clients.claim()),
   )
 })
 
-self.addEventListener('message', event => {
-  if (event.data?.type !== 'CACHE_ASSETS' || !Array.isArray(event.data.urls)) return
+function observedAssets(urls) {
   const nextStatic = p('/_next/static/')
   const gameImages = p('/images/game/')
-  const urls = event.data.urls.filter(value => {
+  return (Array.isArray(urls) ? urls : []).filter(value => {
     try {
       const url = new URL(value)
       return url.origin === self.location.origin &&
         (url.pathname.startsWith(nextStatic) || url.pathname.startsWith(gameImages))
-    } catch {
-      return false
-    }
+    } catch { return false }
   })
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll(urls))
-      .then(() => event.source?.postMessage('OFFLINE_READY')),
-  )
+}
+
+async function fillCache(cache, urls, strict) {
+  const unique = [...new Set(urls.map(url => new URL(url, self.location.origin).href))]
+  for (let offset = 0; offset < unique.length; offset += 16) {
+    const sameBatch = unique.slice(offset, offset + 16)
+    const missing = (await Promise.all(sameBatch.map(async url => (await cache.match(url)) ? null : url))).filter(Boolean)
+    if (!missing.length) continue
+    if (strict) await cache.addAll(missing)
+    else await Promise.allSettled(missing.map(url => cache.add(url)))
+  }
+}
+
+function cacheMatch(request, options) {
+  return caches.match(request, { ...options, cacheName: CACHE })
+    .then(response => response || caches.match(request, { ...options, cacheName: PREVIOUS_CACHE }))
+}
+
+let preparingOffline
+self.addEventListener('message', event => {
+  const data = event.data
+  if (!data || !['CACHE_ASSETS', 'OFFLINE_STATUS', 'PREPARE_OFFLINE'].includes(data.type)) return
+  const reply = result => event.ports?.[0]?.postMessage(result)
+  const urls = observedAssets(data.urls)
+  const work = async () => {
+    const cache = await caches.open(CACHE)
+    if (data.type === 'CACHE_ASSETS') return fillCache(cache, urls, false)
+    if (data.type === 'OFFLINE_STATUS') return reply((await cache.match(OFFLINE_MARKER)) ? 'ready' : 'idle')
+    if (!preparingOffline) {
+      preparingOffline = (async () => {
+        await fillCache(cache, [...urls, ...ASSETS], true)
+        await cache.put(OFFLINE_MARKER, new Response('ready'))
+      })().finally(() => { preparingOffline = undefined })
+    }
+    await preparingOffline
+    reply('ready')
+  }
+  event.waitUntil(work().catch(() => reply('error')))
 })
 
 self.addEventListener('fetch', event => {
@@ -252,7 +290,7 @@ self.addEventListener('fetch', event => {
           }
           return response
         })
-        .catch(async () => (await caches.match(p('/'))) || new Response(
+        .catch(async () => (await cacheMatch(p('/'))) || new Response(
           'Oyunu ilk kez açmak için internet bağlantısı gerekiyor.',
           { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
         )),
@@ -266,7 +304,7 @@ self.addEventListener('fetch', event => {
   // Next statik dosyaları hash'li: cache-first güvenli.
   if (url.pathname.startsWith(nextStatic)) {
     event.respondWith(
-      caches.match(request).then(cached => cached || fetch(request).then(response => {
+      cacheMatch(request).then(cached => cached || fetch(request).then(response => {
         if (response.ok) {
           const copy = response.clone()
           event.waitUntil(caches.open(CACHE).then(cache => cache.put(request, copy)))
@@ -279,7 +317,7 @@ self.addEventListener('fetch', event => {
 
   // Oyun görselleri hash'li değil. Yeni deploy'da eski görsel kalmasın:
   // network-first, çevrimdışında cache fallback.
-  if (url.pathname.startsWith(gameImages) || ASSETS.includes(url.pathname)) {
+  if (url.pathname.startsWith(gameImages) || ASSET_PATHS.has(url.pathname)) {
     event.respondWith(
       fetch(request)
         .then(response => {
@@ -289,7 +327,7 @@ self.addEventListener('fetch', event => {
           }
           return response
         })
-        .catch(() => caches.match(request)),
+        .catch(() => cacheMatch(request).then(cached => cached || (ASSET_PATHS.has(url.pathname) ? cacheMatch(url.pathname) : undefined)).then(cached => cached || Response.error())),
     )
   }
 })

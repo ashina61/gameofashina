@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { t } from '@/lib/i18n/tr'
+import type { OfflineState } from '@/hooks/use-pwa'
 import { asset } from '@/lib/asset'
 import { Bell, HardDrive, Info, Settings } from './ui-art'
 import { GameButton } from './game-button'
@@ -18,7 +19,7 @@ import type { Run } from './world-panels'
 
 export type SettingsProps = {
   empire: Empire | undefined; run: Run; warning: string; native: boolean
-  pwa: { installed: boolean; installAvailable: boolean; install: () => void; offlineReady: boolean }
+  pwa: { installed: boolean; installAvailable: boolean; install: () => void; offlineState: OfflineState; prepareOffline: () => void; canPrepareOffline: boolean }
   notify: { supported: boolean; on: boolean; denied: boolean; toggle: () => Promise<unknown> | void }
   onBackup: () => void; onRestore: (file?: File) => void; onReset: () => void; onTitle?: () => void; onChangelog: () => void
 }
@@ -28,7 +29,7 @@ type Tab = typeof TABS[number]['id']
 export function SettingsPanel({ empire, run, warning, native, pwa, notify, onBackup, onRestore, onReset, onTitle, onChangelog }: SettingsProps) {
   const [tab, setTab] = useState<Tab>('play'), [confirmReset, setConfirmReset] = useState(false)
   const saveImportRef = useRef<HTMLInputElement>(null)
-  const { installed, installAvailable, install, offlineReady } = pwa
+  const { installed, installAvailable, install, offlineState, prepareOffline, canPrepareOffline } = pwa
   return <div className="court-page court-admin royal-page">
     <CourtTabs items={TABS} value={tab} onChange={next => { setTab(next); setConfirmReset(false) }} label="İdare defteri" illustrated={false}>
       {tab === 'play' && <RoyalPreferences empire={empire} run={run} />}
@@ -37,7 +38,13 @@ export function SettingsPanel({ empire, run, warning, native, pwa, notify, onBac
           <div className="royal-inscription"><ApprovedArt name="tempo" /><p>Baskın, dönen ordular ve tamamlanan işlerden haberdar ol.</p></div>
           {notificationsSupported() ? <NoticeSettings royal /> : <>{notify.supported ? <RoyalToggle name="Şehir bildirimleri" art="bell" checked={notify.on} change={() => void notify.toggle()} hint="Oyun açıkken ve arka plandayken haber verir." /> : <p className="royal-note">Bu tarayıcı bildirimleri desteklemiyor.</p>}{notify.denied && <p className="royal-note">Bildirim izni tarayıcıda kapalı. Tarayıcı ayarlarından açabilirsin.</p>}</>}
         </RoyalSection>
-        {!native && <RoyalSection title="Şehrin hep yanında" detail="Cihazına ekle, kolayca geri dön." art="city"><div className="royal-status-grid"><RoyalStatus art="city" title="Uygulama">{installed ? 'Yüklü' : 'Tarayıcıda'}</RoyalStatus><RoyalStatus art="seal" title="Çevrimdışı">{offlineReady ? 'Hazır' : 'Hazırlanıyor'}</RoyalStatus></div>{installAvailable && <GameButton className="royal-action" onClick={install}><ApprovedArt name="city" />Uygulamayı yükle</GameButton>}<p className="royal-note">{installed ? 'Oyun ana ekranından çalışıyor.' : 'Safari’de Paylaş → Ana Ekrana Ekle; Android’de tarayıcı menüsü → Uygulamayı yükle.'}</p><p className="royal-note">{offlineReady ? 'Bu cihazda internetsiz açabilirsin.' : 'Çevrimdışı açılış, uygulama ilk kez tamamen yüklendiğinde hazırlanır.'}</p></RoyalSection>}
+        {!native && <RoyalSection title="Şehrin hep yanında" detail="Cihazına ekle, kolayca geri dön." art="city">
+          <div className="royal-status-grid"><RoyalStatus art="city" title="Uygulama">{installed ? 'Yüklü' : 'Tarayıcıda'}</RoyalStatus><RoyalStatus art="seal" title="Çevrimdışı paket">{offlineState === 'ready' ? 'Hazır' : offlineState === 'preparing' ? 'İndiriliyor' : 'İsteğe bağlı'}</RoyalStatus></div>
+          {installAvailable && <GameButton className="royal-action" onClick={install}><ApprovedArt name="city" />Uygulamayı yükle</GameButton>}
+          <p className="royal-note">{installed ? 'Oyun ana ekranından çalışıyor.' : 'Safari’de Paylaş → Ana Ekrana Ekle; Android’de tarayıcı menüsü → Uygulamayı yükle.'}</p>
+          {canPrepareOffline && offlineState !== 'ready' && <GameButton className="royal-action" variant="outline" onClick={prepareOffline} disabled={offlineState === 'preparing'}><ApprovedArt name="seal" />Çevrimdışı paketi hazırla</GameButton>}
+          <p className="royal-note" role="status">{offlineState === 'ready' ? 'Tam paket hazır. Bu cihazda internetsiz oynayabilirsin.' : offlineState === 'preparing' ? 'Oyun dosyaları indiriliyor. Bu ekranı açık tut.' : offlineState === 'error' ? 'Paket hazırlanamadı. İnternet bağlantını kontrol edip yeniden dene.' : 'Gördüğün dosyalar cihazda saklanır. Ada, harita ve diğer çizimlerin tamamını çevrimdışı kullanmak için isteğe bağlı paketi hazırla.'}</p>
+        </RoyalSection>}
       </div>}
       {tab === 'save' && <div className="royal-subpage royal-save-page">
         <RoyalSection title="Saltanatın emaneti" detail="Şehirlerini ve ilerlemeni güvenle sakla." art="seal"><div className="royal-inscription"><ApprovedArt name="tempo" /><p><strong>Otomatik kayıt açık</strong><br />İlerlemen bu cihazda tutulur; son sağlam kayıt ayrıca yedeklenir.</p></div>{warning && <p role="alert" className="storage-warning">{warning}</p>}
