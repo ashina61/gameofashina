@@ -1,0 +1,29 @@
+import { buildingVisualMilestone, type BuildingVisualMilestone } from './building-visual-milestones'
+
+// Dimensions are the visible architecture in world pixels, never the source
+// canvas. A small business should not be rendered as a public monument just
+// because its cutout is wide. The plot and road always cap this budget.
+const streetWidths: Readonly<Record<string, number>> = {
+ kereste: 198, barutane: 176, harita_arsivi: 201, camci: 182, simyahane: 184,
+ gozlukcu: 173, marangoz: 181, mahzen: 172, bagci: 182, ormanci: 179,
+ tasci: 184, mimar: 182, kara_pazar: 190, siginak: 191, ambar: 211,
+ kahvehane: 204, hamam: 216, karagoz: 202, tekke: 211,
+ mabet: 224, tophane: 220, depo: 224, muze: 224, carsi: 227,
+ ticaret_merkezi: 224,
+}
+
+const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, number>>> = {
+ divan: {1:252,5:256,10:260,15:264,20:270},
+ saray: {1:196,5:200,10:208,15:216,20:228},
+ valilik: {1:212,5:222,10:230,15:239,20:247},
+ // These outlines get larger in detail and mass, but not by flooding the lot.
+ medrese: {1:188,5:192,10:195,15:198,20:202},
+ elcilik: {1:156,5:164,10:173,15:192,20:212},
+ konut: {1:182,5:188,10:194,15:200,20:213},
+ kisla: {1:155,5:173,10:186,15:190,20:201},
+}
+
+export function landArtSize(id: string, level: number, civicPlot: boolean){
+ const width = civicWidths[id]?.[buildingVisualMilestone(level)] ?? streetWidths[id] ?? (civicPlot ? 270 : 245)
+ return {width, height: civicPlot ? 204 : 152}
+}

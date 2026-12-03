@@ -14,6 +14,8 @@ import civicGrowthArt from './civic-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
+import { landArtSize } from './city-art-scale'
+import streetArt from './street-art.json'
 
 export type ParcelPoint = {x:number;y:number}
 // Source painting is 1586×992. All measurements below use the same 2× world scale.
@@ -99,6 +101,8 @@ export function parcelContainsPoint(p:CityParcel,q:ParcelPoint,margin=0){
 /** Reviewed groundless architecture; no terrain patch is drawn beneath it. */
 export const PARCEL_REPAINTED_BUILDINGS = ['saray','elcilik','konut','hamam','carsi','ambar','kereste','medrese','liman','tersane','kahvehane','cami','muze','marangoz','mimar','ormanci','tasci','tophane','bagci','simyahane','camci','mahzen','gozlukcu','barutane','depo','ticaret_merkezi','harita_arsivi','valilik','korsan_kalesi','kara_pazar','siginak','tekke','mabet','karagoz'] as const
 const repainted=new Set<string>(PARCEL_REPAINTED_BUILDINGS)
+const streetTextures: Readonly<Record<string,{bounds:Record<ArtSize,number[][]>;ground:number[][]}>> = streetArt
+export function hasStreetArt(id:string){return Object.hasOwn(streetTextures,id)}
 const cityGroundedArt = new Set(['ormanci','mimar','gozlukcu','hamam','konut'])
 const waterfrontArt = new Set(['liman','liman-duz','tersane','tersane-duz','korsan_kalesi-iskele','kereste','barutane','harita_arsivi'])
 export function parcelBuildingName(id:string,index:number|null|undefined){
@@ -129,6 +133,7 @@ function coastGrowth(id:string,level:number){
  return coastArtByVariant[id]?.[buildingVisualMilestone(level)]
 }
 export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
+ if(hasStreetArt(id))return `${id}-street-art`
  const variant=coastVariant(id,facing)
  if(coastArtByVariant[variant])return `${variant}-growth-${buildingVisualMilestone(level)}`
  if(id==='divan')return `divan-growth-${divanStage(level)}`
@@ -137,6 +142,7 @@ export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
 }
 export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:ArtSize='sm'){
  if(id==='divan'&&divanStage(level)<20)return asset(`/images/game/buildings/parcel-growth/divan-${divanStage(level)}${size==='sm'?'-sm':''}.webp`)
+ if(hasStreetArt(id))return asset(`/images/game/buildings/parcel-v10/${id}${size==='sm'?'-sm':''}.webp`)
  const growth=growthArt(id,level)
  if(growth?.files)return asset(`/images/game/buildings/${growth.files[size]}`)
  if(growth)return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
@@ -153,6 +159,7 @@ export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:Art
  return buildingImage(id,level,facing,size)
 }
 export function cityArtOutline(id:string,level:number,size:ArtSize){
+ if(hasStreetArt(id))return streetTextures[id].bounds[size].map(([x,y])=>({x,y}))
  const coastal=coastGrowth(id,level)
  if(coastal)return coastal.bounds[size].map(([x,y])=>({x,y}))
  if(id==='divan'&&divanStage(level)<20){
@@ -203,11 +210,6 @@ export function buildingRoadClear(polygon:ParcelPoint[],clearance=contact.roadCl
  })
 }
 export const barracksRoadClear=buildingRoadClear
-// Visible size limits keep houses and workshops subordinate to the civic hall.
-const workshopWidth: Record<string, number> = {
- kereste: 218, barutane: 218, harita_arsivi: 228, camci: 220, simyahane: 214,
- gozlukcu: 212, marangoz: 230, ambar: 232, konut: 252, hamam: 252, mabet: 238,
-}
 // Contact points are in normalized source-image coordinates. The floor of
 // a building is below the centre of its whole cutout, especially with towers.
 const groundSurveys: Record<string, number[][]> = buildingContacts
@@ -216,7 +218,8 @@ const artFrames = new Map<string, ReturnType<typeof parcelArtFrame> & {groundPol
 export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip=false,level=1){
  const growth=growthArt(id,level)
  const shoreContact=p.index>=25&&p.index<=27?coastGrowth(id,level)?.pin??COAST_CONTACTS[id]:undefined
- const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground,shoreContact])
+ const landSize=p.index<25?landArtSize(id,level,p.index===0):null
+ const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground,shoreContact,landSize?.width])
  const cached = artFrames.get(key)
  if(cached)return cached
 
@@ -227,7 +230,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const visibleWidth=maxX-minX, visibleHeight=maxY-minY
  const dock=p.index>=25&&p.index<=27
  const isLand=p.index<25
- const measured=(isLand||shoreContact)?growth?.ground??groundSurveys[id]:undefined
+ const measured=(isLand||shoreContact)?streetTextures[id]?.ground??growth?.ground??groundSurveys[id]:undefined
  const ground=measured?.map(([x,y])=>projectSource({x,y}))??points
  const groundX=ground.map(q=>q.x), groundY=ground.map(q=>q.y)
  const shorePin=shoreContact?projectSource(shoreContact):undefined
@@ -236,8 +239,8 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const target=shorePin?coastContactTarget(p):p.center
  const targetY=target.y
 
- const widthLimit=p.index===0?380:dock?(seaportWidth[id]??222):p.index===28?202:workshopWidth[id]??272
- const heightLimit=p.index===0?204:dock?(seaportWidth[id]?205:220):p.index===28?106:152
+ const widthLimit=landSize?.width??(dock?(seaportWidth[id]??222):202)
+ const heightLimit=landSize?.height??(dock?(seaportWidth[id]?205:220):106)
  const limit=Math.min(widthLimit/visibleWidth,heightLimit/visibleHeight)
  const edges=p.polygon.map((a,i)=>{
   const b=p.polygon[(i+1)%p.polygon.length],nx=b.y-a.y,ny=a.x-b.x
