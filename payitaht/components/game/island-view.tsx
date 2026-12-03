@@ -118,8 +118,9 @@ export function IslandView({ empire, islandId, now, onCity, onSelectCity, onIsla
 }
 
 /** Bağımsız yerleşimin ya da yapay rakip şehrinin paneli: bilgi, casus, sefer (ve rakipte diplomasi, işgal, abluka). */
-export function NpcPanel({ empire, npcId, now, onSpy, onRaid, onOccupy, onBlockade, run }: {
-  empire: Empire; npcId: string; now: number
+type TargetTab = 'raid' | 'spy' | 'relations'
+export function NpcPanel({ empire, npcId, now, initialTab = 'raid', onSpy, onRaid, onOccupy, onBlockade, run }: {
+  empire: Empire; npcId: string; now: number; initialTab?: TargetTab
   onSpy: (count: number) => void
   onRaid: (units: Partial<Record<UnitId, number>>) => void
   onOccupy: (units: Partial<Record<UnitId, number>>) => void
@@ -132,7 +133,7 @@ export function NpcPanel({ empire, npcId, now, onSpy, onRaid, onOccupy, onBlocka
   const g = city.game
   const state = { level: npc.level }
   const free = availableUnits(empire, city.id)
-  const [tab, setTab] = useState<'raid' | 'spy' | 'relations'>('raid')
+  const [tab, setTab] = useState<TargetTab>(initialTab)
   const [spies, setSpies] = useState(1)
   const [pick, setPick] = useState<Partial<Record<UnitId, number>>>({})
   const overseas = npc.islandId !== city.islandId
@@ -150,7 +151,7 @@ export function NpcPanel({ empire, npcId, now, onSpy, onRaid, onOccupy, onBlocka
   const force = Math.round(strikeForce(g, pick))
   const pool = npc.loot
   return <div className="npc-panel">
-    <figure className="academy-banner"><img src={asset('/images/game/ui/campaign/command.webp')} alt="" width={960} height={320} /></figure>
+    {tab !== 'relations' && <figure className="academy-banner"><img src={asset('/images/game/ui/campaign/command.webp')} alt="" width={960} height={320} /></figure>}
     <article className="city-card">
       <div className="city-card-top">
         <span className="city-emblem npc-emblem"><img src={rival ? buildingImage('divan', Math.min(30, npc.level * 2)) : asset(`/images/game/buildings/npc-${npcById(npcId)!.kind}.webp`)} alt="" /></span>
@@ -235,12 +236,14 @@ export function NpcPanel({ empire, npcId, now, onSpy, onRaid, onOccupy, onBlocka
         : <Hint>Bu yerleşim hakkında bilgi yok. Casus sızdır, sonra görev ver: garnizonu, suru, limanı ve hazineyi öğrenirsin.</Hint>}
     </section>
       </>}
-      {tab === 'relations' && <>
-
-    {rival && (isAlly(empire, rival.id)
-      ? <RivalSupport painted empire={empire} rivalId={npcId} now={now} run={run} />
-      : <RivalWar painted empire={empire} rivalId={npcId} onOccupy={onOccupy} onBlockade={onBlockade} />)}
-    {rival && <RivalDiplomacy empire={empire} rivalId={npcId} now={now} run={run} />}
+      {tab === 'relations' && rival && <>
+        <RivalDiplomacy empire={empire} rivalId={npcId} now={now} run={run} />
+        <details className="report-details">
+          <summary>{isAlly(empire, rival.id) ? 'Müttefike askerî destek' : 'Askerî seçenekler'}</summary>
+          {isAlly(empire, rival.id)
+            ? <RivalSupport painted empire={empire} rivalId={npcId} now={now} run={run} />
+            : <RivalWar painted empire={empire} rivalId={npcId} onOccupy={onOccupy} onBlockade={onBlockade} />}
+        </details>
       </>}
     </CourtTabs>
   </div>

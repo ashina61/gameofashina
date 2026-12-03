@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.147.0', date: '3 Aralık 2026', title: 'Elçiyle görüşmeye git', notes: ['Elçi’den bir hükümdar açılınca Sefer yerine İlişkiler öne gelir. Anlaşmalar, hediyeler ve mektuplar askerî seçeneklerden ayrıldı.', 'Geri düğmesi Elçi’de açtığın deftere dönüyor; Ada’dan bir yerleşimi açınca Sefer sekmesi eskisi gibi duruyor.'] },
   { version: '0.146.0', date: '3 Aralık 2026', title: 'İlk kolonide neyin eksik olduğunu gör', notes: ['Dünya Haritası başkentte eksik akçe ve keresteyi, boş gemi sayısını ve gerekli binaları koloni kurmadan önce gösterir.', 'Ada görünümünde kendi şehrine dokunarak doğrudan gidebilirsin. Yeni koloni kurulduğunda şehir ekranı açılır.'] },
   { version: '0.145.0', date: '3 Aralık 2026', title: 'İlk açılışta yalnız gerekenler', notes: ['Oyun açılırken tüm görseller arka planda indirilmez; ziyaret edilen ekranların dosyaları kullanıldıkça saklanır.', 'Ayarlar → Cihaz sayfasından tam çevrimdışı paket hazırlanabilir. Kayıtlar değişmez.'] },
   { version: '0.144.0', date: '3 Aralık 2026', title: 'Mahalle ve kereste üretimi beş aşamada büyüyor', notes: ['Konaklar 1, 5, 10, 15 ve 20. seviyelerde yeni hane kanatları ve avlular kazanır.', 'Kereste Ocağı aynı eşiklerde yeni kurutma rafları, atölye ve yükleme alanı kazanır.', 'Binaların arsası, yükseltme bedeli ve üretim kuralları değişmez.'] },
