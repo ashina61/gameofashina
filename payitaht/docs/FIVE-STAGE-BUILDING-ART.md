@@ -23,4 +23,4 @@ Oyundaki 37 yükseltilebilir yapı girişinin 36'sı seviye 32, Surlar seviye 40
 - Aynı izometrik yön, ışık, ölçek ailesi ve taş/ahşap/kiremit dili. Taban, çatı ve gölge yol üzerine taşmıyor. Arsa kimliği veya yerleşim kuralı değişmiyor.
 - Oyunda yeni ve eski kayıtla aşamalar açılıyor; özellikle 4→5, 9→10, 14→15 ve 19→20 kontrol ediliyor. Aynı görsel aşama şehir ve bina önizlemesinde kullanılıyor. Çevrimdışı varlık listesi güncel.
 - 360/390/430 px telefon genişlikleriyle sahne ve panel görünür. Fiziksel cihaz, tarayıcı emülasyonundan ayrı kabul.
-- Bugünkü kapsam: Divanhane referans. Medrese ve Ambar beş çizimlik ilk uygulamalardır; diğer yapılar henüz beş aşamalı olarak kabul edilmemiştir.
+- Bugünkü kapsam: Divanhane referans. Medrese, Ambar, Konaklar ve Kereste Ocağı beş çizimlik uygulamalardır; diğer yapılar henüz beş aşamalı olarak kabul edilmemiştir. Kereste Ocağı kıyı esintili olsa da bir şehir parselinde çalışır; iskele istemez.
