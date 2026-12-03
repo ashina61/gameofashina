@@ -309,7 +309,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
       spies={<><ArmyPanel game={game} onRecruit={onRecruit} onBuild={onBuildingNav} home="elcilik" register />{children}<GameButton variant="outline" onClick={() => onBuildingNav('siginak')}>Gizli Sığınak</GameButton></>}
       development={<><UpgradeDock game={game} id={id} onBuild={onBuild} /><Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
         {forecast.length > 0 && <Box title="Sonraki seviyeler"><Table head={['Sv.', 'Maliyet', 'Süre']} rows={forecast.map(f => [`${f.level}`, <span key="c" className="bp-mini-costs">{RESOURCE_IDS.filter(r => f.price[r] > 0).map(r => <span key={r}><ResIcon id={r} />{num(f.price[r])}</span>)}</span>, time(f.seconds)])} /></Box>}
-        <BuildingVisualProgress id={id} level={level} />
+        <BuildingVisualProgress id={id} level={level} facing={game.flips.includes(id) ? 'right' : undefined} />
         <details className="building-description"><summary>Yapı bilgisi ve düzenleme</summary><p>{b.description}</p>
         {level > 0 && <div className="management-tools"><GameButton variant="outline" onClick={onFlip}>Yönünü çevir</GameButton>{id !== 'divan' && <><GameButton variant="outline" onClick={onMove}>Başka arsaya taşı</GameButton><GameButton variant="destructive" onClick={() => setRazing(v => !v)}>Yapıyı yık</GameButton></>}</div>}
         {razing && <DemolishConfirm game={game} id={id} onCommand={onCommand} onClose={() => setRazing(false)} />}</details></>} />
