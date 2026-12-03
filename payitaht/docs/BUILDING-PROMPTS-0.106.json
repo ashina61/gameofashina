@@ -1,6 +1,6 @@
 {
   "method": "built-in imagegen",
-  "reference": "public/images/game/buildings/master-v4/divan.webp",
+  "reference": "tools/art/archive/master-v4/divan.webp",
   "common": "Use case: stylized-concept. ONE production city-building parcel asset, landscape 2.3:1, high bird-eye FRONT orthographic camera. Municipality reference is lighting/material/framing only; replace architecture entirely. Warm upper-left sunlight, ivory limestone, terracotta, lead grey, olive/cypress green, restrained realistic painterly texture. Fill all four image edges with real building and integral functional paved courtyard; no margin, white border, transparency, empty soil, surrounding roads/city, text/UI or reused twin-tower gate. Whole roof, walls, courtyard and shadows remain inside canvas. Distinct mobile-readable silhouette. Runtime maps the entire texture into measured trapezoid plot corners.",
   "subjects": {
     "hamam": "Low bathhouse domes with star skylights, cooling pools, no minarets or palace towers.",

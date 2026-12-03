@@ -8,6 +8,7 @@ import konutGrowthArt from './konut-growth-art.json'
 import keresteGrowthArt from './kereste-growth-art.json'
 import kislaGrowthArt from './kisla-growth-art.json'
 import coastGrowthArt from './coast-growth-art.json'
+import embassyGrowthArt from './elcilik-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
@@ -103,13 +104,14 @@ export function parcelBuildingName(id:string,index:number|null|undefined){
 }
 export const divanStage = buildingVisualMilestone
 export const medreseStage = buildingVisualMilestone
-type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][]}
+type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][];files?:Record<ArtSize,string>}
 const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Map<string,Record<string,GrowthArt>>([
  ['medrese',medreseGrowthArt],
  ['ambar',ambarGrowthArt],
  ['konut',konutGrowthArt],
  ['kereste',keresteGrowthArt],
  ['kisla',kislaGrowthArt],
+ ['elcilik',embassyGrowthArt],
 ])
 function growthArt(id:string,level:number):GrowthArt|undefined {
  return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]
@@ -130,7 +132,9 @@ export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
 }
 export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:ArtSize='sm'){
  if(id==='divan'&&divanStage(level)<20)return asset(`/images/game/buildings/parcel-growth/divan-${divanStage(level)}${size==='sm'?'-sm':''}.webp`)
- if(growthArt(id,level))return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
+ const growth=growthArt(id,level)
+ if(growth?.files)return asset(`/images/game/buildings/${growth.files[size]}`)
+ if(growth)return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
  const name=coastVariant(id,facing)
  const coastal=coastGrowth(name,level)
  if(coastal)return asset(`/images/game/buildings/${coastal.files[size]}`)

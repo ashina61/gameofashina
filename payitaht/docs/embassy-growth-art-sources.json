@@ -1,0 +1,22 @@
+{
+  "10": {
+    "asset": "parcel-growth/elcilik-10.webp",
+    "source_sha256": "cf154a1a9cc184bd39bfb14de0b003bd58ca95f243605b94080c11be853aff4a",
+    "generator": "built-in imagegen",
+    "references": [
+      "elcilik-painted-3-sm.webp",
+      "parcel-v5/elcilik-sm.webp"
+    ],
+    "prompt_summary": "Two-storey envoy hall with registry and heraldic textiles. Match the Ottoman isometric cutout and upper-left light; no painted terrain."
+  },
+  "15": {
+    "asset": "parcel-growth/elcilik-15.webp",
+    "source_sha256": "61fb36bc7cf8ce69842c0c3b8b348ecbae4bb75e263a0a4c3e09ccf78ba912e0",
+    "generator": "built-in imagegen",
+    "references": [
+      "elcilik-painted-3-sm.webp",
+      "parcel-v5/elcilik-sm.webp"
+    ],
+    "prompt_summary": "Add connected arched guest hall and a slate-blue entrance canopy. Match the Ottoman isometric cutout and upper-left light; no painted terrain."
+  }
+}

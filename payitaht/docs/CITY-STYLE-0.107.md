@@ -16,7 +16,7 @@ Salt test sayısı görsel uyumu kanıtlamaz. Gündüz 14:00 ışığıyla gerç
 
 ## Üretim
 
-Built-in imagegen ile master zemin yeniden işlendi; ayrıntı dokuları bu master'ın tam dörtte bir referanslarından üretildi. İkinci master seçildi. Referans belediye: `public/images/game/buildings/master-v4/divan.webp`. Üretim promptları `docs/TERRAIN-PROMPTS-0.107.json` içinde.
+Built-in imagegen ile master zemin yeniden işlendi; ayrıntı dokuları bu master'ın tam dörtte bir referanslarından üretildi. İkinci master seçildi. Referans belediye: `tools/art/archive/master-v4/divan.webp`. Üretim promptları `docs/TERRAIN-PROMPTS-0.107.json` içinde.
 
 ## Doğrulama
 

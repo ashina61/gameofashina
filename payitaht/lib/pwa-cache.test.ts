@@ -14,7 +14,7 @@ test('service worker Pages base path altında kaydolur', () => {
 
 test('service worker cache sürümü ve asset yenileme stratejisi güncel', () => {
   const sw = readFileSync('public/sw.js', 'utf8')
-  assert.match(sw, /payitaht-shell-v173/)
+  assert.match(sw, /payitaht-shell-v174/)
   assert.match(sw, /self\.registration\.scope/)
   assert.match(sw, /url\.pathname\.startsWith\(gameImages\)/)
   // Yalnızca JavaScript sözdizimini derle; self çağrıları çalıştırılmaz.
@@ -103,7 +103,7 @@ test('explicit full preparation reports failure, retries missing files, and pers
   f.breakUrl()
   await f.event('message', { type: 'PREPARE_OFFLINE', urls: [gameChunk] })
   assert.equal(f.replies.at(-1), 'ready')
-  const cache = await f.open('payitaht-shell-v173')
+  const cache = await f.open('payitaht-shell-v174')
   assert.ok(await cache.match(gameChunk))
   for (const route of f.paths.full) assert.ok(await cache.match(route), route)
   await f.event('message', { type: 'OFFLINE_STATUS' })
@@ -112,9 +112,9 @@ test('explicit full preparation reports failure, retries missing files, and pers
 
 test('migration preserves the previous offline package but clears older game caches', async () => {
   const f = workerFixture()
-  for (const name of ['payitaht-shell-v173', 'payitaht-shell-v172', 'payitaht-shell-v171', 'other-app']) await f.open(name)
+  for (const name of ['payitaht-shell-v174', 'payitaht-shell-v173', 'payitaht-shell-v172', 'other-app']) await f.open(name)
   await f.event('activate')
-  assert.deepEqual([...f.cachesByName.keys()], ['payitaht-shell-v173', 'payitaht-shell-v172', 'other-app'])
+  assert.deepEqual([...f.cachesByName.keys()], ['payitaht-shell-v174', 'payitaht-shell-v173', 'other-app'])
 })
 
 test('all coast stages and orientations are optional offline assets', () => {
@@ -125,4 +125,14 @@ test('all coast stages and orientations are optional offline assets', () => {
       assert.ok(f.paths.full.includes(src), src)
       assert.ok(!f.paths.shell.includes(src), src + ' should not be in the welcome download')
     }
+})
+
+
+test('all five embassy stages are optional offline assets', () => {
+  const f = workerFixture()
+  for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm','full'] as const) {
+    const src = f.base.replace(/\/$/, '') + cityBuildingImage('elcilik', level, undefined, size)
+    assert.ok(f.paths.full.includes(src), src)
+    assert.ok(!f.paths.shell.includes(src), src + ' should not be in the welcome download')
+  }
 })

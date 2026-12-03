@@ -234,7 +234,8 @@ async function main() {
       }
     }
     if (width === 390) {
-      for (const expected of ['cami.webp', 'saray.webp', 'konut-5.webp', 'kisla-5.webp', 'medrese-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'elcilik.webp', 'hamam.webp', 'kahvehane.webp', 'muze.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
+      if (!['elcilik-painted-2.webp','elcilik-5.webp'].some(name => loadedNames.includes(name))) throw new Error(`${label}: missing current embassy stage`)
+      for (const expected of ['cami.webp', 'saray.webp', 'konut-5.webp', 'kisla-5.webp', 'medrese-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'hamam.webp', 'kahvehane.webp', 'muze.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
       const specialists = path.join(out, `city-crafts-upgrade-${label}.png`)
