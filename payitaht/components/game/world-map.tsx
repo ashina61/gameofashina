@@ -11,7 +11,7 @@ import { KumSaatiArt } from './resource-art'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Anchor, Crown, Eye, X } from './ui-art'
 import { GameButton } from './game-button'
-import { MapViewport } from './map-viewport'
+import { MapViewport, type MapCamera } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
@@ -28,12 +28,14 @@ const U = 44 // bir koordinat birimi (px, viewBox içinde)
 const clock = (ms: number) => { const m = Math.round(ms / 60_000); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk` }
 
 
-export function WorldMap({ empire, now, onSelectCity, onColonize, onViewIsland }: {
-  empire: Empire; now: number
-  onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland: (id: IslandId) => void
+export type AtlasSelection = { id: IslandId; camera: MapCamera }
+
+export function WorldMap({ empire, now, initial, onSelectCity, onColonize, onViewIsland }: {
+  empire: Empire; now: number; initial?: AtlasSelection | null
+  onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland: (id: IslandId, camera: MapCamera) => void
 }) {
   const here = activeCity(empire)
-  const [sel, setSel] = useState<IslandId | null>(null)
+  const [sel, setSel] = useState<IslandId | null>(initial?.id ?? null)
   const maxX = Math.max(...ISLANDS.map(i => i.x)) + 2.35, maxY = Math.max(...ISLANDS.map(i => i.y)) + 2.25
   const W = maxX * U, H = maxY * U
   const routes = useMemo(() => empire.cities.filter(c => c.id !== here.id).map(c => ISLANDS.find(i => i.id === c.islandId)!), [empire.cities, here.id])
@@ -66,10 +68,10 @@ export function WorldMap({ empire, now, onSelectCity, onColonize, onViewIsland }
   // Açılışta harita kendi adana ortalanır.
   useEffect(() => {
     const el = scroller.current
-    if (!el) return
+    if (!el || initial) return
     el.scrollLeft = Math.max(0, (home.x + 0.75) * U - el.clientWidth / 2)
     el.scrollTop = Math.max(0, (home.y + 0.75) * U - el.clientHeight / 2)
-  }, [home.x, home.y])
+  }, [home.x, home.y, initial])
   const selectIsland = (id: IslandId) => {
     setSel(id)
     const el = scroller.current
@@ -94,7 +96,7 @@ export function WorldMap({ empire, now, onSelectCity, onColonize, onViewIsland }
         </option>)}
       </select>
     </div>
-    <MapViewport width={W} height={H} viewportRef={scroller} className="world-map-scroll">
+    <MapViewport width={W} height={H} viewportRef={scroller} initialCamera={initial?.camera} className="world-map-scroll">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label="Dünya haritası, adalar">
         <defs>
           <linearGradient id="wm-sea-tone" x1="0" x2="0" y1="0" y2="1">
@@ -162,7 +164,10 @@ export function WorldMap({ empire, now, onSelectCity, onColonize, onViewIsland }
     <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{wars.length > 0 && <span><i className="wm-dot wm-war" />Savaş</span>}</div>
     {!sel && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
     {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} onClose={() => setSel(null)}
-      onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={onViewIsland} />}
+      onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
+        const el = scroller.current
+        onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) })
+      }} />}
   </div>
 }
 

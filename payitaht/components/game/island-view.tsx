@@ -38,9 +38,9 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export function IslandView({ empire, islandId, now, onCity, onSelectCity, onIsland, onMine, onForest, onNpc, onReports }: {
+export function IslandView({ empire, islandId, now, onCity, returningToAtlas = false, onSelectCity, onIsland, onMine, onForest, onNpc, onReports }: {
   empire: Empire; islandId: IslandId; now: number
-  onCity: () => void; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: () => void; onForest: () => void; onNpc: (id: string) => void; onReports: () => void
+  onCity: () => void; returningToAtlas?: boolean; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: () => void; onForest: () => void; onNpc: (id: string) => void; onReports: () => void
 }) {
   const active = activeCity(empire)
   const island = ISLANDS.find(i => i.id === islandId)!
@@ -62,7 +62,7 @@ export function IslandView({ empire, islandId, now, onCity, onSelectCity, onIsla
     : <span className="island-mission">{m.kind === 'spy' ? <Eye aria-hidden="true" /> : m.kind === 'support' ? <ShieldCheck aria-hidden="true" /> : m.units.nakliye ? <Ship aria-hidden="true" /> : <Swords aria-hidden="true" />}{clock(m.arriveAt - now)}</span>
   return <section className="island-view" aria-label={`${island.name} ada görünümü`}>
     <div className="island-toolbar">
-      <GameButton size="sm" variant="outline" data-guide="to-city" onClick={onCity}><ArrowLeft aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Şehre dön</span></GameButton>
+      <GameButton size="sm" variant="outline" data-guide={returningToAtlas ? undefined : 'to-city'} onClick={onCity}><ArrowLeft aria-hidden="true" data-icon="inline-start" /><span className="sr-only">{returningToAtlas ? 'Dünya haritasına dön' : 'Şehre dön'}</span></GameButton>
       <label className="island-title"><select className="island-select" value={island.id} aria-label="Ada seç" onChange={e => onIsland(e.target.value as IslandId)}>
         {ISLANDS.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
         <small className="island-key-facts">
