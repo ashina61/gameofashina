@@ -226,8 +226,10 @@ async function main() {
     // even if the save shape itself is valid.
     const loadedNames = [...buildingStageLoads].map(url => url.split('/').pop())
     const coastVariant = coastFacing === 'straight' ? '-duz' : ''
-    for (const expected of [`liman${coastVariant}.webp`, `tersane${coastVariant}.webp`]) {
-      if (!loadedNames.includes(expected)) {
+    for (const id of ['liman','tersane']) {
+      const expected = coastLevel >= 5 ? `coast-${id}${coastVariant}-5.webp` : `${id}${coastVariant}.webp`
+      const alternatives = coastLevel >= 5 ? [expected, `${id}${coastVariant}-painted-1.webp`] : [expected]
+      if (!alternatives.some(name => loadedNames.includes(name))) {
         throw new Error(`${label}: expected coast texture was not loaded: ${expected}; loaded=${loadedNames.join(',')}`)
       }
     }

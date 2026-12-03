@@ -11,7 +11,7 @@ async function main(){
   const {initialEmpire}=require('./lib/game/empire.ts');const {OBJECTIVES}=require('./lib/game/engine.ts');
   const e=initialEmpire(${now}),g=e.cities[0].game;
   g.buildings.divan=20;g.buildings.ambar=20;g.resources={gold:45000,wood:45000,knowledge:400};g.luxury={mermer:5000,kristal:5000,kahve:5000,kukurt:5000};g.claimed=OBJECTIVES.map(o=>o.id);
-  g.buildings.liman=8;g.buildings.tersane=8;g.placement.liman=25;g.placement.tersane=26;g.coastFacing.liman='left';g.coastFacing.tersane='left';console.log(JSON.stringify(e));
+  g.buildings.liman=1;g.buildings.tersane=1;g.placement.liman=25;g.placement.tersane=26;g.coastFacing.liman='left';g.coastFacing.tersane='left';console.log(JSON.stringify(e));
  `],{maxBuffer:4*1024*1024}).toString())
  const browser=await chromium.launch({executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
  const errors=[],missing=[],cases=[]

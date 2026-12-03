@@ -1,0 +1,30 @@
+{
+  "liman": {
+    "asset": "parcel-growth/coast-liman-20.webp",
+    "source_sha256": "3c76f3494571eb9fe30c4e102bc6f813d047ace69366a9bfbfdc4bf13146f450",
+    "generator": "built-in imagegen",
+    "reference": "liman-painted-2-sm.webp",
+    "prompt_summary": "Diagonal quay: retain the left-reaching pier, loading crane and blue cupola; add a two-storey customs arcade and covered cargo annex. Preserve original camera and contact footprint; warm Ottoman stone, terracotta and restrained blue. Transparent skyless cutout."
+  },
+  "liman-duz": {
+    "asset": "parcel-growth/coast-liman-duz-20.webp",
+    "source_sha256": "908ed9c64c940c74e7956db28606f68ba4aaebcc53ba8028ef74eb88100949c7",
+    "generator": "built-in imagegen",
+    "reference": "liman-duz-painted-2-sm.webp",
+    "prompt_summary": "Straight quay: retain the centered pier, loading crane and blue cupola; add a two-storey customs arcade and covered cargo annex. Preserve original camera and contact footprint; warm Ottoman stone, terracotta and restrained blue. Transparent skyless cutout."
+  },
+  "tersane": {
+    "asset": "parcel-growth/coast-tersane-20.webp",
+    "source_sha256": "8cef58056296a473b9ea2e0995e24c20a7166f3a48f856582b739f0748f56353",
+    "generator": "built-in imagegen",
+    "reference": "tersane-painted-3-sm.webp",
+    "prompt_summary": "Diagonal yard: keep the original three slipways and expand to two covered building bays with two separate hulls. Preserve original camera and contact footprint; warm Ottoman stone, terracotta and restrained blue. Transparent skyless cutout."
+  },
+  "tersane-duz": {
+    "asset": "parcel-growth/coast-tersane-duz-20.webp",
+    "source_sha256": "c535c29455f90dc2afc9f4d4c0f05f90f4635a9dbfd315bef0fbb86edc387f07",
+    "generator": "built-in imagegen",
+    "reference": "tersane-duz-painted-3-sm.webp",
+    "prompt_summary": "Straight yard: keep the original three slipways and expand to two covered building bays with two separate hulls. Preserve original camera and contact footprint; warm Ottoman stone, terracotta and restrained blue. Transparent skyless cutout."
+  }
+}

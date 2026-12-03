@@ -7,6 +7,7 @@ import ambarGrowthArt from './ambar-growth-art.json'
 import konutGrowthArt from './konut-growth-art.json'
 import keresteGrowthArt from './kereste-growth-art.json'
 import kislaGrowthArt from './kisla-growth-art.json'
+import coastGrowthArt from './coast-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
@@ -113,7 +114,16 @@ const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Ma
 function growthArt(id:string,level:number):GrowthArt|undefined {
  return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]
 }
+const coastArtByVariant: Readonly<Record<string,Record<string,{ files:Record<ArtSize,string>; pin:ParcelPoint; bounds:Record<ArtSize,number[][]> }>>> = coastGrowthArt
+function coastVariant(id:string,facing?:CoastFacing){
+ return (id==='liman'||id==='tersane')&&facing==='straight'?`${id}-duz`:id
+}
+function coastGrowth(id:string,level:number){
+ return coastArtByVariant[id]?.[buildingVisualMilestone(level)]
+}
 export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
+ const variant=coastVariant(id,facing)
+ if(coastArtByVariant[variant])return `${variant}-growth-${buildingVisualMilestone(level)}`
  if(id==='divan')return `divan-growth-${divanStage(level)}`
  if(growthArtByBuilding.has(id))return `${id}-growth-${buildingVisualMilestone(level)}`
  return buildingArtKey(id,level,facing)
@@ -121,7 +131,9 @@ export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
 export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:ArtSize='sm'){
  if(id==='divan'&&divanStage(level)<20)return asset(`/images/game/buildings/parcel-growth/divan-${divanStage(level)}${size==='sm'?'-sm':''}.webp`)
  if(growthArt(id,level))return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
- const name=(id==='liman'||id==='tersane')&&facing==='straight'?id+'-duz':id
+ const name=coastVariant(id,facing)
+ const coastal=coastGrowth(name,level)
+ if(coastal)return asset(`/images/game/buildings/${coastal.files[size]}`)
  if(id==='liman'||id==='tersane')return asset(`/images/game/buildings/parcel-v9/${name}${size==='sm'?'-sm':''}.webp`)
  if(name==='ambar'||name==='kereste')return asset(`/images/game/buildings/parcel-v8/${name}${size==='sm'?'-sm':''}.webp`)
  if(cityGroundedArt.has(name))return asset(`/images/game/buildings/parcel-v7/${name}${size==='sm'?'-sm':''}.webp`)
@@ -132,6 +144,8 @@ export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:Art
  return buildingImage(id,level,facing,size)
 }
 export function cityArtOutline(id:string,level:number,size:ArtSize){
+ const coastal=coastGrowth(id,level)
+ if(coastal)return coastal.bounds[size].map(([x,y])=>({x,y}))
  if(id==='divan'&&divanStage(level)<20){
   const record=growthBounds as Record<string,Record<ArtSize,number[][]>>
   return record[divanStage(level)][size].map(([x,y])=>({x,y}))
@@ -192,7 +206,8 @@ const artFrames = new Map<string, ReturnType<typeof parcelArtFrame> & {groundPol
 
 export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip=false,level=1){
  const growth=growthArt(id,level)
- const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground])
+ const shoreContact=p.index>=25&&p.index<=27?coastGrowth(id,level)?.pin??COAST_CONTACTS[id]:undefined
+ const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground,shoreContact])
  const cached = artFrames.get(key)
  if(cached)return cached
 
@@ -203,7 +218,6 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const visibleWidth=maxX-minX, visibleHeight=maxY-minY
  const dock=p.index>=25&&p.index<=27
  const isLand=p.index<25
- const shoreContact=dock?COAST_CONTACTS[id]:undefined
  const measured=(isLand||shoreContact)?growth?.ground??groundSurveys[id]:undefined
  const ground=measured?.map(([x,y])=>projectSource({x,y}))??points
  const groundX=ground.map(q=>q.x), groundY=ground.map(q=>q.y)
