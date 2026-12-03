@@ -3,10 +3,12 @@
 import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
 import { Minus, Plus, RotateCcw } from './ui-art'
 
+export type MapCamera = { left: number; top: number; scale: number }
+
 /** Only the map artwork moves; controls and the surrounding game UI stay fixed. */
-export function MapViewport({ children, width, height, fitWidth = false, fitContain = false, className = '', viewportRef }: {
+export function MapViewport({ children, width, height, fitWidth = false, fitContain = false, className = '', viewportRef, initialCamera }: {
   children: ReactNode; width: number; height: number; fitWidth?: boolean; fitContain?: boolean
-  className?: string; viewportRef?: RefObject<HTMLDivElement | null>
+  className?: string; viewportRef?: RefObject<HTMLDivElement | null>; initialCamera?: MapCamera
 }) {
   const localRef = useRef<HTMLDivElement>(null)
   const ref = viewportRef ?? localRef
@@ -17,7 +19,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
 
   useEffect(() => {
     const el = ref.current!, space = spacer.current!, art = content.current!
-    let scale = 1, baseWidth = width, baseHeight = height, moved = false
+    let scale = initialCamera?.scale ?? 1, baseWidth = width, baseHeight = height, moved = false
     const points = new Map<number, { x: number; y: number }>()
     let last: { x: number; y: number; gap: number } | null = null
     const draw = () => {
@@ -44,6 +46,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     })
     resize.observe(el)
     draw()
+    if (initialCamera) { el.scrollLeft = initialCamera.left; el.scrollTop = initialCamera.top }
     const sample = () => {
       const [a, b] = [...points.values()]
       if (!a) return null
@@ -95,7 +98,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       el.removeEventListener('click', click, true)
       el.removeEventListener('wheel', wheel)
     }
-  }, [width, height, fitWidth, fitContain, ref])
+  }, [width, height, fitWidth, fitContain, ref, initialCamera])
 
   return <div className={`map-viewport-frame ${className}`}>
     <div className="map-viewport" ref={ref}>
