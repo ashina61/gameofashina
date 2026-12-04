@@ -13,20 +13,20 @@ test('Medrese milestones use a stable key within a tier and distinct art at 1, 5
   for (const size of ['full','sm'] as const) {
     const files=[1,5,10,15,20].map(level=>cityBuildingImage('medrese',level,undefined,size))
     assert.equal(new Set(files).size,5)
-    assert.ok(files[0].includes('/parcel-v5/'))
+    assert.ok(files.every(file=>file.includes('/parcel-growth/medrese-derslik-')))
     const drawings=files.map(file=>readFileSync('public'+file).toString('base64'))
     assert.equal(new Set(drawings).size,5)
   }
   assert.equal(cityBuildingTextureKey('divan',10),'divan-growth-10')
-  assert.match(readFileSync('public/sw.js','utf8'), /\[5,10,15,20\].*parcel-growth\/medrese-/)
+  assert.match(readFileSync('public/sw.js','utf8'), /\[1,5,10,15,20\].*parcel-growth\/medrese-derslik-/)
 })
 
 test('new Medrese art has a real transparent silhouette and leaves existing parcel and road clear', async () => {
-  for (const level of [5,10,15,20]) for (const size of ['full','sm'] as const) {
+  for (const level of [1,5,10,15,20]) for (const size of ['full','sm'] as const) {
     const file='public'+cityBuildingImage('medrese',level,undefined,size)
     const {data,info:{width,height}}=await sharp(file).ensureAlpha().raw().toBuffer({resolveWithObject:true})
     const outline=cityArtOutline('medrese',level,size)!
-    assert.equal(width,size==='full'?960:480)
+    assert.equal(width,size==='full'?860:416)
     assert.ok(readFileSync(file).length<(size==='full'?320_000:105_000))
     assert.ok(outline.length>12)
     let transparent=0, interiorTransparent=0
@@ -36,7 +36,7 @@ test('new Medrese art has a real transparent silhouette and leaves existing parc
       if(y>height*.48&&y<height*.72&&x>width*.36&&x<width*.61)interiorTransparent++
     }
     assert.ok(transparent>width*height*.25,'real alpha perimeter, not an opaque rectangle')
-    if(level!==20)assert.ok(interiorTransparent>width*height*.0015,'open courtyard must reveal painted terrain')
+    assert.ok(interiorTransparent>width*height*.0015,'open courtyard must reveal painted terrain')
     for(const p of PARCEL_PLOTS.filter(p=>p.index>0&&p.index<25))for(const flip of [false,true]){
       const f=cityBuildingArtFrame('medrese',p,width,height,outline,flip,level)
       assert.ok(f.width>100&&f.height>70,`Medrese ${level}/${size} became unreadably small on ${p.index}`)

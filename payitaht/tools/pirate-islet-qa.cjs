@@ -34,12 +34,16 @@ async function main() {
         }
         await page.evaluate(() => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { x: 2850, y: 1796, zoom: 1.5 } })))
         await page.clock.runFor(450)
-        const screen = await page.evaluate(() => {
+        const screen = await page.evaluate(legacy => {
           const camera = JSON.parse(document.documentElement.dataset.parcelCamera)
           const top = document.querySelector('.ika-top').getBoundingClientRect().bottom
           const bottom = document.querySelector('.ika-nav').getBoundingClientRect().top
-          return { x: innerWidth / 2 + (2850 - camera.x) * camera.zoom, y: (top + bottom) / 2 + (1796 - camera.y) * camera.zoom }
-        })
+          const outline=JSON.parse(document.documentElement.dataset.parcelReview??'[]').find(p=>p.id==='korsan_kalesi')?.outline
+          const topmost=outline?.reduce((a,b)=>a.y<b.y?a:b)
+          const x=legacy&&topmost?topmost.x*.65+2850*.35:2850
+          const y=legacy&&topmost?topmost.y*.65+1796*.35:1796
+          return { x: innerWidth / 2 + (x - camera.x) * camera.zoom, y: (top + bottom) / 2 + (y - camera.y) * camera.zoom }
+        }, legacy)
         if (process.env.PIRATE_QA_OUT) await page.screenshot({ path: process.env.PIRATE_QA_OUT + '/island-' + width + '.png' })
         await page.touchscreen.tap(screen.x, screen.y)
         if (legacy) {

@@ -28,7 +28,7 @@ async function run(browser,width,level){
   const widths=Object.fromEntries(fixtures.map(([id])=>[id,Math.round(span(reviews.find(p=>p.id===id).outline,'x'))]))
   if(!process.env.MOSQUE_NEIGHBORHOOD_BASELINE){
    assert.ok([...loads].some(path=>path.endsWith(cityBuildingImage('cami',level))), 'expected city texture')
-   assert.ok(widths.cami>=widths.hamam*(level===1?.55:.58), JSON.stringify(widths))
+   assert.ok(widths.cami>={1:150,5:148,20:190}[level], JSON.stringify(widths))
    assert.ok(widths.cami<=widths.hamam*1.07, JSON.stringify(widths))
   }
   const move=detail=>page.evaluate(detail=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail})),detail)

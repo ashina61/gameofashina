@@ -4,7 +4,7 @@ import sharp from 'sharp'
 import { BUILDING_IDS } from '../engine'
 import { LIVE_SLOTS } from './live-adapter'
 import terrainTiles from './terrain-tiles.json'
-import { PARCEL_PLOTS, PARCEL_WORLD, COAST_CONTACTS, coastContactTarget, harbourSailingRoute, HARBOUR_SHIP_WIDTH, parcelProject, parcelInverse, parcelContainsPoint, parcelArtFrame, cityBuildingArtFrame, buildingRoadClear, barracksRoadClear, cityArtOutline, cityBuildingImage } from './parcel-city'
+import { PARCEL_PLOTS, PARCEL_WORLD, COAST_CONTACTS, coastContactTarget, harbourSailingRoute, HARBOUR_SHIP_WIDTH, parcelProject, parcelInverse, parcelContainsPoint, cityBuildingVisualContainsPoint, parcelArtFrame, cityBuildingArtFrame, buildingRoadClear, barracksRoadClear, cityArtOutline, cityBuildingImage } from './parcel-city'
 
 test('main parcel projection preserves all saved IDs, zones and fixed hall',()=>{
   assert.equal(PARCEL_PLOTS.length,LIVE_SLOTS.length)
@@ -37,7 +37,7 @@ test('all existing building stages and both directions fit every matching parcel
       const f=cityBuildingArtFrame(id,p,width,height,outline,flip,level)
       assert.ok(Math.abs(f.width/f.height-width/height)<1e-8)
       assert.ok(f.width>0&&f.height>0)
-      assert.ok(f.polygon.every(q=>parcelContainsPoint(p,q,2)),`${id}/${p.index}/${flip}`)
+      assert.ok(f.polygon.every(q=>cityBuildingVisualContainsPoint(id,p,q,2)),`${id}/${p.index}/${flip}`)
       if((p.index>0&&p.index<25)||id==='divan')assert.ok(buildingRoadClear(f.polygon),`${id}/${p.index}/${flip}: road covered`)
     }
   }
@@ -77,7 +77,7 @@ test('every new groundless building has real alpha and fits matching parcels in 
   for(const id of [...PARCEL_REPAINTED_BUILDINGS.filter(id=>id!=='cami'),'korsan_kalesi-iskele'])for(const facing of id==='liman'||id==='tersane'?[undefined,'straight'] as const:[undefined])for(const size of ['full','sm'] as const){
     const level=id==='liman'||id==='tersane'?5:id==='elcilik'?20:1
     const file=cityBuildingImage(id,level,facing,size)
-    if(id==='saray'||id==='valilik')assert.match(file,/\/(?:parcel-growth\/|saray-painted-|parcel-v2\/valilik)/)
+    if(id==='saray'||id==='valilik'||id==='medrese')assert.match(file,/\/(?:parcel-growth\/|saray-painted-|parcel-v2\/valilik)/)
     else assert.match(file,/\/parcel-v(?:10|[256789])\//)
     assert.ok(!seen.has(file),`${id}: reused another type's sprite`);seen.add(file)
     const {data,info}=await sharp('public'+file).ensureAlpha().raw().toBuffer({resolveWithObject:true})
@@ -103,7 +103,7 @@ test('every new groundless building has real alpha and fits matching parcels in 
       :id==='korsan_kalesi'?PARCEL_PLOTS.slice(28):PARCEL_PLOTS.slice(1,25)
     for(const p of plots)for(const flip of [false,true]){
       const f=cityBuildingArtFrame(name,p,info.width,info.height,outline,flip,level)
-      assert.ok(edge.every(q=>parcelContainsPoint(p,{x:f.left+(flip?1-q.x:q.x)*f.width,y:f.top+q.y*f.height})),`${id}/${facing}/${size}/${p.index}/${flip}: alpha outside parcel`)
+      assert.ok(edge.every(q=>cityBuildingVisualContainsPoint(name,p,{x:f.left+(flip?1-q.x:q.x)*f.width,y:f.top+q.y*f.height})),`${id}/${facing}/${size}/${p.index}/${flip}: alpha outside parcel`)
     }
   }
 })

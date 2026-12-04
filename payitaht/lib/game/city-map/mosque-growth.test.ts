@@ -20,6 +20,7 @@ test('mosque exposes five distinct architectural stages and phone assets stay wi
 
 test('mosque stages fit all plots and do not become noticeably smaller when upgraded',async()=>{
  const widths=new Map<string,number>()
+ const minWidth={1:151,5:144,10:179,15:184,20:182}
  for(const level of BUILDING_VISUAL_MILESTONES)for(const size of ['sm','full'] as const){
   const {data,info:{width:w,height:h}}=await sharp('public'+cityBuildingImage('cami',level,undefined,size)).ensureAlpha().raw().toBuffer({resolveWithObject:true})
   for(const [x,y] of [[0,0],[w-1,0],[0,h-1],[w-1,h-1]])assert.ok(data[(y*w+x)*4+3]<8)
@@ -31,6 +32,8 @@ test('mosque stages fit all plots and do not become noticeably smaller when upgr
    assert.ok(buildingRoadClear(f.polygon),`${level} ${plot.index}: road`)
    const k=`${size}/${plot.index}/${flip}`, x=f.polygon.map(q=>q.x)
    const width=Math.max(...x)-Math.min(...x)
+   assert.ok(width>=minWidth[level],`${level} ${k}: unreadable visible width ${width}`)
+   assert.ok(f.groundPolygon.every(q=>parcelContainsPoint(plot,q,2)),`${level} ${k}: ground outside plot`)
    assert.ok(width>=(widths.get(k)??0)*.92,`${level} ${k}: visible width ${width} dropped from ${widths.get(k)}`)
    widths.set(k,width)
   }
