@@ -14,24 +14,17 @@ export function headingFont(scene: CityScene) {
 /** Ikariam etiketi: kahverengi seviye dairesi + parşömen isim şeridi (vektör). */
 export function makePaintedLabel(scene: CityScene, x: number, y: number, level: number, name: string, depth: number) {
   const f = scene.headingFont()
-  const nameText = scene.add.text(128, 0, name, { fontFamily: f.heading, fontSize: '48px', color: '#3a2310', fontStyle: '700' })
-    .setOrigin(0, 0.5).setResolution(2)
-  const w = Math.round(128 + nameText.width + 34)
+  const nameText = scene.add.text(57, 0, name, { fontFamily: f.heading, fontSize: '28px', color: '#fff0c5', fontStyle: '700' })
+    .setOrigin(0, .5).setResolution(2)
+  const w = Math.round(57 + nameText.width + 18)
   const g = scene.add.graphics()
-  // Parşömen şerit, kahverengi kenar.
-  g.fillStyle(0x2a170a, 0.35); g.fillRoundedRect(44, -34, w - 40, 76, 16)
-  g.fillStyle(0xfbf2d6, 0.97); g.fillRoundedRect(40, -38, w - 40, 76, 16)
-  g.lineStyle(5, 0x8a5a22, 1); g.strokeRoundedRect(40, -38, w - 40, 76, 16)
-  // Seviye dairesi: koyu kahverengi, altın halka.
-  g.fillStyle(0x2a170a, 0.35); g.fillCircle(66, 6, 62)
-  g.fillStyle(0x5a3517, 1); g.fillCircle(62, 0, 60)
-  g.lineStyle(7, 0xe2bd78, 1); g.strokeCircle(62, 0, 57)
-  const lvl = scene.add.text(62, 2, String(level), { fontFamily: f.heading, fontSize: '56px', color: '#fbe9bb', fontStyle: '800' })
-    .setOrigin(0.5, 0.5).setResolution(2)
-  const parts: Phaser.GameObjects.GameObject[] = [g, nameText, lvl]
-  // Etiket ve sayaçlar gece örtüsünün (city-sky, 3e5) üstünde: karanlıkta da okunur.
-  const c = scene.add.container(x, y, parts).setDepth(4e5 + depth / 1e4)
-  scene.hudItems.push({ c, width: w, height: 140, css: 22 })
+  g.fillStyle(0x251d13, .94).fillRoundedRect(0, -26, w, 52, 9)
+  g.lineStyle(2, 0xd5b56d, 1).strokeRoundedRect(0, -26, w, 52, 9)
+  g.fillStyle(0x6c421e, 1).fillRoundedRect(4, -22, 43, 44, 7)
+  const lvl = scene.add.text(25, 0, String(level), { fontFamily: f.heading, fontSize: '28px', color: '#ffe4a2', fontStyle: '800' })
+    .setOrigin(.5, .5).setResolution(2)
+  const c = scene.add.container(x, y, [g, nameText, lvl]).setData('labelWidth', w).setDepth(4e5 + depth / 1e4)
+  scene.hudItems.push({ c, width: w, height: 56, css: 28, max: 3 })
   scene.fitHudItem(scene.hudItems[scene.hudItems.length - 1])
   return c
 }

@@ -13,8 +13,8 @@ import { DeployPanel, MissionList, type Run } from './world-panels'
 type Tab = 'land' | 'sea' | 'missions'
 const TABS = [{ id: 'land', label: 'Kara ordusu', Icon: Flag }, { id: 'sea', label: 'Donanma', Icon: Anchor }, { id: 'missions', label: 'Seferler', Icon: ScrollText }] as const
 const n = (x: number) => x.toLocaleString('tr-TR', { maximumFractionDigits: 1 })
-export function ArmyRegister({ game, empire, run, onRecruit, onBuild, onIsland }: { game: Game; empire: Empire; run: Run; onRecruit: (id: UnitId, count: number) => void; onBuild: (id: BuildingId) => void; onIsland: () => void }) {
-  const [tab, setTab] = useState<Tab>('land')
+export function ArmyRegister({ game, empire, run, onRecruit, onBuild, onIsland, initialTab = 'land' }: { initialTab?: Tab; game: Game; empire: Empire; run: Run; onRecruit: (id: UnitId, count: number) => void; onBuild: (id: BuildingId) => void; onIsland: () => void }) {
+  const [tab, setTab] = useState<Tab>(initialTab)
   const city = activeCity(empire), free = availableUnits(empire, city.id)
   const branch = tab === 'sea' ? 'deniz' : 'kara', strength = power(game, branch)
   const home = tab === 'sea' ? 'tersane' : 'kisla'

@@ -195,11 +195,11 @@ export class ParcelCityScene extends CityScene {
     const active=this.buildTarget!==null
     const selected=p.index===this.chosenPlot
     const water=p.slot.zone==='liman'
-    const radius=active?27:18
+    const radius=active?30:25
     const {x,y}=p.center
     g.fillStyle(water?0x234858:0x493921,active ? .94 : .72).fillCircle(x,y,radius)
     g.lineStyle(active?4:2,selected?0xa9d77c:0xecd49d,active ? 1 : .84).strokeCircle(x,y,radius)
-    const arm=active?11:7
+    const arm=active?11:9
     g.lineStyle(active?4:3,0xffedc0,active ? 1 : .88)
       .lineBetween(x-arm,y,x+arm,y).lineBetween(x,y-arm,x,y+arm)
     this.pieces.push(g)
@@ -228,8 +228,13 @@ export class ParcelCityScene extends CityScene {
       image.setTint(0xffedce);this.time.delayedCall(110,()=>{if(image.active)image.clearTint()});this.events$.onBuilding(id)
     })
     this.pieces.push(hit)
-    const labelY=p.index>=25&&p.index<=27?Math.max(...f.polygon.map(q=>q.y))+12:p.center.y+p.height/2+12
-    if(this.showLabels||active){const label=this.makePaintedLabel(p.center.x,labelY,level,BUILDINGS[id].name,1e6+p.center.y);this.labelOf.set(id,label);this.pieces.push(label)}
+    const labelY=Math.max(...f.groundPolygon.map(q=>q.y))+18
+    if(this.showLabels||active){
+      const label=this.makePaintedLabel(p.center.x,labelY,level,BUILDINGS[id].name,1e6+p.center.y)
+      label.setInteractive(new Phaser.Geom.Rectangle(0,-40,label.getData('labelWidth'),80),Phaser.Geom.Rectangle.Contains)
+      label.on('pointerup',(pointer:Phaser.Input.Pointer)=>{if(isTap(pointer)&&!this.moving&&!this.buildTarget&&!this.pinchStart)this.events$.onBuilding(id)})
+      this.labelOf.set(id,label);this.pieces.push(label)
+    }
     if(p.slot.zone==='sehir')this.sky?.addLight(p.center.x,p.center.y,'pieces',.55)
     const job=activeJob(this.state)
     if(active&&job){

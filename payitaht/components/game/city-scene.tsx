@@ -41,9 +41,8 @@ export function CityScene({ game, placing, buildTarget, chosenPlot, onBuilding, 
   paused?: boolean
   raid?: boolean
 }) {
-  // Ikariam gibi: bina adları varsayılan olarak GİZLİ (göz binaya ve caddeye odaklanır);
-  // bayrak düğmesi açar. İnşaat süren binanın sayacı her zaman görünür.
-  const [labels, setLabels] = useState(false)
+  // First visit must identify buildings; players can hide names from map tools.
+  const [labels, setLabels] = useState(true)
   const [toolsOpen, setToolsOpen] = useState(false)
   const controls = useRef<CityControls | null>(null)
 

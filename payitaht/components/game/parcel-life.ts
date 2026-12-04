@@ -50,7 +50,7 @@ export class ParcelLifeLayer{
  private figure(role:Actor['role']){
   const texture=role==='drill'?'parcel-soldier':role==='scholar'?'parcel-scholar':role==='logger'?'parcel-logger':role==='trader'?'parcel-trader':'parcel-citizen'
   const source=this.scene.textures.get(texture).getSourceImage() as HTMLImageElement
-  const height=role==='drill'?16:22
+  const height=role==='drill'?20:26
   return this.scene.add.image(0,0,texture).setOrigin(.5,1).setDisplaySize(height*source.width/source.height,height)
  }
  private syncWalkers(plan:CityLifePlan){
@@ -109,7 +109,10 @@ export class ParcelLifeLayer{
    actor.distance+=dt*actor.speed
    const at=sampleLifePath(actor.path,actor.distance)
    actor.body.setPosition(at.x,at.y).setDepth(actor.depth??at.y+4)
-   actor.figure.setFlipX(at.left);actor.cargo?.setX(at.left?-4:4)
+   // Footfall follows distance, so faster workers do not slide at the same cadence.
+   const step=this.moving?Math.sin(actor.distance*1.15):0
+   actor.figure.setFlipX(at.left).setY(-Math.abs(step)*1.3).setRotation(step*.035)
+   actor.cargo?.setPosition(at.left?-4:4,-9-Math.abs(step)*.8)
   }
   let i=0
   for(const boat of this.boats.values()){
