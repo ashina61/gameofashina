@@ -130,9 +130,9 @@ test('all coast stages and orientations are optional offline assets', () => {
 })
 
 
-test('all five embassy, mosque, palace and governor stages are optional offline assets', () => {
+test('five-stage civic and cultural buildings stay in the optional offline assets', () => {
   const f = workerFixture()
-  for (const id of ['elcilik','cami','saray','valilik','medrese']) for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm','full'] as const) {
+  for (const id of ['elcilik','cami','saray','valilik','medrese','kahvehane']) for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm','full'] as const) {
     const src = f.base.replace(/\/$/, '') + cityBuildingImage(id, level, undefined, size)
     assert.ok(f.paths.full.includes(src), src)
     assert.ok(!f.paths.shell.includes(src), src + ' should not be in the welcome download')

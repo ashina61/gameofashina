@@ -1,3 +1,5 @@
+**5 Aralık — 0.163.0 / SW184:** Kahvehane 1/5/10/15/20 seviyelerinde ocak, saçak, oturma kanadı, üst kat ve açık avlu ile değişir. Kayıt, ekonomi ve arsa kimlikleri korunur. docs/COFFEEHOUSE-0.163.md kapsam kaydıdır.
+
 **5 Aralık — 0.162.0 / SW183:** Şehir ad/seviye etiketleri ve dokunuşları, adaya özel resimler/etkin bilgi noktaları, dünya haritasında gerçek nakliye/sefer/savaş panelleri tamamlandı. Önceki 5eaf739 çalışmasının mobil testindeki çift metin seçimi düzeltildi ve CI harita etkileşim testi eklendi. docs/MAP-INTERACTIONS-0.162.md kapsam kaydıdır. Ekonomi, kayıt ve arsa kimlikleri korunur; tüm bina sanatının tamamlandığı iddia edilmez.
 
 **4 Aralık — 0.159.0 / SW180:** Pazar teklifini geri çekerken sığmayan mal silinmez. Ortak cancelOfferReason tam iade için gereken ambar yerini kontrol eder; yetersiz yerde teklif satışta kalır. Uyarı ve devre dışı düğme web ekranında görünür. Yeni bina sanatı korunur.
