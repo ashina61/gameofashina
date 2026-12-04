@@ -39,8 +39,16 @@ async function run(browser,width,level){
   }
   const {x,y}=parcelPlot(3).center
   await move({x,y,zoom:1.15})
-  const band=await page.evaluate(()=>({top:document.querySelector('.ika-top').getBoundingClientRect().bottom,bottom:document.querySelector('.ika-nav').getBoundingClientRect().top}))
-  await page.touchscreen.tap(width/2,(band.top+band.bottom)/2)
+  // The render loop publishes the applied camera. Tapping the old viewport
+  // centre immediately after a zoom can still hit a different world point.
+  await page.waitForFunction(()=>Math.abs(JSON.parse(document.documentElement.dataset.parcelCamera??'{}').zoom-1.15)<.001)
+  const hit=await page.evaluate(({x,y})=>{
+   const camera=JSON.parse(document.documentElement.dataset.parcelCamera)
+   const top=document.querySelector('.ika-top').getBoundingClientRect().bottom
+   const bottom=document.querySelector('.ika-nav').getBoundingClientRect().top
+   return {x:innerWidth/2+(x-camera.x)*camera.zoom,y:(top+bottom)/2+(y-camera.y)*camera.zoom}
+  },{x,y})
+  await page.touchscreen.tap(hit.x,hit.y)
   const inspector=page.locator('.building-inspector[data-building="cami"]')
   await inspector.waitFor()
   if(!process.env.MOSQUE_NEIGHBORHOOD_BASELINE){
