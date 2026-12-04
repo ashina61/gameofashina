@@ -14,7 +14,9 @@ test('service worker Pages base path altında kaydolur', () => {
 
 test('service worker cache sürümü ve asset yenileme stratejisi güncel', () => {
   const sw = readFileSync('public/sw.js', 'utf8')
-  assert.match(sw, /payitaht-shell-v178/)
+  const revision = Number(sw.match(/const CACHE = 'payitaht-shell-v(\d+)'/)?.[1])
+  assert.ok(revision >= 179)
+  assert.ok(sw.includes(`const PREVIOUS_CACHE = 'payitaht-shell-v${revision - 1}'`))
   assert.match(sw, /self\.registration\.scope/)
   assert.match(sw, /url\.pathname\.startsWith\(gameImages\)/)
   // Yalnızca JavaScript sözdizimini derle; self çağrıları çalıştırılmaz.
@@ -58,7 +60,7 @@ function workerFixture() {
     },
     caches: { open, keys: async () => [...cachesByName.keys()], delete: async (name: string) => cachesByName.delete(name) },
   }
-  const paths = runInNewContext(sw + '\n;({ full: Array.from(ASSETS), shell: Array.from(SHELL) })', context) as { full: string[]; shell: string[] }
+  const paths = runInNewContext(sw + '\n;({ full: Array.from(ASSETS), shell: Array.from(SHELL), current: CACHE, previous: PREVIOUS_CACHE })', context) as { full: string[]; shell: string[]; current: string; previous: string }
   async function event(name: string, data?: { type: string; urls?: string[] }) {
     const work: Promise<unknown>[] = []
     const listen = listeners.get(name)
@@ -103,7 +105,7 @@ test('explicit full preparation reports failure, retries missing files, and pers
   f.breakUrl()
   await f.event('message', { type: 'PREPARE_OFFLINE', urls: [gameChunk] })
   assert.equal(f.replies.at(-1), 'ready')
-  const cache = await f.open('payitaht-shell-v178')
+  const cache = await f.open(f.paths.current)
   assert.ok(await cache.match(gameChunk))
   for (const route of f.paths.full) assert.ok(await cache.match(route), route)
   await f.event('message', { type: 'OFFLINE_STATUS' })
@@ -112,9 +114,9 @@ test('explicit full preparation reports failure, retries missing files, and pers
 
 test('migration preserves the previous offline package but clears older game caches', async () => {
   const f = workerFixture()
-  for (const name of ['payitaht-shell-v178', 'payitaht-shell-v177', 'payitaht-shell-v175', 'other-app']) await f.open(name)
+  for (const name of [f.paths.current, f.paths.previous, 'payitaht-shell-v175', 'other-app']) await f.open(name)
   await f.event('activate')
-  assert.deepEqual([...f.cachesByName.keys()], ['payitaht-shell-v178', 'payitaht-shell-v177', 'other-app'])
+  assert.deepEqual([...f.cachesByName.keys()], [f.paths.current, f.paths.previous, 'other-app'])
 })
 
 test('all coast stages and orientations are optional offline assets', () => {

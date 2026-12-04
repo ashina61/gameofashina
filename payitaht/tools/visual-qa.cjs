@@ -5,7 +5,7 @@ const { chromium } = require('playwright')
 const { checkMapZoom } = require('./map-zoom-qa.cjs')
 const { START_BUTTON, qaOrigin, skipGuide } = require('./lib/qa.cjs')
 require('tsx/cjs')
-const { buildingRoadClear } = require('../lib/game/city-map/parcel-city.ts')
+const { buildingRoadClear, cityBuildingImage } = require('../lib/game/city-map/parcel-city.ts')
 
 async function main() {
   const out = path.resolve('visual-review')
@@ -235,7 +235,7 @@ async function main() {
     }
     if (width === 390) {
       if (!['elcilik-painted-2.webp','elcilik-5.webp'].some(name => loadedNames.includes(name))) throw new Error(`${label}: missing current embassy stage`)
-      if (!['cami-painted-2.webp','cami-5.webp'].some(name => loadedNames.includes(name))) throw new Error(`${label}: missing current mosque stage`)
+      if (!loadedNames.includes(path.basename(cityBuildingImage('cami',8,undefined,'full')))) throw new Error(`${label}: missing current mosque stage`)
       for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'medrese-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'hamam.webp', 'kahvehane.webp', 'muze.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
