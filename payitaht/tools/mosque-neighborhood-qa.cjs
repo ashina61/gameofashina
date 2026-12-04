@@ -28,7 +28,7 @@ async function run(browser,width,level){
   const widths=Object.fromEntries(fixtures.map(([id])=>[id,Math.round(span(reviews.find(p=>p.id===id).outline,'x'))]))
   if(!process.env.MOSQUE_NEIGHBORHOOD_BASELINE){
    assert.ok([...loads].some(path=>path.endsWith(cityBuildingImage('cami',level))), 'expected city texture')
-   assert.ok(widths.cami>=widths.hamam*(level===1?.55:.58), JSON.stringify(widths))
+   assert.ok(widths.cami>={1:150,5:148,20:190}[level], JSON.stringify(widths))
    assert.ok(widths.cami<=widths.hamam*1.07, JSON.stringify(widths))
   }
   const move=detail=>page.evaluate(detail=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail})),detail)
@@ -39,8 +39,16 @@ async function run(browser,width,level){
   }
   const {x,y}=parcelPlot(3).center
   await move({x,y,zoom:1.15})
-  const band=await page.evaluate(()=>({top:document.querySelector('.ika-top').getBoundingClientRect().bottom,bottom:document.querySelector('.ika-nav').getBoundingClientRect().top}))
-  await page.touchscreen.tap(width/2,(band.top+band.bottom)/2)
+  // The render loop publishes the applied camera. Tapping the old viewport
+  // centre immediately after a zoom can still hit a different world point.
+  await page.waitForFunction(()=>Math.abs(JSON.parse(document.documentElement.dataset.parcelCamera??'{}').zoom-1.15)<.001)
+  const hit=await page.evaluate(({x,y})=>{
+   const camera=JSON.parse(document.documentElement.dataset.parcelCamera)
+   const top=document.querySelector('.ika-top').getBoundingClientRect().bottom
+   const bottom=document.querySelector('.ika-nav').getBoundingClientRect().top
+   return {x:innerWidth/2+(x-camera.x)*camera.zoom,y:(top+bottom)/2+(y-camera.y)*camera.zoom}
+  },{x,y})
+  await page.touchscreen.tap(hit.x,hit.y)
   const inspector=page.locator('.building-inspector[data-building="cami"]')
   await inspector.waitFor()
   if(!process.env.MOSQUE_NEIGHBORHOOD_BASELINE){

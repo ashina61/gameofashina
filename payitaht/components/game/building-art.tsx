@@ -43,8 +43,8 @@ export function FlagCloth({ look, style }: { look: BannerLook; style?: React.CSS
 export function BuildingArt({ id, level, className, alt = '', facing }: { id: BuildingId; level: number; className?: string; alt?: string; facing?: CoastFacing }) {
   const look = useBanner()
   const key = buildingArtKey(id, Math.max(1, level), facing)
-  const m = isPaintedBuilding(id) ? undefined : BUILDING_FLAGS[key]
-  const src = hasStreetArt(id) || id === 'liman' || id === 'tersane' || id === 'elcilik' || id === 'cami' || id === 'saray' || id === 'valilik' ? cityBuildingImage(id, level, facing) : buildingImage(id, level, facing)
+  const m = hasStreetArt(id) || isPaintedBuilding(id) ? undefined : BUILDING_FLAGS[key]
+  const src = hasStreetArt(id) || id === 'liman' || id === 'tersane' || id === 'elcilik' || id === 'medrese' || id === 'cami' || id === 'saray' || id === 'valilik' ? cityBuildingImage(id, level, facing) : buildingImage(id, level, facing)
   const mirror = (id === 'liman' || id === 'tersane') && facing === 'right'
   if (!m) return <img className={className} src={src} alt={alt} draggable={false} decoding="async" style={mirror ? { transform: 'scaleX(-1)' } : undefined} />
   const [W, H, list] = m

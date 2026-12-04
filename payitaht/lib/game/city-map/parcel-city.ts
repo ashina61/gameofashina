@@ -92,12 +92,26 @@ export const CITY_ROADS=[
 ].map(line=>line.map(([x,y])=>({x:x*2,y:y*2})))
 export type CityParcel=typeof PARCEL_PLOTS[number]
 export const parcelPlot=(index:number|null|undefined)=>index==null?undefined:PARCEL_PLOTS[index]
-export function parcelContainsPoint(p:CityParcel,q:ParcelPoint,margin=0){
- return p.polygon.every((a,i)=>{
-  const b=p.polygon[(i+1)%p.polygon.length],dx=b.x-a.x,dy=b.y-a.y
+function polygonContainsPoint(polygon:readonly ParcelPoint[],q:ParcelPoint,margin=0){
+ return polygon.every((a,i)=>{
+  const b=polygon[(i+1)%polygon.length],dx=b.x-a.x,dy=b.y-a.y
   return dx*(q.y-a.y)-dy*(q.x-a.x)>=margin*Math.hypot(dx,dy)-1e-6
  })
 }
+export const parcelContainsPoint=(p:CityParcel,q:ParcelPoint,margin=0)=>polygonContainsPoint(p.polygon,q,margin)
+// The forested rock rises above the old 2:1 build marker. Keep the saved
+// parcel and its construction hit area; use the surveyed islet for castle art.
+const isletCastle=(id:string,p:CityParcel)=>id==='korsan_kalesi'&&p.index===28
+const isletCastleArt=[
+ {x:2752,y:1698},{x:2948,y:1698},{x:2972,y:1742},{x:2972,y:1828},
+ {x:2911,y:1860},{x:2789,y:1860},{x:2728,y:1828},{x:2728,y:1742},
+]
+const isletCastleFoundation=[
+ {x:2780,y:1748},{x:2920,y:1748},{x:2965,y:1778},{x:2963,y:1824},
+ {x:2911,y:1854},{x:2789,y:1854},{x:2737,y:1824},{x:2735,y:1778},
+]
+export const cityBuildingVisualBoundary=(id:string,p:CityParcel)=>isletCastle(id,p)?isletCastleArt:p.polygon
+export const cityBuildingVisualContainsPoint=(id:string,p:CityParcel,q:ParcelPoint,margin=0)=>polygonContainsPoint(cityBuildingVisualBoundary(id,p),q,margin)
 /** Reviewed groundless architecture; no terrain patch is drawn beneath it. */
 export const PARCEL_REPAINTED_BUILDINGS = ['saray','elcilik','konut','hamam','carsi','ambar','kereste','medrese','liman','tersane','kahvehane','cami','muze','marangoz','mimar','ormanci','tasci','tophane','bagci','simyahane','camci','mahzen','gozlukcu','barutane','depo','ticaret_merkezi','harita_arsivi','valilik','korsan_kalesi','kara_pazar','siginak','tekke','mabet','karagoz'] as const
 const repainted=new Set<string>(PARCEL_REPAINTED_BUILDINGS)
@@ -215,6 +229,11 @@ export const barracksRoadClear=buildingRoadClear
 const groundSurveys: Record<string, number[][]> = buildingContacts
 const artFrames = new Map<string, ReturnType<typeof parcelArtFrame> & {groundPolygon:ParcelPoint[]}>()
 
+// The mosque has an asymmetric forecourt and minarets. Search a little
+// farther across its own plot before shrinking the entire building.
+const mosqueShifts=[0,8,16,24,32,40,48].flatMap(dy=>[-32,-24,-16,-8,0,8,16,24,32].map(dx=>[dx,dy]))
+const standardShifts=[-8,0,8,16,24].flatMap(dy=>[-16,-8,0,8,16].map(dx=>[dx,dy]))
+
 export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip=false,level=1){
  const growth=growthArt(id,level)
  const shoreContact=p.index>=25&&p.index<=27?coastGrowth(id,level)?.pin??COAST_CONTACTS[id]:undefined
@@ -230,23 +249,26 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const visibleWidth=maxX-minX, visibleHeight=maxY-minY
  const dock=p.index>=25&&p.index<=27
  const isLand=p.index<25
- const measured=(isLand||shoreContact)?streetTextures[id]?.ground??growth?.ground??groundSurveys[id]:undefined
+ const islet=isletCastle(id,p)
+ const measured=(isLand||islet||shoreContact)?streetTextures[id]?.ground??growth?.ground??groundSurveys[id]:undefined
  const ground=measured?.map(([x,y])=>projectSource({x,y}))??points
  const groundX=ground.map(q=>q.x), groundY=ground.map(q=>q.y)
  const shorePin=shoreContact?projectSource(shoreContact):undefined
  const anchorX=shorePin?.x??(Math.min(...groundX)+Math.max(...groundX))/2
  const anchorY=shorePin?.y??(Math.min(...groundY)+Math.max(...groundY))/2
- const target=shorePin?coastContactTarget(p):p.center
+ const target=shorePin?coastContactTarget(p):islet?{x:p.center.x,y:p.center.y+6}:p.center
  const targetY=target.y
 
- const widthLimit=landSize?.width??(dock?(seaportWidth[id]??222):202)
- const heightLimit=landSize?.height??(dock?(seaportWidth[id]?205:220):106)
+ const widthLimit=landSize?.width??(islet?214:dock?(seaportWidth[id]??222):202)
+ const heightLimit=landSize?.height??(islet?154:dock?(seaportWidth[id]?205:220):106)
  const limit=Math.min(widthLimit/visibleWidth,heightLimit/visibleHeight)
- const edges=p.polygon.map((a,i)=>{
-  const b=p.polygon[(i+1)%p.polygon.length],nx=b.y-a.y,ny=a.x-b.x
-  const support=Math.max(...[...points,...ground].map(q=>nx*(q.x-anchorX)+ny*(q.y-anchorY)))
+ const edgesFor=(polygon:readonly ParcelPoint[],subject:ParcelPoint[])=>polygon.map((a,i)=>{
+  const b=polygon[(i+1)%polygon.length],nx=b.y-a.y,ny=a.x-b.x
+  const support=Math.max(...subject.map(q=>nx*(q.x-anchorX)+ny*(q.y-anchorY)))
   return {a,nx,ny,support,margin:3.2*Math.hypot(nx,ny)}
  })
+ const edges=edgesFor(cityBuildingVisualBoundary(id,p),[...points,...ground])
+ if(islet)edges.push(...edgesFor(isletCastleFoundation,ground))
  const frame=(scale:number,x:number,y:number)=>{
   const left=x-anchorX*scale,top=y-anchorY*scale
   const w=width*scale,h=height*scale
@@ -257,7 +279,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  let best=frame(0,target.x,targetY),bestScore=0
  // Prefer the surveyed centre of the bare ground. A small change in the
  // anchor can make an asymmetric roof fit without shrinking the whole house.
- const shifts=isLand?[-8,0,8,16,24].flatMap(dy=>[-16,-8,0,8,16].map(dx=>[dx,dy])):[[0,0]]
+ const shifts=isLand?(id==='cami'?mosqueShifts:standardShifts):[[0,0]]
  for(const [dx,dy] of shifts){
   const x=target.x+dx,y=targetY+dy
   let scale=limit
@@ -276,7 +298,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
    }
    scale=lo;candidate=frame(scale,x,y)
   }
-  // Keep the floor within 24px of its surveyed centre, but do not sacrifice
+  // Prefer the surveyed centre within the search area, but do not sacrifice
   // a substantial part of the architecture just to save an 8px translation.
   const score=scale/(1+Math.hypot(dx,dy)/1000)
   if(score>bestScore){best=candidate;bestScore=score}
