@@ -106,3 +106,8 @@
 
 .game-shell .island-view { background: #15373b; }
 .island-map-viewport .island-bg { mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent); }
+
+.island-settle { min-width: 44px; min-height: 44px; padding: 2px 3px; align-content: center; border: 0; background: transparent; cursor: pointer; }
+.island-settle > span { background: #3d2a16f2; border: 1px solid #e8d09a; }
+.island-settle:is(:focus-visible,:active) { outline: 2px solid #ffdf91; border-radius: 5px; }
+.island-map-note > button { min-height: 44px; }

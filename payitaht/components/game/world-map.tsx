@@ -28,7 +28,7 @@ const U = 44 // bir koordinat birimi (px, viewBox içinde)
 const clock = (ms: number) => { const m = Math.round(ms / 60_000); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk` }
 
 
-export type AtlasSelection = { id: IslandId; camera: MapCamera }
+export type AtlasSelection = { id: IslandId; camera?: MapCamera }
 
 export function WorldMap({ empire, now, initial, onSelectCity, onColonize, onViewIsland }: {
   empire: Empire; now: number; initial?: AtlasSelection | null
@@ -65,13 +65,14 @@ export function WorldMap({ empire, now, initial, onSelectCity, onColonize, onVie
     }),
   ]
   const scroller = useRef<HTMLDivElement>(null)
-  // Açılışta harita kendi adana ortalanır.
+  // Önizlemeden dönünce kamera korunur; Ada bayrağından gelince hedefe odaklanır.
   useEffect(() => {
     const el = scroller.current
-    if (!el || initial) return
-    el.scrollLeft = Math.max(0, (home.x + 0.75) * U - el.clientWidth / 2)
-    el.scrollTop = Math.max(0, (home.y + 0.75) * U - el.clientHeight / 2)
-  }, [home.x, home.y, initial])
+    if (!el || initial?.camera) return
+    const island = ISLANDS.find(i => i.id === initial?.id) ?? home
+    el.scrollLeft = Math.max(0, (island.x + 0.75) * U - el.clientWidth / 2)
+    el.scrollTop = Math.max(0, (island.y + 0.75) * U - el.clientHeight / 2)
+  }, [home, initial])
   const selectIsland = (id: IslandId) => {
     setSel(id)
     const el = scroller.current
