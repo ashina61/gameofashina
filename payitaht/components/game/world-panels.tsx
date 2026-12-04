@@ -36,7 +36,7 @@ import { deployPreview, dispatchDeploy, dispatchSupport, recallMission, retreatM
 import { BattleView } from './battle-view'
 import { troopList } from '@/lib/game/battle'
 import {
-  FACTIONS, FAIR_PRICE, MARKET_GOODS, RIVALS, STYLE_NAMES, TREATIES, acceptOffer, offerReason, compareOfferPrices, cancelOffer, cancelTreaty, factionMembers,
+  FACTIONS, FAIR_PRICE, MARKET_GOODS, RIVALS, STYLE_NAMES, TREATIES, acceptOffer, offerReason, compareOfferPrices, cancelOfferReason, cancelOffer, cancelTreaty, factionMembers,
   factionStanding, fillRate, joinAlliance, leaveAlliance, marketOffers, offerSlots, postOffer, proposeTreaty, rankings, readMessages,
   rivalById, rivalLevel, sendGift, stationTribute, treatyCost, writeLetter, type FactionId, type RankKey, type TreatyId,
   buyMercenaries, mercenaryOffers, seaMinutes, friendOf, enemyOf,
@@ -525,12 +525,13 @@ function OwnOffers({ empire, now, run }: { empire: Empire; now: number; run: Run
         <label>Birim fiyat<input type="number" min={0.1} max={100} step={0.1} value={price} onChange={e => setPrice(e.target.value)} /></label>
         <GameButton size="sm" onClick={() => run((e, x) => postOffer(e, good, Number(amount), Number(price), x), 'Teklif Ticaret Merkezi\'nde.')}>Teklif ver</GameButton>
       </div>}
-      {mine.map(o => <article key={o.id} className="mission-row">
+      {mine.map(o => { const reason = cancelOfferReason(empire, o.id); return <article key={o.id} className="mission-row own-offer" data-offer={o.id}>
         <span><strong>{num(o.left)} / {num(o.amount)} {GOOD_NAMES[o.good]} · {o.price} akçe</strong><small>Dakikada ~{formatRate(fillRate(empire, o))} birim satılıyor</small></span>
-        <GameButton size="sm" variant="outline" onClick={() => run((e, x) => cancelOffer(e, o.id, x), 'Teklif geri çekildi.')}>Geri çek</GameButton>
-      </article>)}
+        <GameButton size="sm" variant="outline" disabled={!!reason} aria-describedby={reason ? `withdraw-${o.id}` : undefined} onClick={() => run((e, x) => cancelOffer(e, o.id, x), 'Teklif geri çekildi.')}>Geri çek</GameButton>
+        {reason && <p id={`withdraw-${o.id}`} className="requirement" role="status">{reason}</p>}
+      </article> })}
       {!mine.length && <p className="fine-print">Bu şehirde açık satış teklifi yok.</p>}
-      <Hint>Teklif verilen mal stoktan ayrılır. Geri çekince kalan mal, ambardaki boş yer kadar geri alınır. Yapay tüccarlar adil fiyata yakın teklifleri hızlı alır; adil fiyatın %60 üstünde hiç almazlar.</Hint>
+      <Hint>Teklif verilen mal stoktan ayrılır. Geri çekmek için kalan malın tamamına ambarda yer olmalı; yer yoksa teklif satışta kalır ve mal kaybolmaz. Yapay tüccarlar adil fiyata yakın teklifleri hızlı alır; adil fiyatın %60 üstünde hiç almazlar.</Hint>
     </section>
     {deliveries.length > 0 && <section className="empire-section">
       <h3><ApprovedArt name="trade" /> Yoldaki teslimatlar</h3>
