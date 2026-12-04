@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.159.0', date: '4 Aralık 2026', title: 'Dört yapının şehirdeki kimliği', notes: ['Cami’nin minaresi ve avlusu kendi arsasında daha okunaklı; Korsan Kalesi kayalık adanın ölçeğine oturuyor.', 'Müze Osmanlı eser galerisi; Medrese beş seviyede açık derslik avlusuyla ayrışıyor. Mevcut kayıt ve bina kuralları aynı.'] },
   { version: '0.158.0', date: '4 Aralık 2026', title: 'Cami mahalleye ayak uyduruyor', notes: ['Cami yeni çizimleriyle küçük bir mahalle camisinden revaklı büyük camiye beş aşamada büyür.', 'Okunaklı kubbe ve minare kimliği, taş ve kiremit diliyle korunur. Kayıtlar, arsalar ve ibadet kuralları değişmedi.'] },
   { version: '0.157.0', date: '3 Aralık 2026', title: 'Birlik sayısını tam seç', notes: ['Sefer ve aktarmada birlik sayısı doğrudan yazılabilir; artır, azalt ve hepsini seç kontrolleri korunur.', 'Birlik aktarma engelleri gönderimden önce görünür; önizleme ve komut aynı koşulları kullanır.', 'Saldırı yokken uzun savunma bilgisi açılır bölümde; gelen saldırı bilgisi açık kalır.'] },
   { version: '0.156.0', date: '3 Aralık 2026', title: 'Ölçeği dengelenen Osmanlı şehri', notes: ['Divanhane yükseldikçe küçülmez. Atölyeler, depolar ve kamusal yapılar görünür mimari genişlikleriyle ayrı ölçeklerde yerleşir.', 'Hamam, Ormancı Evi, Camcı Atölyesi ve Gözlükçü aynı taş, kiremit, ahşap ve ışık diliyle yeniden çizildi. Arsa, yol, kıyı ve oyun kuralları korunur.'] },

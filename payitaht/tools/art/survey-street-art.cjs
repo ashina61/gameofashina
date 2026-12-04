@@ -26,17 +26,22 @@ async function scan(file){
 
 async function main(){
  await fs.mkdir(pathOut,{recursive:true})
- const result={}
+ const record='lib/game/city-map/street-art.json'
+ const only=process.argv[3]
+ assert.ok(!only||Object.hasOwn(ground,only),`No ground survey for ${only}`)
+ const result=only?JSON.parse(await fs.readFile(record,'utf8')):{}
  for(const [id,points] of Object.entries(ground)){
+  if(only&&id!==only)continue
   const image=sharp(path.join(process.argv[2],`${id}.png`))
   assert.ok((await image.metadata()).hasAlpha,`${id}: missing transparent alpha`)
-  const png=await image.trim({background:'#00000000',threshold:8,lineArt:true}).resize({width:800})
-   .extend({left:14,right:14,top:14,bottom:14,background:{r:0,g:0,b:0,alpha:0}}).png().toBuffer()
+  // The islet contact survey is normalized to the original (uncropped) art.
+  const png=await (id==='korsan_kalesi'?image.resize({width:832}):image.trim({background:'#00000000',threshold:8,lineArt:true}).resize({width:800})
+   .extend({left:14,right:14,top:14,bottom:14,background:{r:0,g:0,b:0,alpha:0}})).png().toBuffer()
   const sm=`${pathOut}/${id}-sm.webp`,full=`${pathOut}/${id}.webp`
   await sharp(png).resize({width:400}).webp({quality:78,alphaQuality:100,effort:5}).toFile(sm)
   await sharp(png).webp({quality:83,alphaQuality:100,effort:5}).toFile(full)
   result[id]={ground:points,bounds:{sm:await scan(sm),full:await scan(full)}}
  }
- await fs.writeFile('lib/game/city-map/street-art.json',JSON.stringify(result)+'\n')
+ await fs.writeFile(record,JSON.stringify(result)+'\n')
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

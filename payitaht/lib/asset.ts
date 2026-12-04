@@ -9,6 +9,8 @@
  * Taban, derleme aninda NEXT_PUBLIC_ASSET_BASE ile verilir; verilmezse
  * davranis bugunkuyle birebir aynidir.
  */
+import { buildingVisualMilestone } from './game/city-map/building-visual-milestones'
+
 const base = (process.env.NEXT_PUBLIC_ASSET_BASE ?? '').replace(/\/$/, '')
 
 export function asset(path: string) {
@@ -68,10 +70,12 @@ export function buildingArtKey(id: string, level = 1, facing?: CoastFacing) {
 export type ArtSize = 'full' | 'sm'
 export function buildingImage(id: string, level = 1, facing?: CoastFacing, size: ArtSize = 'sm') {
   const sm = size === 'sm' ? '-sm' : ''
+  if (id === 'muze' || id === 'korsan_kalesi') return asset(`/images/game/buildings/parcel-v10/${id}${sm}.webp`)
+  if (id === 'medrese') return asset(`/images/game/buildings/parcel-growth/medrese-derslik-${buildingVisualMilestone(level)}${sm}.webp`)
   if (id === 'liman' || id === 'tersane') {
     const variant = facing === 'straight' ? `${id}-duz` : id
     return `${asset(`/images/game/buildings/${variant}-painted-${buildingStage(level)}${sm}.webp`)}?art=${BUILDING_ART_REV}`
   }
-  if (isPaintedBuilding(id)) return `${asset(`/images/game/buildings/${id}-painted-${buildingStage(level)}${sm}.webp`)}?art=${id === 'medrese' ? '20260930-observatory-v1' : BUILDING_ART_REV}`
+  if (isPaintedBuilding(id)) return `${asset(`/images/game/buildings/${id}-painted-${buildingStage(level)}${sm}.webp`)}?art=${BUILDING_ART_REV}`
   return `${asset(`/images/game/buildings/${buildingArtKey(id, level, facing)}.webp`)}?art=${BUILDING_ART_REV}`
 }

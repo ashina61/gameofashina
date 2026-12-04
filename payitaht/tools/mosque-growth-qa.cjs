@@ -8,6 +8,8 @@ const {OBJECTIVES}=require('../lib/game/engine.ts')
 const {cityBuildingImage,parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
 const {SAVE_KEY,qaOrigin,seedSave,skipGuide,enterGame}=require('./lib/qa.cjs')
 const out=process.env.MOSQUE_GROWTH_QA_OUT
+const target=process.env.BUILDING_GROWTH_QA_ID??'cami'
+assert.ok(['cami','medrese'].includes(target))
 
 async function check(browser,{id,level,width,facing,index}){
  const time=Date.now(), seed=initialEmpire(time), s=seed.cities[0].game
@@ -70,7 +72,7 @@ async function main(){
  try {
   const widths=[360,390,390,430], indices=[3,7,13,17]
   for(const [i,level] of [5,10,15,20].entries()){
-   await check(b,{id:'cami',level,width:widths[i],facing:i%2?'right':'left',index:indices[i]})
+   await check(b,{id:target,level,width:widths[i],facing:i%2?'right':'left',index:indices[i]})
   }
  }finally{await b.close()}
 }
