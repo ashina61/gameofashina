@@ -1,3 +1,5 @@
+**4 Aralık — 0.159.0 / SW180:** Pazar teklifini geri çekerken sığmayan mal silinmez. Ortak cancelOfferReason tam iade için gereken ambar yerini kontrol eder; yetersiz yerde teklif satışta kalır. Uyarı ve devre dışı düğme web ekranında görünür. Yeni bina sanatı korunur.
+
 **3 Aralık — 0.157.0 / SW178:** Web birlik seçicide tam sayı girişi, 44px dokunma alanı ve ortak deployPreview engel önizlemesi. Saldırı yokken savunma hesabı açılır ayrıntıda; tehdit açık kalır. Kayıt ve sefer kuralları korunur.
 
 **28 Kasım — 0.140.0 / SW166:** Web nakliye önizlemesi ve gönderim ortak shipmentReason kullanır; kuşatma/sefer hakkı/hedef/miktar engelleri gönderimden önce açıklanır. Geçerli yükte gemi sayısı ve ortak shipmentDuration süresi görünür. Liman açıklamaları açılır ayrıntıda. Kayıt ve ekonomi kuralları korunur.

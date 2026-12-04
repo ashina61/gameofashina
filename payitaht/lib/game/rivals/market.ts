@@ -147,13 +147,23 @@ export function postOffer(source: Empire, good: Good, amount: number, price: num
   w.offers = [...w.offers, { id: `o-${city.id}-${now}`, cityId: city.id, good, amount: n, left: n, price: p, since: now, tick: now }]
   return { empire }
 }
+/** Read-only withdrawal check: never discard goods that cannot fit in storage. */
+export function cancelOfferReason(empire: Empire, offerId: string): string | undefined {
+  const offer = empire.world?.offers.find(o => o.id === offerId)
+  const city = offer && empire.cities.find(c => c.id === offer.cityId)
+  if (!offer || !city) return 'Teklif bulunamadı.'
+  const room = Math.max(0, capacity(city.game) - stockOf(city.game, offer.good))
+  if (room < offer.left) return `Kalan malın tamamını geri almak için ambarda ${Math.ceil(offer.left - room).toLocaleString('tr-TR')} birim daha yer aç. Teklif satışta kalır.`
+}
 export function cancelOffer(source: Empire, offerId: string, now: number): { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
   const w = world(empire)
   const o = w.offers.find(x => x.id === offerId)
   const city = o && empire.cities.find(c => c.id === o.cityId)
   if (!o || !city) return { empire, error: 'Teklif bulunamadı.' }
-  addGood(city.game, o.good, Math.min(o.left, Math.max(0, capacity(city.game) - stockOf(city.game, o.good))))
+  const error = cancelOfferReason(empire, offerId)
+  if (error) return { empire, error }
+  addGood(city.game, o.good, o.left)
   w.offers = w.offers.filter(x => x.id !== offerId)
   return { empire }
 }
