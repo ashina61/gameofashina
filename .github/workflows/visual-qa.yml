@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [layout, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, city-390, city-412, city-430]
+        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, city-390, city-412, city-430]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -115,6 +115,7 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           case "$SUITE" in
+            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs ;;
             layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs ;;
             refund) node tools/refund-qa.cjs ;;
             troops) node tools/troops-qa.cjs ;;

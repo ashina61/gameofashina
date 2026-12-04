@@ -77,7 +77,8 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       last = next
     }
     const up = (e: PointerEvent) => { points.delete(e.pointerId); last = sample() }
-    const click = (e: MouseEvent) => { if (moved) { e.preventDefault(); e.stopPropagation() } }
+    // A drag must not click a marker, but a later keyboard activation still should.
+    const click = (e: MouseEvent) => { if (moved && e.detail > 0) { e.preventDefault(); e.stopPropagation() } }
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       const box = el.getBoundingClientRect()
