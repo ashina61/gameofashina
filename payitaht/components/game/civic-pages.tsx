@@ -43,10 +43,11 @@ export function PeoplePage({ game, cityName, onAssign, onBuilding, onForest, onI
   </div>
 }
 function cargoStock(game: Game, id: Cargo) { return id === 'gold' || id === 'wood' ? game.resources[id] : game.luxury[id as Luxury] }
-export function SettlementsPage({ game, empire, onBuilding, onSelectCity, onCargo, onMap, run }: {
+export function SettlementsPage({ game, empire, onBuilding, onSelectCity, onCargo, onMap, run, initialTab = 'cities' }: {
+  initialTab?: 'cities' | 'cargo' | 'rule'
   game: Game; empire: Empire; onBuilding: (id: BuildingId) => void; onSelectCity: (id: string) => void; onCargo: (id: string, resource: Cargo, n: number) => void; onMap?: () => void; run?: Run
 }) {
-  const [tab, setTab] = useState<'cities' | 'cargo' | 'rule'>('cities')
+  const [tab, setTab] = useState<'cities' | 'cargo' | 'rule'>(initialTab)
   const [target, setTarget] = useState(''), [resource, setResource] = useState<Cargo>('wood'), [amount, setAmount] = useState('100')
   const [confirm, setConfirm] = useState<'move' | 'abandon' | null>(null)
   const current = activeCity(empire), isCapital = current.id === capitalId(empire), other = empire.cities.filter(c => c.id !== current.id)

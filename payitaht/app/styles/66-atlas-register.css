@@ -101,3 +101,25 @@
 .wm-island .wm-focus-ring { stroke: transparent; stroke-width: 2.25px; pointer-events: none; }
 .wm-island:is(:focus-visible,:hover) .wm-focus-ring { stroke: #f5d998; }
 .wm-island:active .wm-focus-ring { stroke: #fff0c8; stroke-width: 3px; }
+
+/* Shared map inspector works on the island as well as inside the atlas page. */
+.game-shell .map-inspection.bp-sheet { position: fixed; inset: auto 0 calc(var(--ika-nav) + var(--sa-bottom)); max-height: 46dvh; z-index: 210; border: 1px solid #ae8b4f; border-radius: 12px 12px 0 0; background: var(--c-parch); color: var(--c-ink); }
+.map-inspection .bp-bar { min-height: 54px; background: var(--royal-wood); color: var(--c-gold-pale); }
+.map-inspection .bp-title h1 { font-size: 19px; }
+.map-inspection .wm-sheet { padding: 12px 14px; }
+.map-inspection .wm-sheet h2 { font: 700 18px/1.4 Georgia,serif; }
+.map-inspection .wm-sheet p { margin: 4px 0 10px; font: 14px/1.5 Georgia,serif; }
+.map-inspection .batch-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-inspection .batch-row .gbtn { min-height: 44px; flex: 1 1 130px; }
+.map-inspection .bp-close { min-width: 44px; min-height: 44px; }
+.map-inspection .wm-island-details { margin-top: 6px; }
+.atlas-activity-picker { display: flex; align-items: center; gap: 8px; padding: 4px 12px; background: #173740; color: #f6e5ba; font: 700 13px/1.4 Georgia,serif; }
+.atlas-activity-picker select { min-width: 0; flex: 1; min-height: 44px; padding: 6px; background: #f5e7c6; color: #332414; border: 1px solid #a98a54; border-radius: 4px; }
+.wm-activity { cursor: pointer; }
+.wm-activity:focus-visible { outline: none; }
+.wm-activity:is(:focus-visible,:hover) > circle { stroke: #fff2bf; stroke-width: 3px; }
+.game-shell .map-inspection .bp-close { display: grid; position: absolute; right: 6px; top: 6px; background: var(--royal-close) center / contain no-repeat; }
+.game-shell .map-inspection .bp-close > * { visibility: hidden; }
+.game-shell .map-inspection .bp-bar { position: relative; padding: 8px 56px 8px 12px; border-radius: 10px 10px 0 0; flex-shrink: 0; }
+.game-shell .map-inspection .bp-title small { display: none; }
+.game-shell.has-page .bp.map-inspection { top: auto !important; }

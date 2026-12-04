@@ -49,7 +49,7 @@ async function check(browser, width) {
     await island.waitFor()
     assert.equal(await island.getByRole('button', { name: /^Boş alan/ }).count(), 4)
     const mine = island.getByRole('button', { name: /madeni$/ })
-    assert.equal(await mine.isDisabled(), true)
+    assert.equal(await mine.isDisabled(), false)
     if (width === 360) {
       // A desktop drag beginning on a flag shouldn't act as a click. Keyboard
       // activation afterwards must still work, without a new pointerdown.
