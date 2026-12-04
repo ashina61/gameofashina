@@ -235,10 +235,10 @@ async function main() {
     }
     if (width === 390) {
       if (!['elcilik-painted-2.webp','elcilik-5.webp'].some(name => loadedNames.includes(name))) throw new Error(`${label}: missing current embassy stage`)
-      for (const id of ['cami', 'medrese', 'muze']) {
+      for (const id of ['cami', 'medrese', 'muze', 'kahvehane']) {
         if (!loadedNames.includes(path.basename(cityBuildingImage(id,8,undefined,'full')))) throw new Error(`${label}: missing current ${id} art`)
       }
-      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'hamam.webp', 'kahvehane.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
+      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'hamam.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', 'tasci.webp', 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
       const specialists = path.join(out, `city-crafts-upgrade-${label}.png`)
