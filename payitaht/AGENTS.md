@@ -1,3 +1,5 @@
+**5 Aralık — 0.165.0 / SW186:** Marangoz açık tezgâhlı atölye olarak yenilendi; ölçülen alfa sınırı ve zemin temasları street-art kaydında. Tek çizimdir, beş aşama iddiası yoktur. Arsa, kayıt, ekonomi korunur. docs/CARPENTER-0.165.md kapsam kaydıdır.
+
 **5 Aralık — 0.164.0 / SW185:** Bina UI görselleri şehirle aynı cityBuildingImage seçicisine bağlandı. BuildingArt, açılış, hazine, işgücü, şehir listesi, ada, gündem ve görev görselleri eski üç aşamalı çizimlere dönmez. 0.163 Kahvehane çizimleri korunur. Yeni sanat üretilmedi; şehir geometrisi, kayıt ve ekonomi değişmedi. docs/BUILDING-ART-CONSISTENCY-0.164.md kapsam kaydıdır.
 
 **5 Aralık — 0.163.0 / SW184:** Kahvehane 1/5/10/15/20 seviyelerinde ocak, saçak, oturma kanadı, üst kat ve açık avlu ile değişir. Kayıt, ekonomi ve arsa kimlikleri korunur. docs/COFFEEHOUSE-0.163.md kapsam kaydıdır.
