@@ -31,6 +31,7 @@ import { FACTIONS, RIVALS, STYLE_NAMES, rivalById, rivalLevel , isAlly } from '@
 import { clearReports, deleteReport, keepReport, targetInfo, type Report } from '@/lib/game/expeditions'
 import { BattleSummary, BattleView } from './battle-view'
 import { IslandSheet } from './world-map'
+import { IslandResourceSheet } from './island-resource-sheet'
 import { MapViewport } from './map-viewport'
 import { RETREAT_MORALE, fieldSize } from '@/lib/game/battle'
 import { t } from '@/lib/i18n/tr'
@@ -42,9 +43,10 @@ const clock = (ms: number) => {
 
 export function IslandView({ empire, islandId, now, onCity, returningToAtlas = false, onSelectCity, onIsland, onMine, onForest, onNpc, onReports, onColonize, onColony }: {
   empire: Empire; islandId: IslandId; now: number
-  onCity: () => void; returningToAtlas?: boolean; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: () => void; onForest: () => void; onNpc: (id: string) => void; onReports: () => void; onColony: (id: IslandId) => void; onColonize: (id: IslandId) => void
+  onCity: () => void; returningToAtlas?: boolean; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: (cityId?: string) => void; onForest: (cityId?: string) => void; onNpc: (id: string) => void; onReports: () => void; onColony: (id: IslandId) => void; onColonize: (id: IslandId) => void
 }) {
   const [inspection, setInspection] = useState<string | null>(null)
+  const [resource, setResource] = useState<'mine' | 'forest' | null>(null)
   const active = activeCity(empire)
   const island = ISLANDS.find(i => i.id === islandId)!
   const home = island.id === active.islandId
@@ -66,7 +68,7 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
   return <section className="island-view" aria-label={`${island.name} ada görünümü`}>
     <div className="island-toolbar">
       <GameButton size="sm" variant="outline" data-guide={returningToAtlas ? undefined : 'to-city'} onClick={onCity}><ArrowLeft aria-hidden="true" data-icon="inline-start" /><span className="sr-only">{returningToAtlas ? 'Dünya haritasına dön' : 'Şehre dön'}</span></GameButton>
-      <label className="island-title"><select className="island-select" value={island.id} aria-label="Ada seç" onChange={e => { setInspection(null); onIsland(e.target.value as IslandId) }}>
+      <label className="island-title"><select className="island-select" value={island.id} aria-label="Ada seç" onChange={e => { setInspection(null); setResource(null); onIsland(e.target.value as IslandId) }}>
         {ISLANDS.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
         <small className="island-key-facts">
           <strong>{LUXURY_NAMES[island.luxury]} yatağı</strong>
@@ -81,30 +83,30 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
         <img src={cityBuildingImage('divan', city.game.buildings.divan)} alt="" />
         <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
-      <button className="island-spot island-mine" style={place('mine')} onClick={home ? onMine : () => setInspection(`${LUXURY_NAMES[island.luxury]} madeni`)} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
+      <button className="island-spot island-mine" style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
         <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />
         <span className="island-label">{home ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{LUXURY_NAMES[island.luxury]} madeni</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
       </button>
       {npcs.map(npc => {
         const state = npcState(empire, npc.id)
         const active = missions.filter(m => m.npcId === npc.id)
-        return <button key={npc.id} className="island-spot island-npc" data-guide={`npc-${npc.kind}`} style={place(npc.kind)} onClick={() => onNpc(npc.id)}
+        return <button key={npc.id} className="island-spot island-npc" data-guide={`npc-${npc.kind}`} style={place(npc.kind)} onClick={() => { setResource(null); setInspection(null); onNpc(npc.id) }}
           aria-label={`${npc.name}, ${NPC_KINDS[npc.kind].name}, seviye ${state.level}`}>
           <img src={asset(`/images/game/buildings/npc-${npc.kind}.webp`)} alt="" />
           <span className="island-label"><strong>{npc.name}</strong><small>{NPC_KINDS[npc.kind].name} · Sv. {state.level}</small></span>
           {active.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
       })}
-      {<button className="island-spot island-forest" style={place('forest')} onClick={home ? onForest : () => setInspection('Ada ormanı')} aria-label={home ? `Ada ormanı, seviye ${active.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
+      {<button className="island-spot island-forest" style={place('forest')} aria-pressed={resource === 'forest'} onClick={() => { setInspection(null); if(home)onForest(); else setResource('forest') }} aria-label={city ? `Ada ormanı, seviye ${city.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
         <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />
         <span className="island-label">{home ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
-      {layout.reserved.map((site, i) => <button type="button" onClick={() => city ? setInspection(`Yerleşim bölgesi ${i + 1}`) : onColony(island.id)} key={site.id} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={{ left: `${site.at[0] * 100}%`, top: `${site.at[1] * 100}%` }} aria-label={city ? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: Koloni şartlarını gör`}><Flag aria-hidden="true" /><span>Yerleşim {i + 1}</span></button>)}
+      {layout.reserved.map((site, i) => <button type="button" onClick={() => { setResource(null); if(city)setInspection(`Yerleşim bölgesi ${i + 1}`); else onColony(island.id) }} key={site.id} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={{ left: `${site.at[0] * 100}%`, top: `${site.at[1] * 100}%` }} aria-label={city ? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: Koloni şartlarını gör`}><Flag aria-hidden="true" /><span>Yerleşim {i + 1}</span></button>)}
       {rivals.map((r, i) => {
         const level = rivalLevel(empire, r, now)
         const rel = empire.world?.rivals[r.id]?.relation ?? 0
         const tags = missions.filter(m => m.npcId === r.id)
-        return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => onNpc(r.id)}
+        return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => { setResource(null); setInspection(null); onNpc(r.id) }}
           aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`}>
           <img src={cityBuildingImage('divan', Math.min(30, level * 2))} alt="" />
           <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small>{r.ruler} · YZ · Sv. {level}</small></span>
@@ -113,6 +115,7 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
       })}
     </div>
     </MapViewport>
+    {resource && <IslandResourceSheet empire={empire} islandId={island.id} resource={resource} onClose={() => setResource(null)} onManage={resource === 'mine' ? onMine : onForest} onColony={onColony} />}
     {inspection && <IslandSheet empire={empire} now={now} id={island.id} context={inspection} onClose={() => setInspection(null)} onSelectCity={onSelectCity} onColonize={onColonize} />}
     <div className="island-map-note">
       <p>Harika: {MIRACLES[island.wonder].wonder} · {rivals.length} yapay rakip · {layout.reserved.length} boş alan</p>

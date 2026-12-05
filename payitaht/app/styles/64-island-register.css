@@ -119,3 +119,6 @@
 .island-reserved:is(:focus-visible,:active) { outline: 2px solid #ffdf91; outline-offset: 2px; border-radius: 6px; }
 
 .game-shell .island-spot .island-label small { color: #f1dbab; text-shadow: 0 1px 2px #14221c; }
+
+.island-spot[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
+.island-spot[aria-pressed="true"] > img { transform: translateY(-3px); }

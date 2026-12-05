@@ -1,7 +1,7 @@
 /* Touch audit of the compiled game. No QA hook invokes the actions under test. */
 const assert=require('node:assert/strict');const fs=require('node:fs/promises');const {chromium}=require('playwright');require('tsx/cjs');
 const {initialEmpire,shipmentDuration,parseEmpire}=require('../lib/game/empire.ts');const {OBJECTIVES}=require('../lib/game/engine.ts');
-const {enterGame,skipGuide,seedSave,qaOrigin}=require('./lib/qa.cjs');
+const {SAVE_KEY,enterGame,skipGuide,seedSave,qaOrigin}=require('./lib/qa.cjs');
 (async()=>{
 const root='visual-review/map-interactions';await fs.mkdir(root,{recursive:true});const results=[];
 for(const width of [360,390,430]){
@@ -11,6 +11,7 @@ for(const width of [360,390,430]){
  for(const id of Object.keys(g.buildings))if(id!=='divan'){g.buildings[id]=0;g.placement[id]=null;}
  for(const [id,index]of [['cami',2],['kisla',6],['medrese',9],['muze',3],['konut',10],['ambar',11]]){g.buildings[id]=20;g.placement[id]=index;}
  e.nextId=3;e.cities.push({...structuredClone(e.cities[0]),id:'city-2',islandId:'zeytin',name:'Üsküdar'});
+ e.cities[1].game.mine.specialty='kahve';e.cities[1].game.mine.level=3;e.cities[1].game.mine.miners=0;
  e.shipments.push({id:'audit-cargo',from:e.cities[0].id,to:'city-2',resource:'wood',amount:100,ships:1,eta:now+shipmentDuration(e,'city-2',100)/2});
  parseEmpire(JSON.stringify(e));
  const c=await b.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});await skipGuide(c);await seedSave(c,e);await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'));
@@ -28,8 +29,25 @@ for(const width of [360,390,430]){
  const marker=p.locator('.wm-activity').first();const hit=await marker.boundingBox();await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);const activityDialog=p.getByRole('dialog',{name:'Harita hareketi',exact:true});await activityDialog.waitFor();await activityDialog.getByText('100 Kereste',{exact:false}).waitFor();
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/shipment-${width}.png`});await p.getByRole('button',{name:'Hedef adayı göster',exact:true}).tap();await p.getByRole('button',{name:'Adayı gör',exact:true}).tap();
  assert.match(await p.locator('.island-bg').getAttribute('src'),/zeytin.webp/);
- await p.locator('.island-mine').tap();await p.getByRole('button',{name:'Şehre git',exact:true}).waitFor();await p.locator('.map-inspection').getByRole('button',{name:'Kapat',exact:true}).tap();
- await p.getByLabel('Ada seç',{exact:true}).selectOption('hisarada');await p.locator('.island-reserved').first().tap();
+ await p.locator('.island-mine').tap();
+ assert.equal(await p.locator('.island-mine').getAttribute('aria-pressed'),'true');
+ await p.getByRole('dialog',{name:'Kahve madeni',exact:true}).getByText('Üretim / dk',{exact:true}).waitFor();
+ await p.waitForTimeout(350);await p.screenshot({path:`${root}/resource-${width}.png`});
+ await p.getByRole('button',{name:'Madeni yönet',exact:true}).tap();
+ await p.getByRole('tab',{name:'Üretim',exact:true}).waitFor();
+ await p.getByRole('button',{name:'Bir artır',exact:true}).tap();
+ await p.getByRole('button',{name:'1 madenci ata',exact:true}).tap();
+ await p.waitForFunction(key=>{const s=JSON.parse(localStorage.getItem(key));return s.activeCityId==='city-2'&&s.cities[1].game.mine.miners===1},SAVE_KEY);
+ const saved=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)),SAVE_KEY);assert.equal(saved.cities[0].game.mine.miners,e.cities[0].game.mine.miners);
+ await p.locator('.bp-island-register .bp-close').tap();
+ await p.getByLabel('Ada seç',{exact:true}).selectOption('sahil');
+ await p.locator('.island-forest').tap();await p.getByRole('button',{name:'Ormanı yönet',exact:true}).waitFor();
+ assert.equal(await p.locator('.island-forest').getAttribute('aria-pressed'),'true');
+ await p.getByRole('button',{name:'Ormanı yönet',exact:true}).tap();
+ await p.getByRole('tab',{name:'Üretim',exact:true}).waitFor();
+ assert.equal(await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).activeCityId,SAVE_KEY),e.cities[0].id);
+ await p.locator('.bp-island-register .bp-close').tap();
+ await p.getByLabel('Ada seç',{exact:true}).selectOption('hisarada');await p.locator('.island-forest').tap();await p.getByRole('dialog',{name:'Ada ormanı',exact:true}).getByText('Henüz kolonin yok',{exact:false}).waitFor();await p.getByRole('dialog',{name:'Ada ormanı',exact:true}).getByRole('button',{name:'Koloni şartlarını gör',exact:true}).tap();
  await p.getByRole('button',{name:'Koloni kur',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Koloni kur',exact:true}).isDisabled(),true);
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/foreign-${width}.png`});
  assert.deepEqual(errors,[]);results.push({width,passed:true});

@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.168.0', date: '6 Aralık 2026', title: 'Adadan doğrudan üretim yönetimine', notes: ['Diğer adalardaki maden ve orman artık kendi kaynak bilgilerini gösterir: seviye, çalışan, kapasite ve üretim.', 'Kendi koloninin kaynağından ilgili şehrin işçi yönetimine doğrudan geçilir. Seçilen kaynak haritada belirginleşir; kolonin yoksa kuruluş şartlarına yönlendirir.'] },
   { version: '0.167.0', date: '5 Aralık 2026', title: 'Kara Pazar’ın beş yüzü', notes: ['Kara Pazar artık Çarşı’nın açık çadırlarına benzemiyor: terazili tezgâh, ahşap kepenk ve taş takas avlusu.', '1, 5, 10, 15 ve 20. seviyelerde yeni mimari görünüm açılır. Takas oranları, arsalar ve kayıtlar değişmedi.'] },
   { version: '0.166.0', date: '5 Aralık 2026', title: 'Kara Pazar’da ambara sığan takas', notes: ['Maks. düğmesi artık hedef ambardaki boş yeri de hesaba katar. Alabileceğin en yüksek miktar için gereğinden fazla mal vermez.', 'Takas oranları, kapasite ve kayıtlar değişmedi.'] },
   { version: '0.165.0', date: '5 Aralık 2026', title: 'Marangozun açık atölyesi', notes: ['Marangoz açık çalışma tezgâhı, sandalye ve kereste raflarıyla yenilendi. Şehirde ve bina panellerinde aynı çizim görünür.', 'Çizimin şeffaf aralıklarından şehir zemini görünür; arsa, yol ve üretim kuralları korunur.'] },
