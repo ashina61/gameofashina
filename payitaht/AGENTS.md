@@ -1,3 +1,5 @@
+**5 Aralık — 0.167.0 / SW188:** Kara Pazar beş farklı seviyede Çarşı’dan ayrılan terazili takas yapısına dönüşür; aynı arsa ve oyun kuralları korunur. docs/KARA-PAZAR-ART-0.167.md.
+
 **5 Aralık — 0.165.0 / SW186:** Marangoz açık tezgâhlı atölye olarak yenilendi; ölçülen alfa sınırı ve zemin temasları street-art kaydında. Tek çizimdir, beş aşama iddiası yoktur. Arsa, kayıt, ekonomi korunur. docs/CARPENTER-0.165.md kapsam kaydıdır.
 
 **5 Aralık — 0.164.0 / SW185:** Bina UI görselleri şehirle aynı cityBuildingImage seçicisine bağlandı. BuildingArt, açılış, hazine, işgücü, şehir listesi, ada, gündem ve görev görselleri eski üç aşamalı çizimlere dönmez. 0.163 Kahvehane çizimleri korunur. Yeni sanat üretilmedi; şehir geometrisi, kayıt ve ekonomi değişmedi. docs/BUILDING-ART-CONSISTENCY-0.164.md kapsam kaydıdır.
