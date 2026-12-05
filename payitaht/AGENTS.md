@@ -1,3 +1,5 @@
+**5 Aralık — 0.164.0 / SW185:** Bina UI görselleri şehirle aynı cityBuildingImage seçicisine bağlandı. BuildingArt, açılış, hazine, işgücü, şehir listesi, ada, gündem ve görev görselleri eski üç aşamalı çizimlere dönmez. 0.163 Kahvehane çizimleri korunur. Yeni sanat üretilmedi; şehir geometrisi, kayıt ve ekonomi değişmedi. docs/BUILDING-ART-CONSISTENCY-0.164.md kapsam kaydıdır.
+
 **5 Aralık — 0.163.0 / SW184:** Kahvehane 1/5/10/15/20 seviyelerinde ocak, saçak, oturma kanadı, üst kat ve açık avlu ile değişir. Kayıt, ekonomi ve arsa kimlikleri korunur. docs/COFFEEHOUSE-0.163.md kapsam kaydıdır.
 
 **5 Aralık — 0.162.0 / SW183:** Şehir ad/seviye etiketleri ve dokunuşları, adaya özel resimler/etkin bilgi noktaları, dünya haritasında gerçek nakliye/sefer/savaş panelleri tamamlandı. Önceki 5eaf739 çalışmasının mobil testindeki çift metin seçimi düzeltildi ve CI harita etkileşim testi eklendi. docs/MAP-INTERACTIONS-0.162.md kapsam kaydıdır. Ekonomi, kayıt ve arsa kimlikleri korunur; tüm bina sanatının tamamlandığı iddia edilmez.

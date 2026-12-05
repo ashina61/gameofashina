@@ -17,7 +17,8 @@ import { useState } from 'react'
 import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, LockKeyhole, Minus, Plus, Ship, Anchor, Skull, Flag, Bookmark, BookmarkCheck, Trash2 } from './ui-art'
 import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
-import { asset, buildingImage } from '@/lib/asset'
+import { asset } from '@/lib/asset'
+import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
 import { LUXURY_NAMES, MIRACLES, UNITS, type UnitId } from '@/lib/game/engine'
 import { activeCity, ISLANDS, type Empire, type IslandId } from '@/lib/game/empire'
 import {
@@ -77,7 +78,7 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
     <div className="island-map">
       <img className="island-bg" src={asset(`/images/game/islands/${island.id}.webp`)} alt="" width={layout.size[0]} height={layout.size[1]} />
       {city && <button className="island-spot island-city" style={place('city')} onClick={() => onSelectCity(city.id)} aria-label={`${city.name} şehri`}>
-        <img src={buildingImage('divan', city.game.buildings.divan)} alt="" />
+        <img src={cityBuildingImage('divan', city.game.buildings.divan)} alt="" />
         <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
       <button className="island-spot island-mine" style={place('mine')} onClick={home ? onMine : () => setInspection(`${LUXURY_NAMES[island.luxury]} madeni`)} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
@@ -105,7 +106,7 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
         const tags = missions.filter(m => m.npcId === r.id)
         return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => onNpc(r.id)}
           aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`}>
-          <img src={buildingImage('divan', Math.min(30, level * 2))} alt="" />
+          <img src={cityBuildingImage('divan', Math.min(30, level * 2))} alt="" />
           <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small>{r.ruler} · YZ · Sv. {level}</small></span>
           {tags.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
@@ -157,7 +158,7 @@ export function NpcPanel({ empire, npcId, now, initialTab = 'raid', onSpy, onRai
     {tab !== 'relations' && <figure className="academy-banner"><img src={asset('/images/game/ui/campaign/command.webp')} alt="" width={960} height={320} /></figure>}
     <article className="city-card">
       <div className="city-card-top">
-        <span className="city-emblem npc-emblem"><img src={rival ? buildingImage('divan', Math.min(30, npc.level * 2)) : asset(`/images/game/buildings/npc-${npcById(npcId)!.kind}.webp`)} alt="" /></span>
+        <span className="city-emblem npc-emblem"><img src={rival ? cityBuildingImage('divan', Math.min(30, npc.level * 2)) : asset(`/images/game/buildings/npc-${npcById(npcId)!.kind}.webp`)} alt="" /></span>
         <span><span className="eyebrow">{npc.kindName.toLocaleUpperCase('tr')} · SEVİYE {state.level}</span>
           <strong>{npc.name}</strong><span>{rival ? `${rival.ruler} · ${STYLE_NAMES[rival.style]} · ${FACTIONS[rival.faction].name}` : NPC_KINDS[npcById(npcId)!.kind].description}</span></span>
       </div>

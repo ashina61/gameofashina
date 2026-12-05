@@ -21,7 +21,8 @@ import { RoyalCrest } from './approved-court-art'
 import { CountUp } from './count-up'
 import { profileOf } from '@/lib/game/profile'
 import type { BadgeMode } from '@/lib/game/badges'
-import { asset, buildingImage } from '@/lib/asset'
+import { asset } from '@/lib/asset'
+import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
 import { SEASONS, seasonWeek } from '@/lib/game/events'
 import { t } from '@/lib/i18n/tr'
 
@@ -256,10 +257,10 @@ export function CityActivity({ game, empire, onBuilding, onArmy, onResearch }: {
   const drill = game.drills[0]
   const cityId = empire?.activeCityId
   const mission = empire?.missions?.find(m => m.cityId === cityId && !m.stationed)
-  const rows: { id: string; label: string; start: number; end: number; image: string; click: () => void }[] = builds.map(j => ({ id: j.id, label: BUILDINGS[j.id as keyof typeof BUILDINGS].name, start: j.start, end: j.end, image: buildingImage(j.id, Math.max(1, game.buildings[j.id as keyof typeof BUILDINGS])), click: () => onBuilding(j.id as keyof typeof BUILDINGS) }))
-  if (drill) rows.push({ id: 'training', label: `Eğitim · ${UNITS[drill.id as keyof typeof UNITS].name}`, start: drill.start, end: drill.end, image: buildingImage('kisla', game.buildings.kisla || 1), click: onArmy })
-  if (game.study) rows.push({ id: 'study', label: 'Araştırma', start: game.study.start, end: game.study.end, image: buildingImage('medrese', game.buildings.medrese || 1), click: onResearch })
-  if (mission) rows.push({ id: 'mission', label: mission.resolved ? 'Sefer · Dönüş' : 'Süren sefer', start: mission.departAt, end: mission.resolved ? mission.returnAt : mission.arriveAt, image: buildingImage('liman', game.buildings.liman || 1), click: onArmy })
+  const rows: { id: string; label: string; start: number; end: number; image: string; click: () => void }[] = builds.map(j => ({ id: j.id, label: BUILDINGS[j.id as keyof typeof BUILDINGS].name, start: j.start, end: j.end, image: cityBuildingImage(j.id, Math.max(1, game.buildings[j.id as keyof typeof BUILDINGS])), click: () => onBuilding(j.id as keyof typeof BUILDINGS) }))
+  if (drill) rows.push({ id: 'training', label: `Eğitim · ${UNITS[drill.id as keyof typeof UNITS].name}`, start: drill.start, end: drill.end, image: cityBuildingImage('kisla', game.buildings.kisla || 1), click: onArmy })
+  if (game.study) rows.push({ id: 'study', label: 'Araştırma', start: game.study.start, end: game.study.end, image: cityBuildingImage('medrese', game.buildings.medrese || 1), click: onResearch })
+  if (mission) rows.push({ id: 'mission', label: mission.resolved ? 'Sefer · Dönüş' : 'Süren sefer', start: mission.departAt, end: mission.resolved ? mission.returnAt : mission.arriveAt, image: cityBuildingImage('liman', game.buildings.liman || 1), click: onArmy })
   if (!rows.length) return null
   return <section className="city-activity" aria-label="Şehirde süren işler"><h3>Süren işler</h3>
     {rows.map(row => {

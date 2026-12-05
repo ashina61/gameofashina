@@ -116,7 +116,7 @@ jobs:
         run: |
           case "$SUITE" in
             island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs ;;
-            layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs ;;
+            layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs ;;
             refund) node tools/refund-qa.cjs ;;
             troops) node tools/troops-qa.cjs ;;
             cargo) node tools/cargo-qa.cjs ;;

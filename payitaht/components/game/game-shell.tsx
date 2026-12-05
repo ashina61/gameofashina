@@ -52,7 +52,8 @@ import { JournalPage, ChangelogPage } from './chronicle-pages'
 import { GodsPanel } from './gods-panel'
 import { ObjectivesPage } from './objectives-page'
 
-import { asset, buildingImage } from '@/lib/asset'
+import { asset } from '@/lib/asset'
+import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
 import { activeCity, islandOf, type IslandId } from '@/lib/game/empire'
 import type { Cargo } from '@/lib/game/empire'
 import { t } from '@/lib/i18n/tr'
@@ -70,11 +71,11 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   /** Danışman sayfalarının sahne görseli (Ikariam'daki gibi her ekranın bir resmi var). */
   function panelHero(): string | null | undefined {
     if (!game) return undefined
-    if (npc) return npc.startsWith('r-') ? buildingImage('divan', 12) : asset(`/images/game/buildings/npc-${npc.split('-').pop()}.webp`)
+    if (npc) return npc.startsWith('r-') ? cityBuildingImage('divan', 12) : asset(`/images/game/buildings/npc-${npc.split('-').pop()}.webp`)
     if (plot !== null) return asset('/images/game/buildings/site.webp')
     const map: Partial<Record<Exclude<Panel, null>, string>> = {
-      army: buildingImage('kisla', Math.max(1, game.buildings.kisla)),
-      island: asset(`/images/game/buildings/mine-${game.mine.specialty}.webp`), forest: asset('/images/game/buildings/forest-hero.webp'), build: buildingImage('mimar', 2),
+      army: cityBuildingImage('kisla', Math.max(1, game.buildings.kisla)),
+      island: asset(`/images/game/buildings/mine-${game.mine.specialty}.webp`), forest: asset('/images/game/buildings/forest-hero.webp'), build: cityBuildingImage('mimar', 2),
     }
     return panel ? map[panel] ?? undefined : undefined
   }
@@ -403,7 +404,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
         ? <ExpansionChip steps={expansion} onOpen={() => openPanel('objectives')} onGo={goExpansion} />
         : foundingCity && <QuestChip game={game} placement={null} onCancelPlacement={() => setPlacement(null)}
           onOpen={() => openPanel('objectives')} onGo={target} onClaim={id => act({ type: 'claim', id })} />)}
-      {guided && !away && !moving && (!placement || placement.id === guided.building) && <GuideSpot step={guided} choosingPlot={!!placement && !selected} />}</> : <div className="game-loading"><img src={buildingImage('divan', 8)} alt="" width={150} height={150} /><h1>Şehrin uyanıyor…</h1><p>Sahilhisar kapılarını açıyor.</p></div>}
+      {guided && !away && !moving && (!placement || placement.id === guided.building) && <GuideSpot step={guided} choosingPlot={!!placement && !selected} />}</> : <div className="game-loading"><img src={cityBuildingImage('divan', 8)} alt="" width={150} height={150} /><h1>Şehrin uyanıyor…</h1><p>Sahilhisar kapılarını açıyor.</p></div>}
     {game && selected && !buildingDetails && <BuildingPreview key={`${cityId}-${selected}`} game={game} id={selected}
       plot={placement?.plot ?? undefined} onClose={() => {
         setSelected(null)

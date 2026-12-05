@@ -1,5 +1,5 @@
-const CACHE = 'payitaht-shell-v184'
-const PREVIOUS_CACHE = 'payitaht-shell-v183'
+const CACHE = 'payitaht-shell-v185'
+const PREVIOUS_CACHE = 'payitaht-shell-v184'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
