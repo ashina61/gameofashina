@@ -120,7 +120,7 @@ jobs:
             refund) node tools/refund-qa.cjs ;;
             troops) node tools/troops-qa.cjs ;;
             cargo) node tools/cargo-qa.cjs ;;
-            market) node tools/market-qa.cjs ;;
+            market) node tools/market-qa.cjs && node --import tsx tools/exchange-qa.cjs ;;
             decisions) node tools/decision-clarity-qa.cjs && DESIGN_PHASE=release node tools/mobile-design-audit.cjs ;;
             heraldry) node --check tools/heraldry-qa.cjs && node tools/heraldry-qa.cjs ;;
             first-ten) node --check tools/first-ten-qa.cjs && node tools/first-ten-qa.cjs ;;
