@@ -29,6 +29,6 @@ export function ExchangePanel({ game, onCommand }: { game: Game; onCommand: (c: 
     </dl>
     <GameButton className="exchange-submit" disabled={!!q.reason} onClick={() => onCommand({ type: 'exchange', from, to, amount: q.amount })}>Takas et</GameButton>
     {q.reason && <p className="exchange-reason" role="status">{q.reason}{game.buildings.kara_pazar < 1 && ' İnşa koşulları Gelişim’de.'}</p>}
-    <details className="exchange-details"><summary>Oran, sınır ve stok hesabı</summary><dl className="exchange-facts"><div><dt>Takas oranı</dt><dd>{q.rate.toLocaleString('tr-TR')} : 1</dd></div><div><dt>Tek işlemde verilebilen</dt><dd>{num(q.limit)} birim</dd></div><div><dt>Hedef malın mevcut stoğu</dt><dd>{num(goodAmount(game, to))}</dd></div></dl><p>Alınan miktar aşağı yuvarlanır. Maks. mevcut stok ile parti sınırının küçüğünü seçer; hedef ambarda yer olması ayrıca gerekir. Oran seviye yükseldikçe iyileşir, en iyi 2 : 1 olur.</p></details>
+    <details className="exchange-details"><summary>Oran, sınır ve stok hesabı</summary><dl className="exchange-facts"><div><dt>Takas oranı</dt><dd>{q.rate.toLocaleString('tr-TR')} : 1</dd></div><div><dt>Tek işlemde verilebilen</dt><dd>{num(q.limit)} birim</dd></div><div><dt>Hedef malın mevcut stoğu</dt><dd>{num(goodAmount(game, to))}</dd></div></dl><p>Alınan miktar aşağı yuvarlanır. Maks. stok, parti sınırı ve hedef ambardaki boş yeri hesaplar. Sığan en yüksek miktar için gereğinden fazla mal vermez. Oran seviye yükseldikçe iyileşir, en iyi 2 : 1 olur.</p></details>
   </Box>
 }
