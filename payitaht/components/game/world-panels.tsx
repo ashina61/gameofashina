@@ -46,7 +46,8 @@ import { UnitFigure } from './unit-art'
 import { UnitPicker } from './ikariam-panels'
 import { GoalCard, RewardTokens } from './goal-card'
 import { flyGoods } from '@/lib/fx'
-import { asset, buildingImage } from '@/lib/asset'
+import { asset } from '@/lib/asset'
+import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
 import { SEASONS, seasonWeek } from '@/lib/game/events'
 import { profileOf, rivalHeraldry } from '@/lib/game/profile'
 import { t } from '@/lib/i18n/tr'
@@ -188,7 +189,7 @@ export function MilestonesPanel({ empire, run }: { empire: Empire; run: Run }) {
     <h3><Crown className="size-4" /> Büyük hedefler · {got.size} / {MILESTONES.length}</h3>
     {list.map(m => {
       const p = milestoneProgress(empire, m), done = got.has(m.id), ready = !done && milestoneDone(empire, m)
-      return <GoalCard key={m.id} art={<img src={buildingImage(MILESTONE_ART[m.id] ?? 'divan', 8)} alt="" width={64} height={64} loading="lazy" />}
+      return <GoalCard key={m.id} art={<img src={cityBuildingImage(MILESTONE_ART[m.id] ?? 'divan', 8)} alt="" width={64} height={64} loading="lazy" />}
         title={m.title} text={m.text} value={p} need={m.need} goods={m.reward} reward={<RewardTokens reward={m.reward} />}
         state={done ? 'done' : ready ? 'ready' : 'run'} onClaim={() => run(mutate((e, now) => claimMilestone(e, m.id, now)), `${m.title}: ödül hazinede.`)} />
     })}
