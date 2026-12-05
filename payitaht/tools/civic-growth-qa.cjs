@@ -76,7 +76,7 @@ async function main(){
  const b=await chromium.launch({executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try {
   const widths=[360,390,390,430], indices=[3,7,13,17]
-  for(const id of ['saray','valilik'])for(const [i,level] of [5,10,15,20].entries()){
+  for(const id of process.env.CIVIC_GROWTH_QA_ID ? [process.env.CIVIC_GROWTH_QA_ID] : ['saray','valilik'])for(const [i,level] of [5,10,15,20].entries()){
    await check(b,{id,level,width:widths[i],facing:i%2?'right':'left',index:indices[i]})
   }
  }finally{await b.close()}

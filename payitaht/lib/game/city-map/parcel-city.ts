@@ -11,6 +11,7 @@ import coastGrowthArt from './coast-growth-art.json'
 import embassyGrowthArt from './elcilik-growth-art.json'
 import mosqueGrowthArt from './cami-growth-art.json'
 import civicGrowthArt from './civic-growth-art.json'
+import coffeeGrowthArt from './kahvehane-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
 import buildingContacts from './building-contacts.json'
@@ -135,6 +136,7 @@ const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Ma
  ['cami',mosqueGrowthArt],
  ['saray',civicGrowthArt.saray],
  ['valilik',civicGrowthArt.valilik],
+ ['kahvehane',coffeeGrowthArt],
 ])
 function growthArt(id:string,level:number):GrowthArt|undefined {
  return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]
@@ -232,6 +234,8 @@ const artFrames = new Map<string, ReturnType<typeof parcelArtFrame> & {groundPol
 // The mosque has an asymmetric forecourt and minarets. Search a little
 // farther across its own plot before shrinking the entire building.
 const mosqueShifts=[0,8,16,24,32,40,48].flatMap(dy=>[-32,-24,-16,-8,0,8,16,24,32].map(dx=>[dx,dy]))
+// Coffeehouse counters and upper rooms need more room above the surveyed step.
+const coffeeShifts=[0,8,16,24,32,40,48].flatMap(dy=>[-24,-16,-8,0,8,16,24].map(dx=>[dx,dy]))
 const standardShifts=[-8,0,8,16,24].flatMap(dy=>[-16,-8,0,8,16].map(dx=>[dx,dy]))
 
 export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip=false,level=1){
@@ -279,7 +283,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  let best=frame(0,target.x,targetY),bestScore=0
  // Prefer the surveyed centre of the bare ground. A small change in the
  // anchor can make an asymmetric roof fit without shrinking the whole house.
- const shifts=isLand?(id==='cami'?mosqueShifts:standardShifts):[[0,0]]
+ const shifts=isLand?(id==='cami'?mosqueShifts:id==='kahvehane'?coffeeShifts:standardShifts):[[0,0]]
  for(const [dx,dy] of shifts){
   const x=target.x+dx,y=targetY+dy
   let scale=limit
