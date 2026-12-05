@@ -1,3 +1,5 @@
+**6 Aralık — 0.168.0 / SW189:** Taşçı beş farklı mermer atölyesi görünümü kullanır. Mermer şehri şartı, mermer üretim kuralları, arsa ve kayıt değişmedi. docs/TASCI-ART-0.168.md.
+
 **5 Aralık — 0.167.0 / SW188:** Kara Pazar beş farklı seviyede Çarşı’dan ayrılan terazili takas yapısına dönüşür; aynı arsa ve oyun kuralları korunur. docs/KARA-PAZAR-ART-0.167.md.
 
 **5 Aralık — 0.165.0 / SW186:** Marangoz açık tezgâhlı atölye olarak yenilendi; ölçülen alfa sınırı ve zemin temasları street-art kaydında. Tek çizimdir, beş aşama iddiası yoktur. Arsa, kayıt, ekonomi korunur. docs/CARPENTER-0.165.md kapsam kaydıdır.
