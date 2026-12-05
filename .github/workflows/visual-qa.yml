@@ -127,7 +127,7 @@ jobs:
             landmarks) node --import tsx tools/carpenter-qa.cjs && LANDMARK_QUARTET_OUT=visual-review/landmarks node --import tsx tools/landmark-quartet-qa.cjs && node --import tsx tools/pirate-islet-qa.cjs && BUILDING_GROWTH_QA_ID=medrese node --import tsx tools/mosque-growth-qa.cjs ;;
             city-390) node tools/visual-qa-current-flow.cjs && CIVIC_GROWTH_QA_OUT=visual-review/civic-growth node --import tsx tools/civic-growth-qa.cjs && CIVIC_GROWTH_QA_ID=kahvehane CIVIC_GROWTH_QA_OUT=visual-review/coffee-growth node --import tsx tools/civic-growth-qa.cjs && node --import tsx tools/civic-silhouette-qa.cjs && node --import tsx tools/civic-style-qa.cjs && MOSQUE_NEIGHBORHOOD_OUT=visual-review/mosque-neighborhood node --import tsx tools/mosque-neighborhood-qa.cjs && node --import tsx tools/mosque-growth-qa.cjs && VISUAL_QA_VIEWPORTS=390x844 node tools/visual-qa.cjs ;;
             city-412) VISUAL_QA_VIEWPORTS=412x915 node tools/visual-qa.cjs ;;
-            city-430) VISUAL_QA_VIEWPORTS=430x932 node tools/visual-qa.cjs ;;
+            city-430) CIVIC_GROWTH_QA_ID=kara_pazar CIVIC_GROWTH_QA_OUT=visual-review/exchange-growth node --import tsx tools/civic-growth-qa.cjs && VISUAL_QA_VIEWPORTS=430x932 node tools/visual-qa.cjs ;;
             *) echo "unknown suite $SUITE"; exit 1 ;;
           esac
       # Faz 0.5: önceki yeşil koşunun aynı takımıyla piksel karşılaştırması.

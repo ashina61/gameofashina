@@ -252,7 +252,7 @@ async function main() {
       await page.screenshot({ path: merchants, animations: 'disabled' })
       diagnostics.screenshots.push(path.basename(merchants))
     } else {
-      for (const expected of ['valilik-5.webp', 'kara_pazar.webp', 'siginak.webp', 'tekke.webp', 'mabet.webp', 'karagoz.webp', path.basename(cityBuildingImage('korsan_kalesi',8,undefined,'full'))]) {
+      for (const expected of ['valilik-5.webp', path.basename(cityBuildingImage('kara_pazar',8,undefined,'full')), 'siginak.webp', 'tekke.webp', 'mabet.webp', 'karagoz.webp', path.basename(cityBuildingImage('korsan_kalesi',8,undefined,'full'))]) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: final groundless architecture did not load: ${expected}`)
       }
       const finalBuildings = path.join(out, `city-final-buildings-${label}.png`)
