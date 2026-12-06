@@ -5,8 +5,9 @@ const fs=require('node:fs/promises')
 const {chromium}=require('playwright')
 const {initialEmpire}=require('../lib/game/empire.ts')
 const {OBJECTIVES}=require('../lib/game/engine.ts')
-const {parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
+const {cityBuildingImage,parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
 const {enterGame,skipGuide,seedSave,qaOrigin}=require('./lib/qa.cjs')
+const textureAtLevel5=id=>['sm','full'].map(size=>cityBuildingImage(id,5,undefined,size))
 const span=(points,key)=>Math.max(...points.map(p=>p[key]))-Math.min(...points.map(p=>p[key]))
 
 async function main(){
@@ -40,7 +41,7 @@ async function main(){
     await page.waitForTimeout(220)
     await page.screenshot({path:`${dir}/city-${width}.png`})
     if(!baseline){
-     for(const id of ['hamam','camci','ormanci','gozlukcu'])assert.ok(loads.some(p=>new RegExp(`/parcel-v10/${id}(?:-sm)?\\.webp$`).test(p)),id)
+     for(const id of ['hamam','camci','ormanci','gozlukcu'])assert.ok(textureAtLevel5(id).some(asset=>loads.some(path=>path.endsWith(asset))),`${id} city texture mismatch`)
      for(const id of ['camci','ormanci','gozlukcu','mahzen'])assert.ok(widths[id]<=182&&widths[id]>=150,JSON.stringify(widths))
      assert.ok(widths.divan>widths.valilik&&widths.valilik>widths.camci)
     }
@@ -52,7 +53,11 @@ async function main(){
      const band=await page.evaluate(()=>({top:document.querySelector('.ika-top').getBoundingClientRect().bottom,bottom:document.querySelector('.ika-nav').getBoundingClientRect().top}))
      await page.touchscreen.tap(width/2,(band.top+band.bottom)/2)
      await page.locator(`.building-inspector[data-building="${id}"]`).waitFor()
-     if(!baseline)assert.ok(await page.locator(`.building-inspector[data-building="${id}"] img[src*="/parcel-v10/${id}"]`).count(),`${id} preview mismatch`)
+     if(!baseline){
+      const inspector=page.locator(`.building-inspector[data-building="${id}"]`)
+      const sources=await inspector.locator('img').evaluateAll(imgs=>imgs.map(img=>new URL(img.src).pathname))
+      assert.ok(textureAtLevel5(id).some(asset=>sources.some(path=>path.endsWith(asset))),`${id} preview mismatch`)
+     }
      await page.getByRole('button',{name:'Binayı kapat',exact:true}).click()
     }
     assert.deepEqual(errors,[])
