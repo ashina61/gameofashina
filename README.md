@@ -27,8 +27,20 @@ ve oyunun okuduğu `city-slots.json` ile senkron tutulur (CI doğrular). Belediy
 (city_hall) merkezde çakılıdır; 24 taşınabilir kara slotu, 6 kıyı ve savunma
 temeli aynı geometriyi paylaşır. Ayrıntı: `payitaht/maps/payitaht/README.md`.
 
-## Yayın
+## Geliştirme ve yayın dalları
 
-`main`'e her giriş, oyunu GitHub Pages'e otomatik yayınlar
-(`.github/workflows/deploy.yml`): statik export, Pages kökünde
-`https://ashina61.github.io/gameofashina/`.
+Varsayılan dal ve tek yayın kaynağı: `claude/ancient-city-phaser-game-r9e0qu`.
+Geliştirme için bu daldan kısa ömürlü çalışma dalı açıp PR gönderin; eski
+`main` dalı, önceki Vite prototipinin geçmişini saklar, hedef veya yayın kaynağı
+değildir. Geçmişi korumak için `main` silinmedi, zorla yazılmadı veya
+oyun dalıyla birleştirilmedi.
+
+- [Web oyunu](https://ashina61.github.io/gameofashina/) yalnız yayın dalından
+  çıkar. GitHub Pages ortamının izin listesi de yalnız bu dalı kabul eder.
+- Kod kontrollerinin ardından `deploy.yml` statik siteyi üretir ve yükler.
+  Elle tetiklenen bir çalıştırma da yayın dalıyla sınırlıdır.
+- Android deneme APK'si yalnız yayın dalından `apk-latest` olur. İmzalı AAB
+  akışı yayın dalından elle çalıştırılır ve yalnız GitHub çıktısı oluşturur;
+  mağazaya yükleme yapmaz.
+- Yayını geri almak gerekirse yayın dalının geçmişini yeniden yazmayın:
+  sorunlu değişikliği PR ile geri alın, testleri ve yeni dağıtımı izleyin.

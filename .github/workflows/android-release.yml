@@ -21,6 +21,7 @@ defaults:
 
 jobs:
   signed-aab:
+    if: github.ref == 'refs/heads/claude/ancient-city-phaser-game-r9e0qu'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
