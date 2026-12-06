@@ -13,6 +13,7 @@ import mosqueGrowthArt from './cami-growth-art.json'
 import civicGrowthArt from './civic-growth-art.json'
 import coffeeGrowthArt from './kahvehane-growth-art.json'
 import exchangeGrowthArt from './kara-pazar-growth-art.json'
+import carpenterGrowthArt from './marangoz-growth-art.json'
 import stonemasonGrowthArt from './tasci-growth-art.json'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import contact from './barracks-contact.json'
@@ -141,6 +142,7 @@ const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Ma
  ['kahvehane',coffeeGrowthArt],
  ['kara_pazar',exchangeGrowthArt],
  ['tasci',stonemasonGrowthArt],
+ ['marangoz',carpenterGrowthArt],
 ])
 function growthArt(id:string,level:number):GrowthArt|undefined {
  return growthArtByBuilding.get(id)?.[buildingVisualMilestone(level)]
@@ -153,19 +155,19 @@ function coastGrowth(id:string,level:number){
  return coastArtByVariant[id]?.[buildingVisualMilestone(level)]
 }
 export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
- if(hasStreetArt(id))return `${id}-street-art`
  const variant=coastVariant(id,facing)
  if(coastArtByVariant[variant])return `${variant}-growth-${buildingVisualMilestone(level)}`
  if(id==='divan')return `divan-growth-${divanStage(level)}`
  if(growthArtByBuilding.has(id))return `${id}-growth-${buildingVisualMilestone(level)}`
+ if(hasStreetArt(id))return `${id}-street-art`
  return buildingArtKey(id,level,facing)
 }
 export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:ArtSize='sm'){
  if(id==='divan'&&divanStage(level)<20)return asset(`/images/game/buildings/parcel-growth/divan-${divanStage(level)}${size==='sm'?'-sm':''}.webp`)
- if(hasStreetArt(id))return asset(`/images/game/buildings/parcel-v10/${id}${size==='sm'?'-sm':''}.webp`)
  const growth=growthArt(id,level)
  if(growth?.files)return asset(`/images/game/buildings/${growth.files[size]}`)
  if(growth)return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
+ if(hasStreetArt(id))return asset(`/images/game/buildings/parcel-v10/${id}${size==='sm'?'-sm':''}.webp`)
  const name=coastVariant(id,facing)
  const coastal=coastGrowth(name,level)
  if(coastal)return asset(`/images/game/buildings/${coastal.files[size]}`)
@@ -179,7 +181,6 @@ export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:Art
  return buildingImage(id,level,facing,size)
 }
 export function cityArtOutline(id:string,level:number,size:ArtSize){
- if(hasStreetArt(id))return streetTextures[id].bounds[size].map(([x,y])=>({x,y}))
  const coastal=coastGrowth(id,level)
  if(coastal)return coastal.bounds[size].map(([x,y])=>({x,y}))
  if(id==='divan'&&divanStage(level)<20){
@@ -188,6 +189,7 @@ export function cityArtOutline(id:string,level:number,size:ArtSize){
  }
  const growth=growthArt(id,level)
  if(growth)return growth.bounds[size].map(([x,y])=>({x,y}))
+ if(hasStreetArt(id))return streetTextures[id].bounds[size].map(([x,y])=>({x,y}))
  const key=id==='kisla'?'kisla':id.startsWith('__')?id:`${id}-${buildingStage(level)}`
  return (bounds as Record<string,Record<string,number[][]>>)[key]?.[size]?.map(([x,y])=>({x,y}))
 }
@@ -258,7 +260,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const dock=p.index>=25&&p.index<=27
  const isLand=p.index<25
  const islet=isletCastle(id,p)
- const measured=(isLand||islet||shoreContact)?streetTextures[id]?.ground??growth?.ground??groundSurveys[id]:undefined
+ const measured=(isLand||islet||shoreContact)?growth?.ground??streetTextures[id]?.ground??groundSurveys[id]:undefined
  const ground=measured?.map(([x,y])=>projectSource({x,y}))??points
  const groundX=ground.map(q=>q.x), groundY=ground.map(q=>q.y)
  const shorePin=shoreContact?projectSource(shoreContact):undefined
@@ -287,7 +289,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  let best=frame(0,target.x,targetY),bestScore=0
  // Prefer the surveyed centre of the bare ground. A small change in the
  // anchor can make an asymmetric roof fit without shrinking the whole house.
- const shifts=isLand?(id==='cami'?mosqueShifts:(id==='kahvehane'||id==='kara_pazar'||id==='tasci')?counterShifts:standardShifts):[[0,0]]
+ const shifts=isLand?(id==='cami'?mosqueShifts:(id==='kahvehane'||id==='kara_pazar'||id==='tasci'||id==='marangoz')?counterShifts:standardShifts):[[0,0]]
  for(const [dx,dy] of shifts){
   const x=target.x+dx,y=targetY+dy
   let scale=limit
