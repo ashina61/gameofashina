@@ -23,3 +23,15 @@
 | Görsel paket | asset-inventory, layout, city ve landmarks | Kalan varlık adaylarını tek tek doğrulama |
 
 Bu paket Faz 1 CSS, görsel ayıklama veya kritik regresyon işlerini bütünüyle kapatmaz.
+
+## Faz 1.10: sefer sırasında kapanış ve dönüş
+
+`cargo` ve `troops` mobil CI senaryoları gerçek gönderim düğmelerini kullanır.
+Başlangıç kaydı yalnızca ilk sayfaya yazılır; sonraki sayfalar aynı tarayıcı
+profilinin gerçek kaydından açılır. Oyun varıştan önce, varış/dönüş sonrasında
+ve tekrar açıldığında denetlenir. 100 kereste ve 3 mızrakçının doğru şehre
+yalnızca bir kez ulaştığı, çıkış stokunun iki kez düşmediği ve kapanan seferin
+geri gelmediği kontrol edilir. Test saati sayfa açılışında verilir; sefer
+zamanı kaydın kendisinden alınır. 360/390/430 px emülasyonu fiziksel cihaz
+testi değildir. Sıkışan/yetersiz ambar, muharebe ve gerçek Android arka planı
+bu testin dışında kalır.
