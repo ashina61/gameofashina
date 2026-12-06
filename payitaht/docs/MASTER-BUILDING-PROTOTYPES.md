@@ -4,7 +4,7 @@ First camera-matched batch: municipal Divanhane, Kışla and Medrese. These repl
 
 Camera: elevated, front-facing, nearly horizontal front/rear ground edges. Warm upper-left light; ivory limestone, muted terracotta and lead-blue domes. Kışla is identified by a training court and weapon racks; Medrese by a visible brass telescope and study court. Shared land-plot compatibility is measured in the existing master projection; ground anchors are recorded in `master-building-art.ts`.
 
-Assets: `public/images/game/buildings/master-v2/*-prototype.webp`, with 768px `-sm` variants. Built-in imagegen was used with the user's `1000146426.png` as the camera/style reference. Alpha was checked directly: the image has a real alpha channel and sampled exterior pixels are zero. Colored RGB values outside that zero-alpha silhouette are not an opaque background.
+Assets: `docs/archive/buildings-master-v2/*-prototype.webp`, with 768px `-sm` variants. Built-in imagegen was used with the user's `1000146426.png` as the camera/style reference. Alpha was checked directly: the image has a real alpha channel and sampled exterior pixels are zero. Colored RGB values outside that zero-alpha silhouette are not an opaque background.
 
 Validation: static production build, TypeScript, ESLint and 347 existing tests passed. Actual Chromium/Phaser renders are saved under `docs/mockups/buildings-master-v2/`; the source alpha and runtime alignment are checked there. No deployment. Previous unchanged HUD sizing/font findings from the full layout audit remain in `MASTER-MAP-ADAPTATION.md`.
 

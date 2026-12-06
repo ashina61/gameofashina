@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.174.0', date: '6 Aralık 2026', title: 'Eski görsel ve arayüz dosyaları temizlendi', notes: ['Oyunda kullanılmayan altı eski bina prototipi arşive taşındı. Görsel denetimi bağımsız sayfaların kullandığı çizimleri de tanıyor.', 'Dört CSS tekrarı toplandı; görünüm, oyun kuralları ve kayıtlar korunuyor.'] },
   { version: '0.173.0', date: '6 Aralık 2026', title: 'Çevrimdışı dönüş ve güncelleme düzeltmeleri', notes: ['Çevrimdışı dönüşte üretim süresi gerçek Ambar sınırına ve şehre göre gösterilir.', 'Güncelleme yarıda kalırsa çevrimdışı açılış, gerekli oyunun dosyaları elde olana kadar önceki kullanılabilir sürüme döner. Kayıt ve üretim kuralları değişmez.'] },
   { version: '0.172.0', date: '6 Aralık 2026', title: 'Camcı Atölyesi beş aşamada büyüyor', notes: ['Camcı 1, 5, 10, 15 ve 20. seviyede yeni bir işlik görünümüne geçer; cam tezgâhı ve fırın silüeti korunur.', 'Atölyeyi kurmak için şehirde kristal yatağı bulunmalı. Kayıtlar, üretim ve arsa kuralları değişmedi.'] },
   { version: '0.171.0', date: '6 Aralık 2026', title: 'Haritalarda adım adım geri dön', notes: ['Geri tuşu önce açık kaynak, yerleşim veya deniz hareketi kartını kapatır; harita yerinde kalır.', 'Ada görünümünden Dünya Haritası’na dönerken seçili rota ve kamera korunur.'] },
