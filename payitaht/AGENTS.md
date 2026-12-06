@@ -1,3 +1,5 @@
+**6 Aralık — 0.172.0 / SW193:** Camcı 1/5/10/15/20 aşamalarında tezgâhtan çift fırınlı işliğe büyür. Kristal şehri kuralı, üretim ve arsa korunur. docs/CAMCI-GROWTH-0.172.md.
+
 **6 Aralık — 0.170.0 / SW191:** Ada maden ve orman işaretleri doğru koloninin işçi yönetimine gider. Kayıt, ekonomi ve 0.169 Marangoz korunur. docs/FEEDBACK-TRACKER-0.170.md.
 
 **6 Aralık — 0.169.0 / SW190:** Marangoz 1/5/10/15/20 beş atölye silüetine sahip; ilk açık tezgâh çizimi kaldı. Arsa, kayıt ve ekonomi değişmedi. docs/CARPENTER-GROWTH-0.169.md.
