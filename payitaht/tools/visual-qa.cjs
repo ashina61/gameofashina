@@ -238,7 +238,7 @@ async function main() {
       for (const id of ['cami', 'medrese', 'muze', 'kahvehane']) {
         if (!loadedNames.includes(path.basename(cityBuildingImage(id,8,undefined,'full')))) throw new Error(`${label}: missing current ${id} art`)
       }
-      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'hamam.webp', 'marangoz.webp', 'mimar.webp', 'ormanci.webp', path.basename(cityBuildingImage('tasci',8,undefined,'full')), 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
+      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'carsi.webp', 'kereste-5.webp', 'ambar-5.webp', 'hamam.webp', path.basename(cityBuildingImage('marangoz',8,undefined,'full')), 'mimar.webp', 'ormanci.webp', path.basename(cityBuildingImage('tasci',8,undefined,'full')), 'bagci.webp', 'tophane.webp', 'simyahane.webp', 'camci.webp', 'mahzen.webp', 'gozlukcu.webp', 'barutane.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
       const specialists = path.join(out, `city-crafts-upgrade-${label}.png`)

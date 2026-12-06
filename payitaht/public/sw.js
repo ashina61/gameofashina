@@ -1,5 +1,5 @@
-const CACHE = 'payitaht-shell-v189'
-const PREVIOUS_CACHE = 'payitaht-shell-v188'
+const CACHE = 'payitaht-shell-v190'
+const PREVIOUS_CACHE = 'payitaht-shell-v189'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
@@ -11,6 +11,7 @@ const ASSETS = [
   ...[1,5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/kahvehane-${level}${size}.webp`))),
   ...[1,5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/kara_pazar-${level}${size}.webp`))),
   ...[1,5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/tasci-${level}${size}.webp`))),
+  ...[5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/marangoz-${level}${size}.webp`))),
   ...[1,5,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/cami-neighborhood-${level}${size}.webp`))),
   ...[1,5,10,15].map(level => p(`/images/game/buildings/parcel-growth/elcilik-${level}-sm.webp`)),
   ...[10,15].map(level => p(`/images/game/buildings/parcel-growth/elcilik-${level}.webp`)),
