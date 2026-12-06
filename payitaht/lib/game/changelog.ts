@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.172.0', date: '6 Aralık 2026', title: 'Camcı Atölyesi beş aşamada büyüyor', notes: ['Camcı 1, 5, 10, 15 ve 20. seviyede yeni bir işlik görünümüne geçer; cam tezgâhı ve fırın silüeti korunur.', 'Atölyeyi kurmak için şehirde kristal yatağı bulunmalı. Kayıtlar, üretim ve arsa kuralları değişmedi.'] },
   { version: '0.171.0', date: '6 Aralık 2026', title: 'Haritalarda adım adım geri dön', notes: ['Geri tuşu önce açık kaynak, yerleşim veya deniz hareketi kartını kapatır; harita yerinde kalır.', 'Ada görünümünden Dünya Haritası’na dönerken seçili rota ve kamera korunur.'] },
   { version: '0.170.0', date: '6 Aralık 2026', title: 'Ada kaynaklarından doğrudan işçi yönetimine', notes: ['Başka bir adanın madenine veya ormanına dokununca kaynağın durumu ve işletme seçeneği görünür.', 'Madeni yönet ve Ormanı yönet doğru koloninin işçi ekranını açar. Koloni yoksa önce kuruluş şartlarını gösterir.'] },
   { version: '0.169.0', date: '6 Aralık 2026', title: 'Marangozun beş aşamalı atölyesi', notes: ['Açık tezgâhın yanına kereste sundurması, ikinci işlik, kurutma katı ve geniş marangozhane eklenir.', 'Marangoz 1, 5, 10, 15 ve 20. seviyelerde aynı arsada biçim değiştirir. Üretim ve kayıtlar değişmedi.'] },

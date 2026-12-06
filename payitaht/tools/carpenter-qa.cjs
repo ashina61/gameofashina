@@ -12,12 +12,17 @@ async function main(){
  await fs.mkdir(root,{recursive:true})
  const b=await chromium.launch({executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{
-  for(const width of [360,390,430])for(const id of ['marangoz']){
+  for(const width of [360,390,430])for(const id of [process.env.WORKSHOP_QA_ID||'marangoz']){
    const now=Date.now(), seed=initialEmpire(now)
+   if(id==='camci'){
+    const colony=structuredClone(seed.cities[0].game)
+    colony.mine.specialty='kristal';seed.activeCityId='city-2'
+    seed.cities.push({id:'city-2',islandId:'akcam',name:'Kristalhisar',game:colony});seed.nextId=3
+   }
    const g=seed.cities.find(c=>c.id===seed.activeCityId).game
    g.buildings.divan=22;g.claimed=OBJECTIVES.map(o=>o.id)
    for(const id of Object.keys(g.buildings))if(id!=='divan'){g.placement[id]=null;g.buildings[id]=0}
-   const set=[[id,2],['kisla',6],['medrese',9],['elcilik',3]]
+   const set=id==='camci'?[[id,2],['gozlukcu',6],['marangoz',9],['ambar',3]]:[[id,2],['kisla',6],['medrese',9],['elcilik',3]]
    for(const [id,index] of set){g.placement[id]=index;g.buildings[id]=20}
    const ctx=await b.newContext({viewport:{width,height:820},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'})
    try{
@@ -29,7 +34,13 @@ async function main(){
     await page.goto(qaOrigin('CARPENTER_QA_URL'),{waitUntil:'domcontentloaded'})
     await enterGame(page)
     await page.waitForFunction(entries=>entries.every(([id,index])=>JSON.parse(document.documentElement.dataset.parcelReview??'[]').some(x=>x.id===id&&x.index===index)),set)
-    const cam={x:1170,y:710,zoom:.63}
+    if(id==='camci'){
+     const tools=page.getByRole('button',{name:'Harita araçları',exact:true})
+     await tools.tap()
+     await page.getByRole('button',{name:'Bina etiketlerini gizle',exact:true}).tap()
+     await tools.tap()
+    }
+    const cam=id==='camci'?{x:1175,y:710,zoom:.54}:{x:1170,y:710,zoom:.63}
     await page.evaluate(detail=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail})),cam)
     await page.waitForTimeout(220)
     await page.screenshot({path:`${root}/${id}-city-${width}.png`})
@@ -48,7 +59,7 @@ async function main(){
     await page.locator(`.building-inspector[data-building="${id}"]`).waitFor()
     assert.ok(loads.some(p=>p.endsWith(cityBuildingImage(id,20))),'new workshop texture not loaded')
     assert.deepEqual(errors,[])
-    console.log(`${width}px: ${id}, identical camera; carpenter and both neighbors remain independently tappable`)
+    console.log(`${width}px: ${id}, identical camera; workshop and both neighbors remain independently tappable`)
    }finally{await ctx.close()}
   }
  }finally{await b.close()}

@@ -11,7 +11,7 @@ const out=process.env.CIVIC_GROWTH_QA_OUT
 
 async function check(browser,{id,level,width,facing,index}){
  const time=Date.now(), seed=initialEmpire(time)
- if(id==='valilik'){
+ if(id==='valilik'||id==='camci'){
   const colony=structuredClone(seed.cities[0].game)
   colony.mine.specialty='kristal';seed.activeCityId='city-2'
   seed.cities.push({id:'city-2',islandId:'akcam',name:'Kristalhisar',game:colony});seed.nextId=3
