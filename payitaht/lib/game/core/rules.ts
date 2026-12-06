@@ -11,12 +11,18 @@ import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, cl
  * alınan cihaz saatinin kazancını da keser (lib/game/clock.ts).
  */
 export function offlineCapHours(g: Game): number { return Math.min(24, 8 + g.buildings.ambar) }
+/** Yokluğun başındaki Ambar seviyesi geçerlidir, sonradan biten yükseltme değil. */
+export function offlineProductionWindow(g: Game, now: number) {
+  const capHours = offlineCapHours(g)
+  return { capHours, cutoff: Math.min(now, g.updatedAt + capHours * 3600_000) }
+}
+
 export function advance(source: Game, now: number): Game {
   const g: Game = structuredClone(source)
   if (now <= g.updatedAt) return g
   const start = g.updatedAt
   if (g.citizens === undefined) g.citizens = maxPopulation(g)
-  const cutoff = Math.min(now, start + offlineCapHours(g) * 3600_000)
+  const { capHours, cutoff } = offlineProductionWindow(source, now)
   let cursor = start
   function produce(until: number) {
     const minutes = Math.max(0, Math.min(until, cutoff) - Math.min(cursor, cutoff)) / 60_000
@@ -93,8 +99,11 @@ export function advance(source: Game, now: number): Game {
   g.forest.workers = clampForest(g)
   g.temple.priests = clampPriests(g)
   if (now - start > 5 * 60_000) {
-    const m = Math.floor((now - start) / 60_000), away = m >= 60 ? `${Math.floor(m / 60)} saat${m % 60 ? ` ${m % 60} dakika` : ''}` : `${m} dakika`
-    logEvent(g, `Hoş geldin! Yokluğundaki ${away}${away.endsWith('saat') ? 'lik' : 'lık'} üretim ambara kondu${m > 480 ? ' (en fazla 8 saati sayılır)' : ''}.`, now)
+    const m = Math.floor((cutoff - start) / 60_000)
+    const productionTime = m >= 60 ? `${Math.floor(m / 60)} saat${m % 60 ? ` ${m % 60} dakika` : ''}` : `${m} dakika`
+    logEvent(g, cutoff < now
+      ? `Hoş geldin! Yokluğunda ilk ${productionTime} için üretim hesaplandı (Ambar sınırı: ${capHours} saat).`
+      : `Hoş geldin! Yokluğunda ${productionTime} boyunca üretim hesaplandı.`, now)
   }
   g.updatedAt = now
   return g

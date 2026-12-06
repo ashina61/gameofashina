@@ -1,3 +1,5 @@
+**6 Aralık — 0.173.0 / SW194:** Çevrimdışı dönüşte şehir başına gerçek Ambar süresi; PWA, yeni başlangıç dosyaları eksikse önceki kullanılabilir sürümü açar. Üretim ve kayıt şeması aynı. docs/P0-OFFLINE-RELIABILITY.md.
+
 **6 Aralık — 0.172.0 / SW193:** Camcı 1/5/10/15/20 aşamalarında tezgâhtan çift fırınlı işliğe büyür. Kristal şehri kuralı, üretim ve arsa korunur. docs/CAMCI-GROWTH-0.172.md.
 
 **6 Aralık — 0.170.0 / SW191:** Ada maden ve orman işaretleri doğru koloninin işçi yönetimine gider. Kayıt, ekonomi ve 0.169 Marangoz korunur. docs/FEEDBACK-TRACKER-0.170.md.

@@ -58,9 +58,9 @@ function workerFixture() {
       addEventListener: (name: string, fn: Listener) => { listeners.set(name, fn) },
       skipWaiting() {}, clients: { claim() {} },
     },
-    caches: { open, keys: async () => [...cachesByName.keys()], delete: async (name: string) => cachesByName.delete(name) },
+    caches: { open, match: async (url: string, options: { cacheName: string }) => cachesByName.get(options.cacheName)?.get(key(url))?.clone(), keys: async () => [...cachesByName.keys()], delete: async (name: string) => cachesByName.delete(name) },
   }
-  const paths = runInNewContext(sw + '\n;({ full: Array.from(ASSETS), shell: Array.from(SHELL), current: CACHE, previous: PREVIOUS_CACHE })', context) as { full: string[]; shell: string[]; current: string; previous: string }
+  const paths = runInNewContext(sw + '\n;({ full: Array.from(ASSETS), shell: Array.from(SHELL), current: CACHE, previous: PREVIOUS_CACHE, offlineShell })', context) as { full: string[]; shell: string[]; current: string; previous: string; offlineShell: () => Promise<Response | undefined> }
   async function event(name: string, data?: { type: string; urls?: string[] }) {
     const work: Promise<unknown>[] = []
     const listen = listeners.get(name)
@@ -110,6 +110,28 @@ test('explicit full preparation reports failure, retries missing files, and pers
   for (const route of f.paths.full) assert.ok(await cache.match(route), route)
   await f.event('message', { type: 'OFFLINE_STATUS' })
   assert.equal(f.replies.at(-1), 'ready')
+})
+
+test('an updated worker keeps the playable offline shell until its new boot assets are cached', async () => {
+  const f = workerFixture()
+  const older = await f.open(f.paths.previous)
+  const current = await f.open(f.paths.current)
+  const js = (hash: string) => f.base + '_next/static/chunks/page-' + hash + '.js'
+  const css = f.base + '_next/static/css/common.css'
+  const shell = (hash: string) => new Response(`<!doctype html><link rel="stylesheet" href="${css}"><script src="${js(hash)}"></script><script src="${js('legacy')}" noModule=""></script><title>${hash}</title>`)
+  await current.put(f.base, shell('new'))
+  await older.put(f.base, shell('old'))
+  await older.put(js('old'), new Response('old code'))
+  await older.put(css, new Response('shared style'))
+
+  assert.match(await (await f.paths.offlineShell())!.text(), /<title>old<\/title>/)
+  await current.put(js('new'), new Response('missing', { status: 404 }))
+  assert.match(await (await f.paths.offlineShell())!.text(), /<title>old<\/title>/)
+  await current.put(js('new'), new Response('new code'))
+  assert.match(await (await f.paths.offlineShell())!.text(), /<title>new<\/title>/)
+
+  await f.cachesByName.get(f.paths.previous)!.delete(new URL(css, f.origin).href)
+  assert.equal(await f.paths.offlineShell(), undefined)
 })
 
 test('migration preserves the previous offline package but clears older game caches', async () => {

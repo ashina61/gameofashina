@@ -1,5 +1,5 @@
-const CACHE = 'payitaht-shell-v193'
-const PREVIOUS_CACHE = 'payitaht-shell-v192'
+const CACHE = 'payitaht-shell-v194'
+const PREVIOUS_CACHE = 'payitaht-shell-v193'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
@@ -272,6 +272,32 @@ function cacheMatch(request, options) {
     .then(response => response || caches.match(request, { ...options, cacheName: PREVIOUS_CACHE }))
 }
 
+// Installing a worker caches fresh HTML before any of the release's hashed chunks
+// have been used. Never serve that shell offline ahead of a complete older shell.
+async function offlineShell() {
+  const root = p('/')
+  const staticPrefix = p('/_next/static/')
+  const fallbackOrder = [CACHE, PREVIOUS_CACHE]
+  for (const cacheName of fallbackOrder) {
+    const response = await caches.match(root, { cacheName })
+    if (!response?.ok) continue
+    const html = await response.clone().text()
+    const bootPaths = new Set()
+    for (const [tag] of html.matchAll(/<(?:script|link)\b[^>]*>/gi)) {
+      // Modern browsers with service-worker support skip the legacy polyfill.
+      if (/\snomodule(?:\s|=|>)/i.test(tag)) continue
+      const value = tag.match(/\s(?:src|href)="([^"]+)"/i)?.[1]
+      if (!value) continue
+      let url
+      try { url = new URL(value, self.location.origin) } catch { continue }
+      if (url.origin === self.location.origin && url.pathname.startsWith(staticPrefix) && /\.(?:js|css)$/.test(url.pathname)) {
+        bootPaths.add(url.href)
+      }
+    }
+    if (bootPaths.size && (await Promise.all([...bootPaths].map(url => cacheMatch(url)))).every(asset => asset?.ok)) return response
+  }
+}
+
 let preparingOffline
 self.addEventListener('message', event => {
   const data = event.data
@@ -309,7 +335,7 @@ self.addEventListener('fetch', event => {
           }
           return response
         })
-        .catch(async () => (await cacheMatch(p('/'))) || new Response(
+        .catch(async () => (await offlineShell()) || new Response(
           'Oyunu ilk kez açmak için internet bağlantısı gerekiyor.',
           { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } },
         )),
