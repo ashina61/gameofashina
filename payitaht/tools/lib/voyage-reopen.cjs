@@ -3,7 +3,7 @@ const { SAVE_KEY, qaOrigin } = require('./qa.cjs')
 
 const snapshot = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
 
-async function close(page) {
+async function closeGamePage(page) {
   await Promise.all([page.waitForEvent('close', { timeout: 15_000 }), page.close({ runBeforeUnload: true })])
 }
 
@@ -33,21 +33,21 @@ async function assertVoyageReopens(page, errors, kind) {
     ? [trip.from, trip.to, trip.eta, trip.eta, trip.amount]
     : [trip.cityId, trip.npcId, trip.arriveAt, trip.returnAt, trip.units.mizrakci]
   assert.equal(amount, cargo ? 100 : 3)
-  await close(page)
+  await closeGamePage(page)
 
   const underway = await reopen(context, firstArrival - 15_000, errors)
   const inTransit = await snapshot(underway)
   assert.deepEqual(trips(inTransit), [trip], 'the original voyage must remain in progress')
   assert.equal(stock(inTransit, to), stock(before, to), 'no early delivery')
   assert.equal(stock(inTransit, from), stock(before, from), 'no repeated origin debit')
-  await close(underway)
+  await closeGamePage(underway)
 
   const arrived = await reopen(context, completion + 5_000, errors)
   const settled = await snapshot(arrived)
   assert.deepEqual(trips(settled), [], 'arrived voyage must clear')
   assert.equal(stock(settled, to), stock(before, to) + amount, 'exactly one delivery')
   assert.equal(stock(settled, from), stock(before, from) - (cargo ? 0 : amount))
-  await close(arrived)
+  await closeGamePage(arrived)
 
   const again = await reopen(context, completion + 15_000, errors)
   const reopened = await snapshot(again)
@@ -56,7 +56,7 @@ async function assertVoyageReopens(page, errors, kind) {
   assert.equal(stock(reopened, from), stock(settled, from))
   assert.equal(reopened.activeCityId, before.activeCityId)
   assert.equal(reopened.cities.length, before.cities.length)
-  await close(again)
+  await closeGamePage(again)
 }
 
 module.exports = { assertVoyageReopens }
