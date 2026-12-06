@@ -85,7 +85,7 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
       </button>}
       <button className="island-spot island-mine" style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
         <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />
-        <span className="island-label">{home ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{LUXURY_NAMES[island.luxury]} madeni</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
+        <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{LUXURY_NAMES[island.luxury]} madeni</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
       </button>
       {npcs.map(npc => {
         const state = npcState(empire, npc.id)
@@ -99,7 +99,7 @@ export function IslandView({ empire, islandId, now, onCity, returningToAtlas = f
       })}
       {<button className="island-spot island-forest" style={place('forest')} aria-pressed={resource === 'forest'} onClick={() => { setInspection(null); if(home)onForest(); else setResource('forest') }} aria-label={city ? `Ada ormanı, seviye ${city.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
         <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />
-        <span className="island-label">{home ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
+        <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
       {layout.reserved.map((site, i) => <button type="button" onClick={() => { setResource(null); if(city)setInspection(`Yerleşim bölgesi ${i + 1}`); else onColony(island.id) }} key={site.id} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={{ left: `${site.at[0] * 100}%`, top: `${site.at[1] * 100}%` }} aria-label={city ? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: Koloni şartlarını gör`}><Flag aria-hidden="true" /><span>Yerleşim {i + 1}</span></button>)}
       {rivals.map((r, i) => {

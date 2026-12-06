@@ -17,12 +17,8 @@ Diğer adalardaki maden ve orman genel ada bilgisi yerine kendi kaynak panelini 
 
 “Madeni yönet / Ormanı yönet” ilgili şehri etkinleştirerek doğrudan o kaynağın işçi yönetimini açar. Koloni olmayan adada kaynak açıklaması ve koloni şartlarına geçiş vardır. Kaynak, yerleşim ve rakip seçimi eski bilgi panelini temizler; ada seçicisi de seçimi sıfırlar.
 
-Kayıt biçimi, ekonomi katsayıları, arsa konumları ve bina sanatı değişmedi. Önceki geçici çalışma alanında kalan değişiklik, güncel 0.167 tabanına yeniden uygulandı; sürüm 0.168/SW189 olarak ayrıldı.
+Kayıt biçimi, ekonomi katsayıları, arsa konumları ve bina sanatı değişmedi. İlk değişiklik #135’teki 0.167 tabanından 0.169 üzerine taşındı; önceki Taşçı ve Marangoz aşamaları korunur. Kendi diğer adalarında kilit simgesi gösterilmez.
 
 ## Doğrulama kapsamı
 
-Genişletilen `tools/map-interaction-qa.cjs` üç telefon genişliğinde koloninin madenini seçer, yönetimine geçer, bir işçi atar ve kayıtta yalnız hedef şehrin madencisinin değiştiğini denetler. Diğer kendi adasının ormanına dönüş ve kolonisiz kaynaktan kuruluş şartlarına geçiş de sınanır. Önceki kargo işaretleri, ada resimleri ve yerleşim paneli kontrolleri korunur.
-
-Yerel sonuç: 460 test, TypeScript, ESLint/CSS ve V2 ölçütleri geçti; statik web çıktısı derlendi. Harita/işçi geçişleri 360, 390 ve 430 px genişlikte geçti. Yeni kaynak panelinin 360 px ekranı görsel olarak incelendi.
-
-Genel ekran taraması: 360×740 normal ve %130 yazıda taşma, kesik metin, küçük hedef, çakışma, isimsiz kontrol ve sayfa hatası toplamları sıfır. Bu ölçüm fiziksel telefon performans testi değildir.
+`tools/map-interaction-qa.cjs` gerçek alt menü düğmeleriyle açılır; üç telefon genişliğinde koloninin madenini inceler ve işçi atar. Sonra ilk şehrin ormanına geçip oduncu atar. Kayıtta iki atamanın da yalnız doğru şehri değiştirdiğini, önizlemenin aktif şehri değiştirmediğini ve kolonisiz kaynakta kuruluş şartlarının açıldığını denetler. Önceki kargo işaretleri, ada resimleri ve yerleşim paneli kontrolleri korunur. Fiziksel telefon doğrulaması değildir.

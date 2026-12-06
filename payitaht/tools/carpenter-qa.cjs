@@ -4,7 +4,7 @@ const fs=require('node:fs/promises')
 const {chromium}=require('playwright')
 const {initialEmpire}=require('../lib/game/empire.ts')
 const {OBJECTIVES}=require('../lib/game/engine.ts')
-const {parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
+const {cityBuildingImage,parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
 const {enterGame,skipGuide,seedSave,qaOrigin}=require('./lib/qa.cjs')
 
 async function main(){
@@ -46,7 +46,7 @@ async function main(){
     await page.screenshot({path:`${root}/${id}-detail-${width}.png`})
     await page.touchscreen.tap(width/2,(band.top+band.bottom)/2)
     await page.locator(`.building-inspector[data-building="${id}"]`).waitFor()
-    assert.ok(loads.some(p=>/parcel-v10\/marangoz(?:-sm)?\.webp$/.test(p)),'new workshop texture not loaded')
+    assert.ok(loads.some(p=>p.endsWith(cityBuildingImage(id,20))),'new workshop texture not loaded')
     assert.deepEqual(errors,[])
     console.log(`${width}px: ${id}, identical camera; carpenter and both neighbors remain independently tappable`)
    }finally{await ctx.close()}
