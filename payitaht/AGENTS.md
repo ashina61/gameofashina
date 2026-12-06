@@ -1,3 +1,5 @@
+**7 Aralık — 0.175.0 / SW196 (hazırlık):** Çarşı/Kara Pazar stil dosyaları aynı kaskat sırasıyla birleştirildi. İki eski Kışla denemesi arşivlendi. Aktif deneme ve oynanış aynıdır. docs/P0-CLEANUP-0.175.md.
+
 **6 Aralık — 0.174.0 / SW195:** Dört CSS tekrarı ve altı eski sanat prototipi temizlendi; arşiv, bağımsız görsel denemeler ve oynanış korunur. docs/P0-CLEANUP-0.174.md.
 
 **6 Aralık — 0.173.0 / SW194:** Çevrimdışı dönüşte şehir başına gerçek Ambar süresi; PWA, yeni başlangıç dosyaları eksikse önceki kullanılabilir sürümü açar. Üretim ve kayıt şeması aynı. docs/P0-OFFLINE-RELIABILITY.md.
