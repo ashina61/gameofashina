@@ -1,6 +1,6 @@
 # Payitaht Adaları oyununu GitHub Pages'e yayinlar (repo'daki TEK oyun).
 #
-# NEDEN VAR: oyun linki kalici bir adrese bagli. main'e her giren degisiklik
+# NEDEN VAR: oyun linki kalici bir adrese bagli. Yayın dalına giren değişiklikler
 # otomatik yayina cikar. Oyun payitaht/ alt dizininde gelistirilir ama Pages
 # KOKUNDE (ashina61.github.io/gameofashina/) yayinlanir.
 #
@@ -10,7 +10,7 @@ name: Deploy
 
 on:
   push:
-    branches: [main, claude/ancient-city-phaser-game-r9e0qu]
+    branches: [claude/ancient-city-phaser-game-r9e0qu]
   # Elle tetiklenebilir: yayini kod degismeden yenilemek gerekirse.
   workflow_dispatch:
 
@@ -32,6 +32,7 @@ defaults:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/claude/ancient-city-phaser-game-r9e0qu'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -83,6 +84,7 @@ jobs:
           path: payitaht/out
 
   deploy:
+    if: github.ref == 'refs/heads/claude/ancient-city-phaser-game-r9e0qu'
     needs: build
     runs-on: ubuntu-latest
     environment:

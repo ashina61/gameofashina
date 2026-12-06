@@ -14,7 +14,7 @@ name: Android APK
 
 on:
   push:
-    branches: [main, claude/ancient-city-phaser-game-r9e0qu]
+    branches: [claude/ancient-city-phaser-game-r9e0qu]
     paths:
       - 'payitaht/**'
       - '.github/workflows/android.yml'
@@ -34,6 +34,7 @@ defaults:
 
 jobs:
   apk:
+    if: github.ref == 'refs/heads/claude/ancient-city-phaser-game-r9e0qu'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
