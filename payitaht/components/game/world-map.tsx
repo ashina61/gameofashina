@@ -8,7 +8,7 @@ import { KumSaatiArt } from './resource-art'
  * bütün sayfayı kaplar; bir adaya dokununca bilgisi alt çekmecede açılır,
  * harita arkada görünür ve dokunulabilir kalır.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Anchor, Crown, Eye, X } from './ui-art'
 import { GameButton } from './game-button'
 import { MapViewport, type MapCamera } from './map-viewport'
@@ -30,8 +30,8 @@ const clock = (ms: number) => { const m = Math.round(ms / 60_000); return m >= 6
 
 export type AtlasSelection = { id: IslandId; camera?: MapCamera }
 
-export function WorldMap({ empire, now, initial, onSelectCity, onColonize, onViewIsland, onOpenActivity }: {
-  empire: Empire; now: number; initial?: AtlasSelection | null
+export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColonize, onViewIsland, onOpenActivity }: {
+  backRef: Ref<() => boolean>; empire: Empire; now: number; initial?: AtlasSelection | null
   onOpenActivity: (kind: 'cargo' | 'army', cityId?: string) => void
   onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland: (id: IslandId, camera: MapCamera) => void
 }) {
@@ -45,6 +45,11 @@ export function WorldMap({ empire, now, initial, onSelectCity, onColonize, onVie
   const [activityId, setActivityId] = useState<string | null>(null)
   const activities = atlasActivities(empire, now)
   const activity = activities.find(a => a.id === activityId)
+  useImperativeHandle(backRef, () => () => {
+    if (activity) { setActivityId(null); return true }
+    if (sel) { setSel(null); return true }
+    return false
+  }, [activity, sel])
   const inspectActivity = (id: string) => { setSel(null); setActivityId(id) }
   const scroller = useRef<HTMLDivElement>(null)
   // Önizlemeden dönünce kamera korunur; Ada bayrağından gelince hedefe odaklanır.

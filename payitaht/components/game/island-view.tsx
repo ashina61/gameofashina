@@ -13,7 +13,7 @@ import { rivalWarLine } from './ai-panels'
 import { RivalPortrait } from './deep-art'
 import { Hint } from './hint'
 import { CourtTabs } from './court-kit'
-import { useState } from 'react'
+import { useImperativeHandle, useState, type Ref } from 'react'
 import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, LockKeyhole, Minus, Plus, Ship, Anchor, Skull, Flag, Bookmark, BookmarkCheck, Trash2 } from './ui-art'
 import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
@@ -41,12 +41,17 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export function IslandView({ empire, islandId, now, onCity, returningToAtlas = false, onSelectCity, onIsland, onMine, onForest, onNpc, onReports, onColonize, onColony }: {
-  empire: Empire; islandId: IslandId; now: number
+export function IslandView({ backRef, empire, islandId, now, onCity, returningToAtlas = false, onSelectCity, onIsland, onMine, onForest, onNpc, onReports, onColonize, onColony }: {
+  backRef: Ref<() => boolean>; empire: Empire; islandId: IslandId; now: number
   onCity: () => void; returningToAtlas?: boolean; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: (cityId?: string) => void; onForest: (cityId?: string) => void; onNpc: (id: string) => void; onReports: () => void; onColony: (id: IslandId) => void; onColonize: (id: IslandId) => void
 }) {
   const [inspection, setInspection] = useState<string | null>(null)
   const [resource, setResource] = useState<'mine' | 'forest' | null>(null)
+  useImperativeHandle(backRef, () => () => {
+    if (resource) { setResource(null); return true }
+    if (inspection) { setInspection(null); return true }
+    return false
+  }, [resource, inspection])
   const active = activeCity(empire)
   const island = ISLANDS.find(i => i.id === islandId)!
   const home = island.id === active.islandId
