@@ -34,8 +34,10 @@ const walk = (dir, out = []) => {
 }
 
 function codeText() {
-  const files = [...CODE_DIRS.flatMap(d => walk(d)), ...CODE_FILES]
-    .filter(f => fs.existsSync(f) && /\.(tsx?|jsx?|mjs|cjs|css|json)$/.test(f) && !/\.test\.ts$/.test(f))
+  // Standalone browser routes (e.g. /building-fit.html) also load public art.
+  const pages = walk(ASSET_DIR).filter(file => /\.html?$/i.test(file))
+  const files = [...CODE_DIRS.flatMap(d => walk(d)), ...CODE_FILES, ...pages]
+    .filter(f => fs.existsSync(f) && /\.(tsx?|jsx?|mjs|cjs|css|json|html?)$/.test(f) && !/\.test\.ts$/.test(f))
   return files.map(f => fs.readFileSync(f, 'utf8')).join('\n')
 }
 

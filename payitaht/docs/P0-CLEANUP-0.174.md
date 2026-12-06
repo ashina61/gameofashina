@@ -1,0 +1,25 @@
+# Teknik temizlik · 0.174
+
+- Dört bitişik/özdeş CSS kuralı birleştirildi. Ayrıştırılmış bildirim sırası,
+  seçici ve medya bağlamı öncekiyle aynı; yalnız özdeş tekrar bir kez yazılıyor.
+- master-v2 altındaki altı prototip byte değiştirmeden docs/archive altına taşındı.
+  Etkin sahne, üretim JS ve PWA listesi bu klasörü kullanmıyor. Yaklaşık 1,5 MB
+  artık yayın paketine girmez; sanat dosyaları Git geçmişinden silinmedi.
+- Kullanılmayan görsel taraması public HTML sayfalarını dahil eder. Böylece
+  /building-fit.html denemesinin kullandığı iki görsel yanlışlıkla aday gösterilmez.
+  Tarama çıktısı silme listesi değildir; kalan adaylara otomatik dokunulmadı.
+- Oyun kuralları, kayıt şeması, harita ve görsel varlık yolları değişmedi.
+
+## Kritik akışlar: kanıt ve açık kapsam
+
+| Akış | Mevcut otomatik kanıt | Açık kapsam |
+|---|---|---|
+| Eski kayıt, yedek, yükleme | save-stress, save-storage, 12 şehirli web denemesi | Gerçek cihaz yedeği ve arka plan oturumu |
+| İlk açılış, ilk araştırma | first-ten, decisions, Android WebView açılışı | Oyunu bilmeyen insanlarla ilk 10 dakika |
+| Ada, koloni, kaynak atama | island-settlement, map-interaction, atlas-return | İlk koloni sonrası yönlendirme |
+| Takas/iptal, nakliye | market, exchange, refund, cargo | 12 şehirli uzun oturum, farklı depo ve rota birleşimleri |
+| Birlik, sefer, tehdit | troops, decisions ve motor testleri | Sefer sürerken arka plan ve tekrar açılış |
+| Çevrimdışı, geri tuşu | offline-production, pwa-cache, pwa-update, Android emülatörü | Fiziksel cihaz, birden fazla sürüm atlama |
+| Görsel paket | asset-inventory, layout, city ve landmarks | Kalan varlık adaylarını tek tek doğrulama |
+
+Bu paket Faz 1 CSS, görsel ayıklama veya kritik regresyon işlerini bütünüyle kapatmaz.
