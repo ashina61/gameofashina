@@ -3,6 +3,7 @@ const fs = require('node:fs/promises')
 const { execFileSync } = require('node:child_process')
 const { chromium } = require('playwright')
 const { skipGuide, seedSave, qaOrigin } = require('./lib/qa.cjs')
+const { assertVoyageReopens } = require('./lib/voyage-reopen.cjs')
 const now = Date.UTC(2026, 10, 27, 18)
 const seed = JSON.parse(execFileSync(process.execPath, ['--import', 'tsx', '-e', `
 const {initialEmpire,parseEmpire,foundColony}=require('./lib/game/empire.ts');
@@ -19,9 +20,10 @@ async function main() {
   const browser=await chromium.launch({executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox']})
   try {
    const context=await browser.newContext({viewport:{width,height:740},isMobile:true,hasTouch:true,serviceWorkers:'block'})
-   await skipGuide(context);await seedSave(context,seed)
-   await context.addInitScript(t=>{Date.now=()=>t;localStorage.setItem('payitaht-qa','1')},now)
+   await skipGuide(context)
    const page=await context.newPage(),errors=[]
+   await seedSave(page,seed)
+   await page.addInitScript(t=>{Date.now=()=>t;localStorage.setItem('payitaht-qa','1')},now)
    page.on('pageerror',e=>errors.push(e.message))
    await page.goto(qaOrigin());await page.getByRole('button',{name:'Devam et',exact:true}).click()
    await page.waitForFunction(()=>window.__payitahtQa)
@@ -41,8 +43,9 @@ async function main() {
    await page.screenshot({path:`visual-review/troops/send-${width}.png`})
    await send.click()
    await page.waitForFunction(()=>JSON.parse(localStorage.getItem('payitaht-adalari-v1')).missions.some(m=>m.kind==='deploy'&&m.units.mizrakci===3))
+   await assertVoyageReopens(page,errors,'deploy')
    assert.deepEqual(errors,[])
-   report.push({width,passed:true,countControlFits:fits})
+   report.push({width,passed:true,reopenAndExactDelivery:true,countControlFits:fits})
   }finally{await browser.close()}
  }
  await fs.writeFile('visual-review/troops/report.json',JSON.stringify(report,null,2))
