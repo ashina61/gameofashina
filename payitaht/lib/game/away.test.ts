@@ -29,6 +29,28 @@ test('a 30-day absence: the summary carries world events and says production sto
   const after = advanceEmpire(before, t0 + 30 * 24 * 3600_000)
   const s = awaySummary(before, after)!
   assert.ok(s, 'summary exists')
-  assert.equal(s.cappedHours, offlineCapHours(after.cities[0].game))
+  assert.deepEqual(s.cappedCities, [{ name: before.cities[0].name, hours: offlineCapHours(before.cities[0].game) }])
   assert.ok(s.news.length + s.reports.length > 0, 'rival news or reports happened while away')
+})
+
+test('offline return card uses each city’s opening warehouse and reports only clipped cities', () => {
+  const before = advanceEmpire(initialEmpire(now), now)
+  const capital = before.cities[0]
+  const colony = structuredClone(capital)
+  colony.id = 'city-2'
+  colony.islandId = 'akcam'
+  colony.name = 'İkincikent'
+  colony.game.buildings.ambar = 4
+  before.cities.push(colony)
+  capital.game.buildings.ambar = 1
+  const hour = 3600_000
+  capital.game.queue.push({ kind: 'build', id: 'ambar', start: now, end: now + hour })
+  assert.deepEqual(awaySummary(before, advanceEmpire(before, now + 9 * hour))?.cappedCities, [])
+  const after = advanceEmpire(before, now + 9 * hour + 1)
+  assert.equal(after.cities[0].game.buildings.ambar, 2)
+  assert.deepEqual(awaySummary(before, after)?.cappedCities, [{ name: capital.name, hours: 9 }])
+  const late = advanceEmpire(before, now + 13 * hour)
+  assert.deepEqual(awaySummary(before, late)?.cappedCities, [
+    { name: capital.name, hours: 9 }, { name: colony.name, hours: 12 },
+  ])
 })
