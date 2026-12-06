@@ -15,3 +15,12 @@ test('standalone building-fit page assets stay out of the unused report', () => 
     assert.ok(!report.includes('public/' + relative))
   }
 })
+
+test('retired building-fit prototypes are archived outside the site', () => {
+  const active = readFileSync('public/building-fit.html', 'utf8')
+  for (const asset of ['v1/kisla-on-ground.webp', 'v3/kisla-cutout.webp']) {
+    assert.ok(!active.includes(asset))
+    assert.ok(!existsSync('public/images/game/building-fit/' + asset))
+    assert.ok(existsSync('docs/archive/building-fit/' + asset))
+  }
+})
