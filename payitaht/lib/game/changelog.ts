@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.170.0', date: '6 Aralık 2026', title: 'Ada kaynaklarından doğrudan işçi yönetimine', notes: ['Başka bir adanın madenine veya ormanına dokununca kaynağın durumu ve işletme seçeneği görünür.', 'Madeni yönet ve Ormanı yönet doğru koloninin işçi ekranını açar. Koloni yoksa önce kuruluş şartlarını gösterir.'] },
   { version: '0.169.0', date: '6 Aralık 2026', title: 'Marangozun beş aşamalı atölyesi', notes: ['Açık tezgâhın yanına kereste sundurması, ikinci işlik, kurutma katı ve geniş marangozhane eklenir.', 'Marangoz 1, 5, 10, 15 ve 20. seviyelerde aynı arsada biçim değiştirir. Üretim ve kayıtlar değişmedi.'] },
   { version: '0.168.0', date: '6 Aralık 2026', title: 'Taşçı’nın beş aşamalı atölyesi', notes: ['Taşçı kesim tezgâhından, mermer depolama ve kaldırma alanları olan bir atölyeye dönüşüyor.', '1, 5, 10, 15 ve 20. seviyelerde görünüm değişir; Taşçı yine yalnız mermer üreten şehirlerde kurulabilir.'] },
   { version: '0.167.0', date: '5 Aralık 2026', title: 'Kara Pazar’ın beş yüzü', notes: ['Kara Pazar artık Çarşı’nın açık çadırlarına benzemiyor: terazili tezgâh, ahşap kepenk ve taş takas avlusu.', '1, 5, 10, 15 ve 20. seviyelerde yeni mimari görünüm açılır. Takas oranları, arsalar ve kayıtlar değişmedi.'] },
