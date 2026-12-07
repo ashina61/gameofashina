@@ -18,7 +18,7 @@
 | İlk açılış, ilk araştırma | first-ten, decisions, Android WebView açılışı | Oyunu bilmeyen insanlarla ilk 10 dakika |
 | Ada, koloni, kaynak atama | island-settlement, map-interaction, atlas-return, 0.176 ilk koloni hedefi | Oyunu bilmeyen oyuncuyla birden fazla koloni |
 | Takas/iptal, nakliye | market, exchange, refund, cargo | 12 şehirli uzun oturum, farklı depo ve rota birleşimleri |
-| Birlik, sefer, tehdit | troops, decisions ve motor testleri | Sefer sürerken arka plan ve tekrar açılış |
+| Birlik, sefer, tehdit | troops, combat-reopen, decisions ve motor testleri | Fiziksel Android arka planı; yerleşik savunma/abluka |
 | Çevrimdışı, geri tuşu | offline-production, pwa-cache, pwa-update, Android emülatörü | Fiziksel cihaz, birden fazla sürüm atlama |
 | Görsel paket | asset-inventory, layout, city ve landmarks | Kalan varlık adaylarını tek tek doğrulama |
 
@@ -33,7 +33,7 @@ ve tekrar açıldığında denetlenir. 100 kereste ve 3 mızrakçının doğru �
 yalnızca bir kez ulaştığı, çıkış stokunun iki kez düşmediği ve kapanan seferin
 geri gelmediği kontrol edilir. Test saati sayfa açılışında verilir; sefer
 zamanı kaydın kendisinden alınır. 360/390/430 px emülasyonu fiziksel cihaz
-testi değildir. Muharebe ve gerçek Android arka planı bu testin dışında kalır.
+testi değildir. Gerçek Android arka planı bu testin dışında kalır.
 
 Nakliye'nin ikinci senaryosunda alıcı ambarda 25 boş yer varken 100 kereste
 gönderilir. Varışta yalnız 25 boşalır; kalan 75 aynı gemilerde ve aynı sefer
@@ -41,3 +41,11 @@ kimliğiyle iki açılışta korunur. Oyuncu alıcı şehirden 100 kereste gönd
 yer açar. Takip eden iki açılışta kalan 75 tam bir kez boşalır; ters yöndeki
 sefer korunur ve ilk şehrin stoku tekrar düşmez. Bütün işlemler arayüzden
 yapılır; ilk açılış dışında kayıt elle değiştirilmez.
+
+
+Ayrı muharebe denemesi gerçek Ada → Karaçalı → Sefere çık yolunu kullanır.
+Muharebe ortasında iki farklı tur, galibiyet sonrası dönüş yolu ve teslim
+sonrası iki yeniden açılış aynı kayıtla sınanır. İlk 25 mızrakçıdan 23'ü
+sağ kalır; 414 kereste ancak dönüşte bir kez gelir ve Raporlar'da bir
+muharebe kaydı görünür. Üç telefon genişliğinde çalışır; fiziksel cihaz
+arka planını veya diğer muharebe türlerini kapsamaz.
