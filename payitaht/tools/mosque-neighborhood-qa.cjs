@@ -28,7 +28,7 @@ async function run(browser,width,level){
   const widths=Object.fromEntries(fixtures.map(([id])=>[id,Math.round(span(reviews.find(p=>p.id===id).outline,'x'))]))
   if(!process.env.MOSQUE_NEIGHBORHOOD_BASELINE){
    assert.ok([...loads].some(path=>path.endsWith(cityBuildingImage('cami',level))), 'expected city texture')
-   assert.ok(widths.cami>={1:150,5:148,20:190}[level], JSON.stringify(widths))
+   assert.ok(widths.cami>={1:150,5:180,20:190}[level], JSON.stringify(widths))
    assert.ok(widths.cami<=widths.hamam*1.07, JSON.stringify(widths))
   }
   const move=detail=>page.evaluate(detail=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail})),detail)
@@ -62,7 +62,7 @@ async function main(){
  if(process.env.MOSQUE_NEIGHBORHOOD_OUT)await fs.mkdir(process.env.MOSQUE_NEIGHBORHOOD_OUT,{recursive:true})
  const browser=await chromium.launch({executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
  try{
-  for(const [width,level] of [[360,1],[390,5],[430,20]])await run(browser,width,level)
+  for(const [width,level] of [[360,1],[360,5],[390,5],[430,5],[430,20]])await run(browser,width,level)
  }finally{await browser.close()}
 }
 main().catch(e=>{console.error(e);process.exitCode=1})
