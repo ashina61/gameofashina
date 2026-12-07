@@ -8,6 +8,69 @@ async function back(p){
  await p.goBack();
 }
 const camera=p=>p.locator('.world-map-scroll .map-viewport').evaluate(el=>({scale:Number(el.dataset.mapScale),left:el.scrollLeft,top:el.scrollTop}));
+const stored = page => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY);
+const closeGame = page => Promise.all([
+ page.waitForEvent('close', {timeout:15000}), page.close({runBeforeUnload:true}),
+]);
+const workforce = empire => Object.fromEntries(empire.cities.map(({id,game}) => [
+ id, {miners:game.mine.miners, loggers:game.forest.workers, coffee:game.luxury.kahve, wood:game.resources.wood},
+]));
+async function reopen(context, at, errors) {
+ const page=await context.newPage();
+ page.setDefaultTimeout(15000);
+ page.on('pageerror', error=>errors.push(error.message));
+ await page.addInitScript(now=>{ Date.now=()=>now; },at);
+ await page.goto(qaOrigin());
+ await enterGame(page);
+ await page.waitForFunction(()=>Number(document.documentElement.dataset.cityReady)>0);
+ return page;
+}
+async function verifyWorkerReopens(context, page, errors, root, width) {
+ const before=await stored(page), start=workforce(before);
+ const home='city-1', colony='city-2';
+ const firstAt=Math.max(...before.cities.map(city=>city.game.updatedAt))+60_000;
+ // Do not confuse merchant cargo arriving with workers producing wood.
+ assert.ok(before.shipments.some(shipment=>shipment.id==='audit-cargo'&&shipment.eta>firstAt+60_000));
+ function verify(data, previous, active) {
+  const stock=workforce(data);
+  assert.equal(data.activeCityId,active);
+  assert.equal(stock[home].miners,start[home].miners);
+  assert.equal(stock[home].loggers,1);
+  assert.equal(stock[colony].miners,1);
+  assert.equal(stock[colony].loggers,0);
+  assert.equal(stock[home].coffee,start[home].coffee);
+  assert.equal(stock[colony].wood,start[colony].wood);
+  assert.ok(stock[colony].coffee>previous[colony].coffee,'only the colony produces coffee');
+  assert.ok(stock[home].wood>previous[home].wood,'the capital forest produces wood');
+  return stock;
+ }
+ await closeGame(page);
+ const first=await reopen(context,firstAt,errors);
+ const firstStock=verify(await stored(first),start,home);
+ await first.locator('[data-nav=island]').tap();
+ await first.locator('.island-forest').tap();
+ const loggers=first.getByRole('slider',{name:'Oduncu sayısı',exact:true});
+ await loggers.waitFor();
+ assert.equal(await loggers.inputValue(),'1');
+ await first.locator('.bp-island-register .bp-close').tap();
+ await first.getByLabel('Ada seç',{exact:true}).selectOption('zeytin');
+ await first.locator('.island-mine').tap();
+ const coffee=first.getByRole('dialog',{name:'Kahve madeni',exact:true});
+ await coffee.getByRole('button',{name:'Madeni yönet',exact:true}).tap();
+ const miners=first.getByRole('slider',{name:'Madenci sayısı',exact:true});
+ await miners.waitFor();
+ assert.equal(await miners.inputValue(),'1');
+ await first.screenshot({path:root+'/workforce-reopen-'+width+'.png'});
+ await first.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).activeCityId==='city-2',SAVE_KEY);
+ await closeGame(first);
+
+ const second=await reopen(context,firstAt+60_000,errors);
+ verify(await stored(second),firstStock,colony);
+ await second.getByRole('button',{name:/^Şehir: Üsküdar/}).waitFor();
+ await closeGame(second);
+ return { capitalLoggers:1, colonyMiners:1, persistedTwoReopens:true };
+}
+
 (async()=>{
 const root='visual-review/map-interactions';await fs.mkdir(root,{recursive:true});const results=[];
 for(const width of [360,390,430]){
@@ -19,10 +82,10 @@ for(const width of [360,390,430]){
  e.nextId=3;e.cities.push({...structuredClone(e.cities[0]),id:'city-2',islandId:'zeytin',name:'Üsküdar'});
  g.forest.workers=0;e.cities[1].game.forest.workers=0;
  e.cities[1].game.mine.specialty='kahve';e.cities[1].game.mine.level=3;e.cities[1].game.mine.miners=0;
- e.shipments.push({id:'audit-cargo',from:e.cities[0].id,to:'city-2',resource:'wood',amount:100,ships:1,eta:now+shipmentDuration(e,'city-2',100)/2});
+ e.shipments.push({id:'audit-cargo',from:e.cities[0].id,to:'city-2',resource:'wood',amount:100,ships:1,eta:now+Math.max(300_000,shipmentDuration(e,'city-2',100)/2)});
  parseEmpire(JSON.stringify(e));
- const c=await b.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});await skipGuide(c);await seedSave(c,e);await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'));
- const p=await c.newPage(),errors=[];p.setDefaultTimeout(15000);p.on('pageerror',x=>errors.push(x.message));
+ const c=await b.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});await skipGuide(c);await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'));
+ const p=await c.newPage(),errors=[];await seedSave(p,e);p.setDefaultTimeout(15000);p.on('pageerror',x=>errors.push(x.message));
  await p.goto(qaOrigin());await enterGame(p);await p.waitForFunction(()=>document.documentElement.dataset.cityReady&&document.documentElement.dataset.parcelReview);
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/city-${width}.png`});
  await p.locator('[data-nav=island]').tap();await p.locator('.island-map').waitFor();
@@ -86,7 +149,8 @@ for(const width of [360,390,430]){
  await p.getByLabel('Ada seç',{exact:true}).selectOption('hisarada');await p.locator('.island-forest').tap();await p.getByRole('dialog',{name:'Ada ormanı',exact:true}).getByText('Henüz kolonin yok',{exact:false}).waitFor();await back(p);await p.getByRole('dialog',{name:'Ada ormanı',exact:true}).waitFor({state:'hidden'});assert.equal(await p.locator('.island-forest').getAttribute('aria-pressed'),'false');await p.locator('.island-forest').tap();await p.getByRole('dialog',{name:'Ada ormanı',exact:true}).getByRole('button',{name:'Koloni şartlarını gör',exact:true}).tap();
  await p.getByRole('button',{name:'Koloni kur',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Koloni kur',exact:true}).isDisabled(),true);
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/foreign-${width}.png`});
- assert.deepEqual(errors,[]);results.push({width,passed:true});
+ const workforceResult=await verifyWorkerReopens(c,p,errors,root,width);
+ assert.deepEqual(errors,[]);results.push({width,passed:true,...workforceResult});
  }finally{await b.close();}
 }
 await fs.writeFile(`${root}/results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));
