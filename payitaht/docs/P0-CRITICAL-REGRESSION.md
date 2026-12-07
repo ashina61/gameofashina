@@ -1,0 +1,26 @@
+# P0 · Kritik işlem regresyonları (1.10)
+
+Bu tablo kayıtla korunan ve tek sefer uygulanması gereken işlemleri izler.
+Tarayıcı ve Android emülatörü sonuçları fiziksel iPhone/Android testi değildir.
+Birim testinin yeşil olması, aynı işlemin oyuncu ekranında ve açılış/kapanışta
+doğrulandığı anlamına gelmez. Oyunun tamamı için kapsam iddiası yoktur.
+
+| İşlem | Motor / kayıt kanıtı | Oyuncu akışı | Açık kanıt |
+| --- | --- | --- | --- |
+| Yeni oyun ve ilk hedefler | `first-ten.test.ts`, `engine.test.ts`: koşullar ve çift ödül engeli | `first-ten-qa.cjs`: rehber, ilk işçi/araştırma ve sefer | Fiziksel oyuncu oturumu 6.01/6.08 |
+| İnşaat ve sıra | `engine.test.ts`: arsa kilidi, sıra sınırı, tek ücret/tamamlama, eski sıra göçü | `construction-clarity-qa.cjs`: yer seçimi, vazgeçme, onay ve dolu sıra; `first-ten-qa.cjs`: ilk yükseltme | İki iş sıradayken kapat, ilk bitişte yeniden aç, ikinci bitişi tek kez doğrula; yapım testi CI güvencesini genişlet |
+| Araştırma | `engine.test.ts`, `shared-empire.test.ts`: kalıcı etki ve şehirler arası tekrar engeli | `research-reopen-qa.cjs`: iki şehir, tek ücret, erken açılışta aynı süre, kolonide ikinci başlatma kapalı, iki kapanıştan sonra keşif ortak ve günlük tek | Fiziksel cihazda yaşam döngüsü 6.09 |
+| Ticaret ve takas | `market-refund.test.ts`, `exchange-preview.test.ts`: eşya iadesi, kapasite ve üst sınır | `market-qa.cjs`, `refund-qa.cjs`, `exchange-qa.cjs`: teklif ve takas gerçek kontrolleri | Kısmi teklif alımı / geri çekimi sırasında kaydı yeniden açıp satılan ve kalan miktarı karşılaştır |
+| Koloni ve nakliye | `empire.test.ts`, `shipment-preview.test.ts`: koloni maliyeti, yük ve kapasite | `island-settlement-qa.cjs`, `cargo-qa.cjs`: koloni koşulları; dolu ambarda yükü beklet ve yalnızca bir kez teslim et | Başkent taşıma / koloni terk etme onayları, hedef şehir korunması |
+| Asker eğitimi ve sefer | `engine.test.ts`, `expeditions.test.ts`, `live-battle.test.ts`, `naval.test.ts`: nüfus, maliyet, rapor, geri çekilme ve deniz | `troops-qa.cjs`, `combat-reopen-qa.cjs`: eğitim ve iki tur ortasında kapanış; sağ kalan, rapor ve ganimet bir kez | Geri çekilme ve deniz seferi yeniden açılışında oyuncu akışı |
+| Kayıt, çevrimdışı, PWA | `save-storage.test.ts`, `save-history.test.ts`, `save-stress.test.ts`, `offline-production.test.ts`, `pwa-cache.test.ts` | `offline-production-qa.cjs`, `offline-qa.cjs`, `pwa-update-qa.cjs`; Android emülatöründe yerel JSON dışa/içe aktarım | Fiziksel cihazlar 6.08/6.09/7.03; başarısız içe aktarımın dosya arayüzünden yeniden açılışta kontrolü |
+| Yerel kaynak/iş gücü | `local-production.test.ts`, `engine.test.ts`: yalnız doğru şehir, nüfus ve kapasite | `colony-qa.cjs`, `local-production-qa.cjs`, `population-qa.cjs`: çalışan senaryo araçları; bütün kombinasyonlar yayın kontrolünde koşmuyor | Kritik kapsamda otomatik geçiş ve doğru şehirde kalıcı işçi değişimi |
+
+Araştırma kabulü: 360, 390, 430 px; yalnız ilk açılış için kurulum kaydı
+yüklenir, sonra normal oyun kontrolleri ve kapanış kullanılır. Başkentte Usta
+Elleri başlatıldığında 30 ilim bir kez düşer. Koloni ikinci emir veremez.
+Süre dolunca iki şehir keşfi görür; koloni bakiyesi değişmez ve başkentte
+tek tamamlama kaydı bulunur. Bu senaryo mobil `first-ten` yayın kontrolünde koşar.
+
+**1.10 açık:** İnşaatın birden çok işle, ticaretin kısmi miktarlarla ve geri
+dönüşü olmayan koloni kararlarının kayıtla yeniden açılması ayrı kanıt bekliyor.
