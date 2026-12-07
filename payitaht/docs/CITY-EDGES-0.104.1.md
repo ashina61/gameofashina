@@ -2,7 +2,7 @@
 
 Kullanıcının 12 Ekim ekranlarında iki hata: açık denizde aynalanıp tekrar eden küçük iskele parçaları; yukarı kaydırıldığında görünen bulanık orman şeridi ve keskin birleşimi. İkisi 0.104.0'ın uzantı çiziminden kaynaklanıyordu.
 
-Deniz için seçilen güneydoğu kesiti korsan adasının iskele ucunu içeriyordu. Küçük kesiti aynalayan `TileSprite` kaldırıldı. Açık deniz artık tek bir `Image` ve tek bir su görselidir: `public/images/game/terrain/master-open-sea-v1.webp`. Görsel bir kez çizilir; tile veya aynalama kullanılmaz. Eski su/orman uzantı dokuları üretilmez. Yeni su, haritanın alt kenarına renk açısından eşlenir; son 32 kaynak pikselindeki yalnız açık suda alpha geçişi uygulanır. Arazi/arsa/bina kırpılmaz.
+Deniz için seçilen güneydoğu kesiti korsan adasının iskele ucunu içeriyordu. Küçük kesiti aynalayan `TileSprite` kaldırıldı. Açık deniz artık tek bir `Image` ve tek bir su görselidir: `docs/archive/map-and-landmark-prototypes/terrain/master-open-sea-v1.webp`. Görsel bir kez çizilir; tile veya aynalama kullanılmaz. Eski su/orman uzantı dokuları üretilmez. Yeni su, haritanın alt kenarına renk açısından eşlenir; son 32 kaynak pikselindeki yalnız açık suda alpha geçişi uygulanır. Arazi/arsa/bina kırpılmaz.
 
 Haritanın kuzeyinde yapay orman yok. Kamera sınırı mevcut HUD'un ölçülen yüksekliğinden hesaplanır. HUD'un kıvrımlı alt kenarının dışında boş mavi çizgi kalmaması için gerçek harita, HUD yüksekliğinin %90'ından itibaren görünür. Yakınlaştırma ve ekran boyutu değişince bu sınır güncellenir. Dünya güneyde açık denize devam eder; arsalar, kayıt, ekonomi, yapı görselleri ve HUD değişmez.
 

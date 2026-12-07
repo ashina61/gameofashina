@@ -49,7 +49,8 @@ android/app/payitaht-release.keystore
 
 !/visual-review/G11/
 
-# Generated from the approved master background before dev/build.
+# Local art previews and historical generated terrain (never commit).
+/.art-cache/
 /public/images/game/terrain/painted-town-v1/city-crisp.webp
 /public/images/game/terrain/painted-town-v1/city-nw.webp
 /public/images/game/terrain/painted-town-v1/city-ne.webp

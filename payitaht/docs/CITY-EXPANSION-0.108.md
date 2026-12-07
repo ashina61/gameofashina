@@ -7,7 +7,7 @@ Bütün bina dokusu, çatı/avlu ve resmin içindeki gölgeler dahil, kaldırım
 Kuzeyde 7 ağaçlı yeni boyalı koru görselinden altı küçük küme; kümelerin tamamı üstteki 55 pikselde kalır, kara arsaları ve yollarla kesişmez. Güneyde 180 resim pikseli (540 dünya pikseli) açık deniz eklendi. İskele, gemi veya korsan adası çoğaltılmaz; yeni su çiziminin dalga ayrıntısı dikey olarak ezilmez. Su birleşiminin ortalama rengi mevcut alt deniz kenarına eşlendi. Haritanın alt kamera sınırı 3072 yerine 3612 dünya pikselidir; şehir odağı ve kayıtlı arsa kimlikleri aynı kaldı.
 
 Yeni proje varlıkları:
-- public/images/game/terrain/north-grove-v1.webp
+- docs/archive/map-and-landmark-prototypes/terrain/north-grove-v1.webp
 - public/images/game/terrain/open-sea-v2.webp
 
 Görseller yerleşik imagegen ile üretildi; PNG kaynakları çalışma çıktısında, oyunun kullandığı WebP sürümleri bu depodadır. İki varlık da 200 KB altında. Orman üretim tarifi: gerçekçi boyalı Osmanlı–Ege referansıyla 7 zeytin/servi/çam ağacından organik koru; yüksek bakış, sol üst ışık, şeffaf dış alan, yapı/yol/yazı yok. Deniz üretim tarifi: referans kıyının ışığı ve dokusuyla 3:1 açık Ege suyu, ufuk/kara/iskele/gemi/yazı ve tekrarlı desen yok. Referanslar mevcut unified-detail-v3/nw.webp ve se.webp'dir.

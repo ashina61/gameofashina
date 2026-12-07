@@ -19,7 +19,7 @@ import { mkdir, readFile } from 'node:fs/promises'
 import path from 'node:path'
 
 const source = path.resolve('public/images/game/terrain/painted-town-v1/city.webp')
-const target = path.resolve('public/images/game/terrain/painted-town-v1/city-crisp.webp')
+const target = path.resolve('.art-cache/city-crisp.webp')
 
 const WORLD_WIDTH = 3172
 const WORLD_HEIGHT = 1984
@@ -27,6 +27,7 @@ const tiles = JSON.parse(await readFile('lib/game/city-map/terrain-tiles.json', 
 // Current production art is already detailed and packaged. Keep this legacy
 // entry point safe for older automation; never overwrite it with an upscale.
 if (tiles.every(tile => tile.file)) {
+  process.argv.push('--review')
   await import('./verify-native-terrain.mjs')
   process.exit(0)
 }
@@ -65,6 +66,6 @@ for (const { id, left, top, width, height } of tiles) {
   await sharp(world.data, { raw: world.info })
     .extract({ left, top, width, height })
     .webp({ lossless: true, effort: 6 })
-    .toFile(path.join(path.dirname(target), `city-${id}.webp`))
+    .toFile(path.join(path.dirname(source), `city-${id}.webp`))
 }
 console.log('Four seamless native-world terrain textures prepared')

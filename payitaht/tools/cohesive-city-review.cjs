@@ -9,11 +9,12 @@ const root=path.resolve(__dirname,'..'),out=path.join(root,'docs/mockups/cohesiv
 const report={errors:[],missing:[],cases:process.env.QA_RESUME==='1'?JSON.parse(fs.readFileSync(path.join(out,'qa.json'))).cases:[]}
 let browser,server
 async function native(){
+ require('node:child_process').execFileSync(process.execPath, ['tools/art/verify-native-terrain.mjs','--review'], {cwd:root, stdio:'inherit'})
  fs.mkdirSync(out,{recursive:true})
  const p=PARCEL_PLOTS[1],file=path.join(root,'public',cityBuildingImage('kisla',1,undefined,'full'))
  const m=await sharp(file).metadata(),f=cityBuildingArtFrame('kisla',p,m.width,m.height,cityArtOutline('kisla',1,'full'))
  const cut={left:p.center.x-240,top:p.center.y-160,width:480,height:320}
- const terrain=await sharp(path.join(root,'public/images/game/terrain/painted-town-v1/city-crisp.webp')).resize(PARCEL_WORLD.w,PARCEL_WORLD.h).extract(cut).png().toBuffer()
+ const terrain=await sharp(path.join(root,'.art-cache/city-crisp.webp')).resize(PARCEL_WORLD.w,PARCEL_WORLD.h).extract(cut).png().toBuffer()
  const sprite=await sharp(file).resize(Math.round(f.width),Math.round(f.height)).png().toBuffer()
  const composite=await sharp(terrain).composite([{input:sprite,left:Math.round(f.left-cut.left),top:Math.round(f.top-cut.top)}]).png().toBuffer()
  await sharp(composite).resize(960,640).webp({quality:88}).toFile(path.join(out,'native-plot.webp'))
