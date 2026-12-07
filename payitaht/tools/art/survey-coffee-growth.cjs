@@ -28,8 +28,12 @@ async function main(){
   const source=process.argv[2]
   assert.ok(source,'Usage: node tools/art/survey-coffee-growth.cjs /folder/with/source-PNGs')
   const ground=require('./coffee-ground-contacts.json')
-  const result={}
-  for(const level of [1,5,10,15,20]){
+  const stages=[1,5,10,15,20]
+  const only=process.argv[3] ? Number(process.argv[3]) : undefined
+  if(only!==undefined)assert.ok(stages.includes(only),'Use a valid visual milestone')
+  const catalogue='lib/game/city-map/kahvehane-growth-art.json'
+  const result=only===undefined?{}:JSON.parse(await fs.readFile(catalogue,'utf8'))
+  for(const level of only===undefined?stages:[only]){
     const name=`parcel-growth/kahvehane-${level}`
     const full=`${name}.webp`, sm=`${name}-sm.webp`
     const image=sharp(path.join(source,`kahvehane-${level}.png`))
@@ -38,6 +42,6 @@ async function main(){
     await sharp(path.join(root,full)).resize({width:384}).webp({quality:75,alphaQuality:100,effort:5}).toFile(path.join(root,sm))
     result[level]={files:{full,sm},ground:ground[level],bounds:{full:await scan(path.join(root,full)),sm:await scan(path.join(root,sm))}}
   }
-  await fs.writeFile('lib/game/city-map/kahvehane-growth-art.json',JSON.stringify(result)+'\n')
+  await fs.writeFile(catalogue,JSON.stringify(result)+'\n')
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

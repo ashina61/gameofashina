@@ -21,6 +21,7 @@ test('Ambar milestones expose five distinct assets and cache each new resolution
 })
 
 test('new Ambar variants have transparent edges and preserve each land parcel and its roads', async () => {
+  const widths = new Map<string, number>()
   for (const level of [5, 10, 15, 20]) for (const size of ['full', 'sm'] as const) {
     const file = 'public' + cityBuildingImage('ambar', level, undefined, size)
     const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
@@ -37,6 +38,11 @@ test('new Ambar variants have transparent edges and preserve each land parcel an
       assert.ok(frame.width > 100 && frame.height > 62, `small Ambar ${level}/${size} on ${plot.index}`)
       assert.ok([...frame.polygon, ...frame.groundPolygon].every(q => parcelContainsPoint(plot, q, 2)))
       assert.ok(buildingRoadClear(frame.polygon))
+      const xs = frame.polygon.map(p => p.x)
+      const visibleWidth = Math.max(...xs) - Math.min(...xs)
+      const key = `${size}/${plot.index}/${flip}`
+      if (level > 5) assert.ok(visibleWidth > widths.get(key)! + 2, `Ambar outline did not grow: ${level}/${key}`)
+      widths.set(key, visibleWidth)
     }
   }
 })

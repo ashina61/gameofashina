@@ -23,6 +23,7 @@ test('Kahvehane gets five unique lightweight textures at the exact thresholds', 
 })
 
 test('Kahvehane cutouts keep their aspect and fit the ground and roads in all 24 plots', async () => {
+  const widths = new Map<string, number>()
   for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm', 'full'] as const) {
     const { data, info: { width: w, height: h } } = await sharp('public' + cityBuildingImage(id, level, undefined, size)).ensureAlpha().raw().toBuffer({ resolveWithObject: true })
     const outline = cityArtOutline(id, level, size)!
@@ -31,7 +32,11 @@ test('Kahvehane cutouts keep their aspect and fit the ground and roads in all 24
       const f = cityBuildingArtFrame(id, plot, w, h, outline, flip, level)
       const key = `${level}/${size}/${plot.index}/${flip}`
       const xs = f.polygon.map(p => p.x)
-      assert.ok(Math.max(...xs) - Math.min(...xs) >= 125, key)
+      const width = Math.max(...xs) - Math.min(...xs)
+      assert.ok(width >= 125, key)
+      const plotKey = `${size}/${plot.index}/${flip}`
+      if (level >= 15) assert.ok(width > widths.get(plotKey)! + 5, `Kahvehane footfall regressed: ${key}`)
+      widths.set(plotKey, width)
       assert.ok(Math.abs(f.width / f.height - w / h) < 1e-7, key)
       assert.ok([...f.polygon, ...f.groundPolygon].every(p => parcelContainsPoint(plot, p, 2)), key)
       assert.ok(buildingRoadClear(f.polygon), key)

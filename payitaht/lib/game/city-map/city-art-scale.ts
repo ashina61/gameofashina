@@ -6,13 +6,14 @@ import { buildingVisualMilestone, type BuildingVisualMilestone } from './buildin
 const streetWidths: Readonly<Record<string, number>> = {
  kereste: 198, barutane: 176, harita_arsivi: 201, simyahane: 184,
  gozlukcu: 173, mahzen: 172, bagci: 182, ormanci: 179,
- mimar: 182, siginak: 191, ambar: 211,
+ mimar: 182, siginak: 191,
  hamam: 216, karagoz: 202, tekke: 211,
  mabet: 224, tophane: 220, depo: 224, muze: 224, carsi: 227,
  ticaret_merkezi: 224,
 }
 
 const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, number>>> = {
+ ambar: {1:211,5:217,10:225,15:229,20:232},
  divan: {1:252,5:256,10:260,15:264,20:270},
  saray: {1:196,5:200,10:208,15:216,20:228},
  valilik: {1:212,5:222,10:230,15:239,20:247},
