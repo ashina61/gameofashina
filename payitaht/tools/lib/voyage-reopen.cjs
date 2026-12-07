@@ -59,4 +59,52 @@ async function assertVoyageReopens(page, errors, kind) {
   await closeGamePage(again)
 }
 
-module.exports = { assertVoyageReopens }
+async function assertCargoWaitsForStorage(page, errors, capacity) {
+  const context = page.context()
+  const before = await snapshot(page)
+  const [trip] = before.shipments
+  const stock = (e, id) => e.cities.find(city => city.id === id).game.resources.wood
+  const { from, to, eta } = trip
+  assert.equal(stock(before, to), capacity - 25)
+  await closeGamePage(page)
+
+  for (const t of [eta + 5_000, eta + 15_000]) {
+    const waiting = await reopen(context, t, errors)
+    const state = await snapshot(waiting)
+    assert.deepEqual(state.shipments, [{ ...trip, amount: 75 }], 'only the unloaded 25 may leave the cargo manifest')
+    assert.equal(stock(state, to), capacity, 'destination must stop at its storage limit')
+    assert.equal(stock(state, from), stock(before, from), 'origin may not pay twice')
+    await waiting.evaluate(() => window.__payitahtQa.panel('cities'))
+    await waiting.getByRole('tab', { name: 'Nakliye', exact: true }).click()
+    await waiting.getByText('Varış limanında ambarın boşalmasını bekliyor.', { exact: true }).waitFor()
+    await closeGamePage(waiting)
+  }
+
+  const receiving = await reopen(context, eta + 25_000, errors)
+  await receiving.evaluate(() => window.__payitahtQa.panel('cities'))
+  await receiving.locator('.civic-settlement').filter({ hasText: before.cities.find(city => city.id === to).name }).click()
+  await receiving.waitForFunction(([key, id]) => JSON.parse(localStorage.getItem(key)).activeCityId === id, [SAVE_KEY, to])
+  await receiving.evaluate(() => window.__payitahtQa.panel('cities'))
+  await receiving.getByRole('tab', { name: 'Nakliye', exact: true }).click()
+  // Make room using the game's actual form, not by editing localStorage.
+  await receiving.getByLabel('Varış şehri').selectOption(from)
+  await receiving.getByLabel('Taşınacak kaynak').selectOption('wood')
+  await receiving.getByLabel('Yük miktarı').fill('100')
+  await receiving.getByRole('button', { name: 'Gemileri gönder', exact: true }).click()
+  await receiving.waitForFunction(([key, id]) => JSON.parse(localStorage.getItem(key)).shipments.some(s => s.from === id), [SAVE_KEY, to])
+  const outbound = (await snapshot(receiving)).shipments.find(s => s.from === to)
+  assert.equal(outbound.amount, 100)
+  await closeGamePage(receiving)
+
+  for (const t of [eta + 30_000, eta + 40_000]) {
+    const settled = await reopen(context, t, errors)
+    const state = await snapshot(settled)
+    assert.deepEqual(state.shipments, [outbound], 'unblocked cargo must unload fully, then stay cleared')
+    assert.equal(stock(state, to), capacity - 100 + 75)
+    assert.equal(stock(state, from), stock(before, from), 'the reverse shipment is still at sea')
+    assert.equal(state.activeCityId, to)
+    await closeGamePage(settled)
+  }
+}
+
+module.exports = { assertVoyageReopens, assertCargoWaitsForStorage }

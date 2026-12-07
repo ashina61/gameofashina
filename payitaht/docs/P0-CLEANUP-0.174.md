@@ -16,7 +16,7 @@
 |---|---|---|
 | Eski kayıt, yedek, yükleme | save-stress, save-storage, 12 şehirli web denemesi | Gerçek cihaz yedeği ve arka plan oturumu |
 | İlk açılış, ilk araştırma | first-ten, decisions, Android WebView açılışı | Oyunu bilmeyen insanlarla ilk 10 dakika |
-| Ada, koloni, kaynak atama | island-settlement, map-interaction, atlas-return | İlk koloni sonrası yönlendirme |
+| Ada, koloni, kaynak atama | island-settlement, map-interaction, atlas-return, 0.176 ilk koloni hedefi | Oyunu bilmeyen oyuncuyla birden fazla koloni |
 | Takas/iptal, nakliye | market, exchange, refund, cargo | 12 şehirli uzun oturum, farklı depo ve rota birleşimleri |
 | Birlik, sefer, tehdit | troops, decisions ve motor testleri | Sefer sürerken arka plan ve tekrar açılış |
 | Çevrimdışı, geri tuşu | offline-production, pwa-cache, pwa-update, Android emülatörü | Fiziksel cihaz, birden fazla sürüm atlama |
@@ -33,5 +33,11 @@ ve tekrar açıldığında denetlenir. 100 kereste ve 3 mızrakçının doğru �
 yalnızca bir kez ulaştığı, çıkış stokunun iki kez düşmediği ve kapanan seferin
 geri gelmediği kontrol edilir. Test saati sayfa açılışında verilir; sefer
 zamanı kaydın kendisinden alınır. 360/390/430 px emülasyonu fiziksel cihaz
-testi değildir. Sıkışan/yetersiz ambar, muharebe ve gerçek Android arka planı
-bu testin dışında kalır.
+testi değildir. Muharebe ve gerçek Android arka planı bu testin dışında kalır.
+
+Nakliye'nin ikinci senaryosunda alıcı ambarda 25 boş yer varken 100 kereste
+gönderilir. Varışta yalnız 25 boşalır; kalan 75 aynı gemilerde ve aynı sefer
+kimliğiyle iki açılışta korunur. Oyuncu alıcı şehirden 100 kereste göndererek
+yer açar. Takip eden iki açılışta kalan 75 tam bir kez boşalır; ters yöndeki
+sefer korunur ve ilk şehrin stoku tekrar düşmez. Bütün işlemler arayüzden
+yapılır; ilk açılış dışında kayıt elle değiştirilmez.
