@@ -12,6 +12,8 @@ const APP = 'com.ashina.payitaht'
 const CITY = 'Android QA Sahili'
 const RULER = 'Android QA'
 const SAVE_ROOT = '/storage/emulated/0'
+const DOWNLOADS = SAVE_ROOT + '/Download'
+const INVALID_FILE = 'payitaht-ci-bozuk.json'
 const OUT = path.resolve(process.env.ANDROID_DEVICE_EVIDENCE || 'visual-review/android-device')
 const APK = process.argv[2]
 const report = { checks: [] }
@@ -48,11 +50,26 @@ async function start(device) {
   return page
 }
 
-function savedCity(page) {
+function saveIdentity(page) {
   return page.evaluate(() => {
-    const empire = JSON.parse(localStorage.getItem('payitaht-adalari-v1') || 'null')
-    return empire?.cities.find(city => city.id === empire.activeCityId)?.name
+    const raw = localStorage.getItem('payitaht-adalari-v1')
+    if (!raw) return null
+    const empire = JSON.parse(raw)
+    return {
+      ruler: empire.profile?.ruler,
+      active: empire.activeCityId,
+      capital: empire.capitalId,
+      cities: empire.cities.map(city => ({
+        id: city.id, name: city.name, island: city.islandId,
+        buildings: city.game.buildings, placement: city.game.placement,
+      })),
+    }
   })
+}
+
+async function savedCity(page) {
+  const identity = await saveIdentity(page)
+  return identity?.cities.find(city => city.id === identity.active)?.name
 }
 
 function record(check) {
@@ -70,20 +87,61 @@ function pickerIsOpen() {
   return shell('dumpsys', 'window').split('\n').some(line => line.includes('mCurrentFocus') && line.includes('documentsui'))
 }
 
-function tapSave() {
+function pickerXml() {
   const xmlPath = '/data/local/tmp/payitaht-window.xml'
-  shell('uiautomator', 'dump', xmlPath)
-  const xml = shell('cat', xmlPath)
+  const result = shell('uiautomator', 'dump', xmlPath)
+  if (!result.includes('dumped to:')) return ''
+  return shell('cat', xmlPath)
+}
+
+function pickerPoint(xml, labels, idSuffix) {
   for (const tag of xml.match(/<node\b[^>]*>/g) ?? []) {
-    if (!/\btext="save"/i.test(tag) && !/\bcontent-desc="save"/i.test(tag)) continue
     if (!/\benabled="true"/.test(tag)) continue
+    if (idSuffix && !tag.match(/resource-id="([^"]+)"/)?.[1].endsWith(idSuffix)) continue
+    const labelled = [...tag.matchAll(/(?:\btext|\bcontent-desc)="([^"]*)"/g)]
+      .some(([, label]) => labels.includes(label))
+    if (!labelled) continue
     const bounds = tag.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
     if (!bounds) continue
     const [, left, top, right, bottom] = bounds.map(Number)
-    shell('input', 'tap', String(Math.round((left + right) / 2)), String(Math.round((top + bottom) / 2)))
-    return true
+    if (right <= left || bottom <= top) continue
+    return [Math.round((left + right) / 2), Math.round((top + bottom) / 2)]
   }
-  return false
+  return null
+}
+
+function tapPoint(point) {
+  if (!point) return false
+  shell('input', 'tap', ...point.map(String))
+  return true
+}
+
+function tapSave() {
+  return tapPoint(pickerPoint(pickerXml(), ['Save', 'SAVE', 'save'], null))
+}
+
+async function chooseBackup(page, filename, evidence) {
+  await page.getByRole('button', { name: /^Yedekten geri yükle/ }).click()
+  await until('Android open-document picker', pickerIsOpen)
+  const initial = pickerXml()
+  let item = pickerPoint(initial, [filename], null)
+  if (!item) {
+    await until('DocumentsUI navigation drawer', () => tapPoint(pickerPoint(pickerXml(), ['Show roots'], null)))
+    await until('Downloads storage root', () => tapPoint(pickerPoint(pickerXml(), ['Downloads'], ':id/title')))
+    item = await until('document ' + filename + ' in Downloads', () => pickerPoint(pickerXml(), [filename], null))
+  }
+  await screenshot(evidence)
+  tapPoint(item)
+  await until('open-document picker returns to the game', () => !pickerIsOpen())
+}
+
+async function restartGame(device, page) {
+  const closed = page.waitForEvent('close', { timeout: 30_000 })
+  shell('am', 'force-stop', APP)
+  await closed
+  // CDP can close before Playwright's inventory removes the stopped WebView.
+  await until('stopped WebView removed', () => !device.webViews().some(view => view.pkg() === APP))
+  return start(device)
 }
 
 function findBackup() {
@@ -142,13 +200,7 @@ async function main() {
     await screenshot('01-offline-city')
     record('Fresh install boots offline and saves a newly named city')
 
-    const closed = page.waitForEvent('close')
-    shell('am', 'force-stop', APP)
-    await closed
-    // CDP closes before Playwright's WebView inventory refreshes. Do not
-    // reconnect to the cached page from the stopped Android process.
-    await until('stopped WebView removed', () => !device.webViews().some(view => view.pkg() === APP))
-    page = await start(device)
+    page = await restartGame(device, page)
     watch(page)
     await page.getByRole('button', { name: 'Devam et', exact: true }).click()
     await page.getByRole('button', { name: new RegExp('^Şehir: ' + CITY) }).waitFor()
@@ -193,22 +245,54 @@ async function main() {
     assert.equal(backup.profile?.ruler, RULER)
     record('Actual Android document picker writes a valid game JSON')
 
+    const validFile = path.posix.basename(backupPath)
+    const exportedIdentity = await saveIdentity(page)
+    assert.equal(exportedIdentity.ruler, RULER)
+    assert.ok(exportedIdentity.cities.length > 0)
+    shell('mkdir', '-p', DOWNLOADS)
+    // Use the actual exported bytes even if the last-used create location was not Downloads.
+    if (path.posix.dirname(backupPath) !== DOWNLOADS) {
+      const copy = path.join(OUT, validFile)
+      await fs.writeFile(copy, raw)
+      adb('push', copy, DOWNLOADS + '/' + validFile)
+    }
+    const malformedPath = path.join(OUT, INVALID_FILE)
+    await fs.writeFile(malformedPath, JSON.stringify({ ...backup, cities: [] }))
+    adb('push', malformedPath, DOWNLOADS + '/' + INVALID_FILE)
+    await chooseBackup(page, INVALID_FILE, '03-android-invalid-file-selected')
+    await page.getByText('Şehir kayıtları okunamadı.', { exact: true }).waitFor()
+    assert.deepEqual(await saveIdentity(page), exportedIdentity)
+    await screenshot('04-invalid-file-rejected')
+
+    page = await restartGame(device, page)
+    watch(page)
+    await page.getByRole('button', { name: 'Devam et', exact: true }).click()
+    await page.getByRole('button', { name: new RegExp('^Şehir: ' + CITY) }).waitFor()
+    assert.deepEqual(await saveIdentity(page), exportedIdentity)
+    record('Native file picker rejects malformed JSON and preserves city, ruler and buildings after restart')
+
+    await settings(page)
     await page.getByRole('button', { name: 'Yeni oyun başlat', exact: true }).click()
     await page.getByRole('button', { name: 'Evet, şehrimi sıfırla', exact: true }).click()
-    await until('test reset saved', async () => (await savedCity(page)) !== CITY)
-    await page.locator('.royal-save-page input[type="file"]').setInputFiles({
-      name: 'payitaht-ci-backup.json', mimeType: 'application/json', buffer: raw,
+    await until('test reset saved', async () => {
+      const identity = await saveIdentity(page)
+      return identity?.cities.length && !identity.cities.some(city => city.name === CITY)
     })
+    await chooseBackup(page, validFile, '05-android-valid-file-selected')
     await until('exported city restored', async () => await savedCity(page) === CITY)
     await page.getByRole('button', { name: new RegExp('^Şehir: ' + CITY) }).waitFor()
-    await screenshot('03-restored-city')
-    record('Exported JSON restores the game through the WebView import control')
+    assert.deepEqual(await saveIdentity(page), exportedIdentity)
+    await screenshot('06-restored-city')
+    record('Previously exported JSON restores the game through the native Android file picker')
     assert.deepEqual(errors, [])
     report.passed = true
   } catch (error) {
     if (page && !page.isClosed()) {
       await fs.writeFile(path.join(OUT, 'failure.html'), await page.content().catch(() => '')).catch(() => {})
     }
+    try {
+      if (pickerIsOpen()) await fs.writeFile(path.join(OUT, 'failure-picker.xml'), pickerXml())
+    } catch { /* Preserve the original failure if the emulator has disconnected. */ }
     await screenshot('failure').catch(() => {})
     throw error
   } finally {
