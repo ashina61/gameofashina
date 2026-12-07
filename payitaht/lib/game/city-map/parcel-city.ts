@@ -129,7 +129,7 @@ export function parcelBuildingName(id:string,index:number|null|undefined){
 }
 export const divanStage = buildingVisualMilestone
 export const medreseStage = buildingVisualMilestone
-type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][];files?:Record<ArtSize,string>}
+type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][];contact?:number[][];files?:Record<ArtSize,string>}
 const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Map<string,Record<string,GrowthArt>>([
  ['medrese',medreseGrowthArt],
  ['ambar',ambarGrowthArt],
@@ -250,7 +250,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const growth=growthArt(id,level)
  const shoreContact=p.index>=25&&p.index<=27?coastGrowth(id,level)?.pin??COAST_CONTACTS[id]:undefined
  const landSize=p.index<25?landArtSize(id,level,p.index===0):null
- const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground,shoreContact,landSize?.width])
+ const key = JSON.stringify([id,p.index,width,height,flip,outline,growth?.ground,growth?.contact,shoreContact,landSize?.width])
  const cached = artFrames.get(key)
  if(cached)return cached
 
@@ -263,8 +263,11 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  const isLand=p.index<25
  const islet=isletCastle(id,p)
  const measured=(isLand||islet||shoreContact)?growth?.ground??streetTextures[id]?.ground??groundSurveys[id]:undefined
- const ground=measured?.map(([x,y])=>projectSource({x,y}))??points
- const groundX=ground.map(q=>q.x), groundY=ground.map(q=>q.y)
+ // Keep a saved visual pin separate from the actual pixels that meet the
+ // ground: their shape controls the contact shade and label, not the pin.
+ const anchorPoints=measured?.map(([x,y])=>projectSource({x,y}))??points
+ const ground=growth?.contact?.map(([x,y])=>projectSource({x,y}))??anchorPoints
+ const groundX=anchorPoints.map(q=>q.x), groundY=anchorPoints.map(q=>q.y)
  const shorePin=shoreContact?projectSource(shoreContact):undefined
  const anchorX=shorePin?.x??(Math.min(...groundX)+Math.max(...groundX))/2
  const anchorY=shorePin?.y??(Math.min(...groundY)+Math.max(...groundY))/2
