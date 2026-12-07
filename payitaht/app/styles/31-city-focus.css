@@ -10,7 +10,6 @@
 .game-world .ika-advisor { width: 44px; height: 48px; }
 .game-world .ika-res { height: 48px; border-bottom-width: 1px; }
 .game-world .ika-chip { min-height: 46px; background-image: none; background-color: var(--c-parch-2); border-right: 1px solid var(--c-parch-edge); }
-.game-world .ika-chip:last-child { border-right: 0; }
 .game-world .ika-stock-open { min-height: 44px; }
 .game-world .ika-chip-num > b { font-size: 12px; }
 .game-world .ika-chip-num > small { letter-spacing: 0; }

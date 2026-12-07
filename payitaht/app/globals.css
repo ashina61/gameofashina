@@ -102,11 +102,7 @@
 
 @import './styles/68-palace-register.css';
 
-@import './styles/69-civic-register.css';
-
-@import './styles/70-treasury-register.css';
-
-@import './styles/71-population-register.css';
+@import './styles/69-civic-management.css';
 
 @import "./styles/72-vizier-register.css";
 

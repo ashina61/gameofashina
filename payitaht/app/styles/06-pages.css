@@ -473,4 +473,3 @@
 .rival-war { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--c-bad-deep); }
 
 /* ── ALT MENÜ (0.25): beş düğme, ortada yükseltilmiş Harita madalyonu ───── */
-.game-shell { --ika-nav: calc(var(--sa-bottom) + 64px); }

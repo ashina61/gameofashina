@@ -21,7 +21,6 @@
   border-radius: 3px; background: #f2d37d; box-shadow: 0 0 8px #f2d37d88; }
 .game-shell .ika-nav-active .ika-nav-icon { background: radial-gradient(circle at 50% 35%, #f4d488, #b8813f 70%); color: var(--c-ink-deep); box-shadow: inset 0 1px 0 #fff7, 0 0 0 1px #3a210c, 0 0 12px #f4d48866; }
 .game-shell .ika-nav-active .ika-nav-icon :is(svg, .painted-icon) { filter: none; }
-.game-shell .ika-nav-active .ika-nav-label { color: var(--c-gold-pale); }
 .game-shell .ika-nav-item:focus-visible { outline: 2px solid var(--c-gold-pale); outline-offset: -2px; }
 /* Ortadaki madalyon: bardan taşar, altın halka, pusula. */
 .game-shell .ika-nav-center { position: relative; }

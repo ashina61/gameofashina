@@ -49,3 +49,15 @@ sonrası iki yeniden açılış aynı kayıtla sınanır. İlk 25 mızrakçıdan
 sağ kalır; 414 kereste ancak dönüşte bir kez gelir ve Raporlar'da bir
 muharebe kaydı görünür. Üç telefon genişliğinde çalışır; fiziksel cihaz
 arka planını veya diğer muharebe türlerini kapsamaz.
+
+## 0.177: Sivil yönetim stili
+
+Hazine, Halk/Yerleşimler ve sivil yönetim kuralları, globals.css'teki
+aynı konumda, önceki sırayla 69-civic-management.css'de birleşti.
+Altı bitişik olmayan ama tümüyle özdeş, katmansız üst-seviye kuralın
+erken kopyası kaldırıldı; son kopyaları duruyor. PostCSS ile genişletilen
+yerel kaynak dizisinde bu altı kopya dışındaki seçiciler, kurallar,
+bildirimler ve koşul bağlamları aynı sırada; 75 yerel import 73 oldu.
+69-civic-register.css, 70-treasury-register.css ve
+71-population-register.css adları önceki tasarım notlarında geçebilir.
+Kayıt, üretim ve oyun kuralları değişmedi. Bu paket 1.04'ün bir adımıdır.
