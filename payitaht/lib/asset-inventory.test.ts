@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import test from 'node:test'
 
@@ -23,4 +24,22 @@ test('retired building-fit prototypes are archived outside the site', () => {
     assert.ok(!existsSync('public/images/game/building-fit/' + asset))
     assert.ok(existsSync('docs/archive/building-fit/' + asset))
   }
+})
+
+test('retired master prototypes retain their original bytes outside the public package', () => {
+  const archive = 'docs/archive/building-masters/'
+  const activeCache = readFileSync('public/sw.js', 'utf8')
+  const manifest = readFileSync(archive + 'SHA256SUMS', 'utf8').trim().split('\n')
+  const counts = new Map<string, number>()
+  for (const line of manifest) {
+    const entry = /^([0-9a-f]{64}) {2}(master-v[358])\/([a-z0-9_-]+\.webp)$/.exec(line)
+    assert.ok(entry, line)
+    const [, expected, version, name] = entry
+    const relative = version + '/' + name
+    assert.equal(createHash('sha256').update(readFileSync(archive + relative)).digest('hex'), expected)
+    assert.equal(existsSync('public/images/game/buildings/' + relative), false)
+    assert.equal(activeCache.includes(version + '/'), false)
+    counts.set(version, (counts.get(version) ?? 0) + 1)
+  }
+  assert.deepEqual(Object.fromEntries(counts), { 'master-v3': 14, 'master-v5': 16, 'master-v8': 10 })
 })

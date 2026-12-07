@@ -10,7 +10,7 @@
 | Çarşı | Çizgili açık tenteler, ahşap tezgâhlar |
 | Hamam | Alçak kubbe kümesi, çatı ışıklıkları, kısa ocak bacası |
 
-Onaylanan kompozisyon tek boyalı görüntüydü. Beş bağımsız varlık yerleşik imagegen ile aynı referanstan üretildi; nihai görseller tam ve telefon çözünürlüklerinde `public/images/game/buildings/master-v8/` altında. Her dosya 200 KB altında; gerçek alfa korunur. Referans: `mockups/five-buildings/reference.webp`.
+Onaylanan kompozisyon tek boyalı görüntüydü. Beş bağımsız varlık yerleşik imagegen ile aynı referanstan üretildi; nihai görseller tam ve telefon çözünürlüklerinde `docs/archive/building-masters/master-v8/` altında. Her dosya 200 KB altında; gerçek alfa korunur. Referans: `mockups/five-buildings/reference.webp`.
 
 Üretim istemleri ortak olarak yüksekten görülen kamera, yatay ön/arka yön, sıcak krem taş ve kiremit, sol üst ışık ve kısa gölge, tek yapı ve işlevsel avlu, şeffaf dış alan, dış yol/zemin plakası/yazı/insan olmaması koşullarını kullandı. Tür başına yukarıdaki farklı mimari tarif edildi. Bu nedenle bağımsız görseller, ilk kompozisyondaki bina piksellerinin birebir kesilmiş kopyaları değildir.
 

@@ -13,7 +13,7 @@
 
 ## Varlıklar
 
-Built-in imagegen; referans `exec-15c2c2c1-a81c-4f97-b997-b08c25031b3b.png` (onaylı altı yapının zemindeki konsepti). Bağımsız RGBA modüller üretildi; yalnız şeffaf kenar boşlukları trimlendi ve WebP'ye kodlandı. `public/images/game/buildings/master-v3/`: 1280px tam boy ve 640px `-sm` kopyalar. Alpha kanalı korunur. Master arazi `public/images/game/terrain/city-master-20261011.webp` olarak kullanılır.
+Built-in imagegen; referans `exec-15c2c2c1-a81c-4f97-b997-b08c25031b3b.png` (onaylı altı yapının zemindeki konsepti). Bağımsız RGBA modüller üretildi; yalnız şeffaf kenar boşlukları trimlendi ve WebP'ye kodlandı. `docs/archive/building-masters/master-v3/`: 1280px tam boy ve 640px `-sm` kopyalar. Alpha kanalı korunur. Master arazi `public/images/game/terrain/city-master-20261011.webp` olarak kullanılır.
 
 ## Doğrulama
 
