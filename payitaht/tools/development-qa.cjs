@@ -102,9 +102,9 @@ async function main() {
         await page.clock.runFor(300)
         await page.locator('.bp-mapview').waitFor()
       } else {
-        await page.getByRole('button', { name: 'Valiliği aç', exact: true }).click()
+        await page.getByRole('button', { name: 'Madene git', exact: true }).click()
         await page.clock.runFor(300)
-        await page.locator('.building-inspector[data-building="valilik"]').waitFor()
+        await page.locator('.island-register').waitFor()
         const city = await page.evaluate(() => {
           const e = JSON.parse(localStorage.getItem('payitaht-adalari-v1'))
           return e.cities.find(city => city.id === e.activeCityId).islandId

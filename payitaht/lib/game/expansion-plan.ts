@@ -1,6 +1,6 @@
 import { COLONY_COST, capitalCity, type Empire } from './empire'
 import { idleMerchants } from './expeditions'
-import { capacity, type BuildingId } from './engine'
+import { capacity, LUXURY_NAMES, type BuildingId } from './engine'
 
 export type ExpansionTarget = {
   cityId: string
@@ -20,8 +20,8 @@ export type ExpansionStep = {
 /** Derived from the existing save. No separate progression or reward state. */
 export function expansionPlan(empire: Empire): ExpansionStep[] {
   const capital = capitalCity(empire), game = capital.game
-  if (!game.claimed.includes('first-raid') && game.buildings.divan < 5) return []
   const colony = empire.cities.find(city => city.id !== capital.id)
+  if (!colony && !game.claimed.includes('first-raid') && game.buildings.divan < 5) return []
   const atCapital = { cityId: capital.id }
   const atColony = { cityId: colony?.id ?? capital.id }
   const hasColony = !!colony
@@ -77,20 +77,20 @@ export function expansionPlan(empire: Empire): ExpansionStep[] {
       target: { ...atCapital, panel: 'map' },
     },
     {
+      id: 'miners',
+      title: 'Koloninin madenine 5 işçi ata',
+      detail: colony ? `${colony.name} şehrinde ${LUXURY_NAMES[colony.game.mine.specialty].toLocaleLowerCase('tr')} üretimine başla. İşçiler bu koloninin boşta halkından ayrılır.` : 'Yeni adanın kaynağını üretmeye başla.',
+      action: 'Madene git',
+      done: (colony?.game.mine.miners ?? 0) >= 5,
+      target: { ...atColony, panel: 'island' },
+    },
+    {
       id: 'governor',
       title: 'Kolonide Valilik kur',
       detail: 'İlk Valilik, iki şehirli imparatorluğundaki koloninin yolsuzluğunu azaltır.',
       action: 'Valiliği aç',
       done: !!colony?.game.buildings.valilik,
       target: { ...atColony, building: 'valilik' },
-    },
-    {
-      id: 'miners',
-      title: 'Koloninin madenine 5 işçi ata',
-      detail: 'Yeni adanın kaynağını üretmeye başla. İşçiler, koloninin boşta halkından ayrılır.',
-      action: 'Madene git',
-      done: (colony?.game.mine.miners ?? 0) >= 5,
-      target: { ...atColony, panel: 'island' },
     },
     {
       id: 'cargo',

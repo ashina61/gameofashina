@@ -1,3 +1,5 @@
+**7 Aralık — 0.176.0 / SW197 (hazırlık):** İlk şehir kurulduktan sonra hedef şeridi, baskın fermanı veya Divanhane 5 olmadan da görünür; ilk görev doğru koloninin madenine işçi atamaktır. docs/FIRST-COLONY-0.176.md.
+
 **7 Aralık — 0.175.0 / SW196 (hazırlık):** Çarşı/Kara Pazar stil dosyaları aynı kaskat sırasıyla birleştirildi. İki eski Kışla denemesi arşivlendi. Aktif deneme ve oynanış aynıdır. docs/P0-CLEANUP-0.175.md.
 
 **6 Aralık — 0.174.0 / SW195:** Dört CSS tekrarı ve altı eski sanat prototipi temizlendi; arşiv, bağımsız görsel denemeler ve oynanış korunur. docs/P0-CLEANUP-0.174.md.

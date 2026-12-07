@@ -5,18 +5,19 @@ const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
 const { enterGame, qaOrigin, seedSave, skipGuide } = require('./lib/qa.cjs')
 
-async function check(browser, width) {
+async function check(browser, width, canFound) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  if (width === 430) {
+  if (canFound) {
     const e = initialEmpire(Date.now()), g = e.cities[0].game
     g.buildings.divan = 4
     g.buildings.saray = 1; g.placement.saray = 3
     g.buildings.liman = 1; g.placement.liman = 25
     g.resources.gold = 3000; g.resources.wood = 3000; g.army.nakliye = 4
-    await seedSave(context, e)
+    // Install only on this document; reopen/reload must use the real save.
+    await seedSave(page, e)
   }
   await skipGuide(context)
   const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
@@ -68,12 +69,40 @@ async function check(browser, width) {
     if (savedCamera) assert.deepEqual(await camera(), savedCamera)
     else assert.ok((await camera())[0] > 0)
     await resources.waitFor()
-    if (width === 430) {
+    if (canFound) {
       assert.equal(await resources.isEnabled(), true)
       await resources.tap()
       await atlas.waitFor({ state: 'hidden' })
       assert.equal(await page.locator('.island-view').count(), 0)
       await page.getByText('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.', { exact: true }).waitFor()
+      const guide = page.getByRole('complementary', { name: 'İlk koloni hedefi', exact: true })
+      const mineAction = guide.getByRole('button', { name: 'Madene git', exact: true })
+      await mineAction.waitFor({ timeout: 5000 })
+      const box = await mineAction.boundingBox()
+      assert.ok(box && box.y >= 0 && box.y + box.height <= 844 && box.width >= 44 && box.height >= 44, JSON.stringify(box))
+      const readSave = () => page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')))
+      const founded = await readSave()
+      const colony = founded.cities.find(c => c.id === founded.activeCityId)
+      assert.equal(colony.islandId, 'hisarada')
+      assert.equal(colony.game.mine.miners, 0)
+
+      await mineAction.tap()
+      await page.locator('.island-register').getByText('Kükürt madeni', { exact: true }).waitFor()
+      const counter = page.getByRole('slider', { name: 'Madenci sayısı' })
+      await counter.press('Home')
+      for (let i = 0; i < 5; i++) await counter.press('ArrowRight')
+      await page.getByRole('button', { name: '5 madenci ata', exact: true }).tap()
+      await page.waitForFunction(id => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.find(c => c.id === id).game.mine.miners === 5, colony.id)
+      const staffed = await readSave()
+      assert.equal(staffed.activeCityId, colony.id)
+      assert.equal(staffed.cities.find(c => c.id === 'city-1').game.mine.miners, 0)
+      const reopened = await context.newPage()
+      reopened.on('pageerror', e => errors.push(e.message))
+      await reopened.goto(qaOrigin(), { waitUntil: 'domcontentloaded' })
+      await enterGame(reopened)
+      await reopened.getByRole('complementary', { name: 'İlk koloni hedefi', exact: true })
+        .getByRole('button', { name: 'Valiliği aç', exact: true }).waitFor()
+      await reopened.close()
     } else {
       assert.equal(await resources.isDisabled(), true)
       assert.match(await atlas.locator('#atlas-colony-requirements').innerText(), /Saray.*seviye/)
@@ -84,13 +113,16 @@ async function check(browser, width) {
       else assert.equal(await page.locator('.island-view').count(), 0)
     }
     assert.deepEqual(errors, [])
-    console.log(`${width}px: marker, selected target, route, ${width === 430 ? 'colony created' : 'blockers and return'}`)
+    console.log(`${width}px: marker, selected target, route, ${canFound ? 'colony, mine assignment and second step after reopen' : 'blockers and return'}`)
   } finally { await context.close() }
 }
 
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
-  try { for (const width of [360, 390, 430]) await check(browser, width) }
+  try {
+    for (const width of [360, 390]) await check(browser, width, false)
+    for (const width of [360, 390, 430]) await check(browser, width, true)
+  }
   finally { await browser.close() }
 }
 main().catch(e => { console.error(e); process.exitCode = 1 })

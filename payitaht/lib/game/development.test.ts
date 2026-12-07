@@ -60,6 +60,22 @@ test('a completed final-research daily stays claimable after the research pool i
   assert.equal(claimTask(empire, 'research1', NOW), undefined)
 })
 
+test('first colony guidance appears without a raid or level-five Divanhane', () => {
+  const empire = initialEmpire(NOW)
+  const capital = capitalCity(empire).game
+  place(empire, 'divan', 4)
+  place(empire, 'liman')
+  place(empire, 'saray')
+  capital.army.nakliye = 4
+  capital.resources = { gold: 3000, wood: 3000, knowledge: 40 }
+  const founded = foundColony(empire, 'hisarada', NOW)
+  assert.equal(founded.error, undefined)
+  const step = nextStep(founded.empire)
+  assert.equal(step?.id, 'miners')
+  assert.equal(step?.target.cityId, founded.empire.activeCityId)
+  assert.match(step?.detail ?? '', /kükürt/i)
+})
+
 test('the expansion plan follows the real colony and shipment entry points across active cities', () => {
   let empire = advanceEmpire(initialEmpire(NOW), NOW)
   assert.deepEqual(expansionPlan(empire), [])
@@ -76,18 +92,19 @@ test('the expansion plan follows the real colony and shipment entry points acros
   assert.equal(founded.error, undefined)
   empire = founded.empire
   const colony = empire.cities.find(city => city.id === empire.activeCityId)!
-  assert.equal(nextStep(empire)?.id, 'governor')
+  assert.equal(nextStep(empire)?.id, 'miners')
   assert.equal(nextStep(empire)?.target.cityId, colony.id)
-  // Use the engine for the first colony building and its population assignment.
+  // The fresh colony can assign workers before it can fund a Valilik.
+  colony.game = execute(colony.game, { type: 'miners', value: 5 }, NOW).game
+  assert.equal(colony.game.mine.miners, 5)
+  assert.equal(nextStep(empire)?.id, 'governor')
   colony.game.resources.gold = 1000
   colony.game.resources.wood = 1000
   const built = execute(colony.game, { type: 'build', id: 'valilik' }, NOW)
   assert.equal(built.error, undefined)
   colony.game = built.game
   empire = advanceEmpire(empire, built.game.queue[0].end)
-  assert.equal(nextStep(empire)?.id, 'miners')
   const current = empire.cities.find(city => city.id === colony.id)!
-  current.game = execute(current.game, { type: 'miners', value: 5 }, current.game.updatedAt).game
   assert.equal(current.game.mine.miners, 5)
   assert.equal(nextStep(empire)?.id, 'cargo')
   empire.activeCityId = capitalCity(empire).id
