@@ -12,6 +12,7 @@ import embassyGrowthArt from './elcilik-growth-art.json'
 import mosqueGrowthArt from './cami-growth-art.json'
 import civicGrowthArt from './civic-growth-art.json'
 import coffeeGrowthArt from './kahvehane-growth-art.json'
+import civicStreetGrowthArt from './civic-street-growth-art.json'
 import exchangeGrowthArt from './kara-pazar-growth-art.json'
 import glassmakerGrowthArt from './camci-growth-art.json'
 import carpenterGrowthArt from './marangoz-growth-art.json'
@@ -141,6 +142,9 @@ const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Ma
  ['saray',civicGrowthArt.saray],
  ['valilik',civicGrowthArt.valilik],
  ['kahvehane',coffeeGrowthArt],
+ ['muze',civicStreetGrowthArt.muze],
+ ['carsi',civicStreetGrowthArt.carsi],
+ ['hamam',civicStreetGrowthArt.hamam],
  ['kara_pazar',exchangeGrowthArt],
  ['tasci',stonemasonGrowthArt],
  ['marangoz',carpenterGrowthArt],

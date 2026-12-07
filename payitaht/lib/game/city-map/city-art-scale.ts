@@ -7,12 +7,15 @@ const streetWidths: Readonly<Record<string, number>> = {
  kereste: 198, barutane: 176, harita_arsivi: 201, simyahane: 184,
  gozlukcu: 173, mahzen: 172, bagci: 182, ormanci: 179,
  mimar: 182, siginak: 191,
- hamam: 216, karagoz: 202, tekke: 211,
- mabet: 224, tophane: 220, depo: 224, muze: 224, carsi: 227,
+ karagoz: 202, tekke: 211,
+ mabet: 224, tophane: 220, depo: 224,
  ticaret_merkezi: 224,
 }
 
 const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, number>>> = {
+ muze: {1:155,5:181,10:207,15:225,20:236},
+ carsi: {1:150,5:175,10:200,15:227,20:240},
+ hamam: {1:145,5:169,10:194,15:216,20:229},
  ambar: {1:211,5:217,10:225,15:229,20:232},
  divan: {1:252,5:256,10:260,15:264,20:270},
  saray: {1:196,5:200,10:208,15:216,20:228},

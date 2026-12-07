@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.185.0', date: '8 Aralık 2026', title: 'Müze, Çarşı ve Hamam beş aşamada gelişiyor', notes: ['Müze sergi odasından iki kanatlı avluya, Çarşı tezgâhlardan kapalı geçitlere, Hamam tek kubbeden bağlantılı hamam odalarına büyür. Görünüm 1, 5, 10, 15 ve 20. seviyelerde değişir; kayıtlar ve arsa kimlikleri korunur.'] },
   { version: '0.184.0', date: '8 Aralık 2026', title: 'Kahvehane ve Ambar arsalarında gelişiyor', notes: ['Kahvehane 15. seviyede örtülü bir oturma kanadı, 20. seviyede iki kanatlı açık avlu kazanır.', 'Ambar yükselirken cephesi kademeli genişler. Arsa, yol, bina seviyeleri ve kayıtlar korunur.'] },
   { version: '0.183.0', date: '7 Aralık 2026', title: 'Medrese’nin ayakları avluya oturdu', notes: ['15. ve 20. seviyelerde gölge ve bina adı, derslik kanatlarının gerçek tabanına göre yerleşir. Çizim, arsa, yol ve kayıt aynı.'] },
   { version: '0.182.0', date: '7 Aralık 2026', title: 'Kışla’nın talim avlusu geniş kaldı', notes: ['15. seviyede tek gözetleme kulesi eklenirken koğuş cephesi artık daralmıyor. Açık avlu, kapı, arsa ve kayıtlar korunuyor.'] },

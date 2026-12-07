@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, city-390, city-412, city-430]
+        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, civic-street, city-390, city-412, city-430]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -125,6 +125,7 @@ jobs:
             heraldry) node --check tools/heraldry-qa.cjs && node tools/heraldry-qa.cjs ;;
             first-ten) node --check tools/first-ten-qa.cjs && node tools/first-ten-qa.cjs && node --import tsx tools/offline-production-qa.cjs && node tools/research-reopen-qa.cjs && node tools/construction-reopen-qa.cjs ;;
             landmarks) WORKSHOP_QA_ID=camci CARPENTER_QA_OUT=visual-review/glassmaker node --import tsx tools/carpenter-qa.cjs && CIVIC_GROWTH_QA_ID=camci CIVIC_GROWTH_QA_OUT=visual-review/glassmaker-growth node --import tsx tools/civic-growth-qa.cjs && node --import tsx tools/carpenter-qa.cjs && CIVIC_GROWTH_QA_ID=marangoz CIVIC_GROWTH_QA_OUT=visual-review/carpenter-growth node --import tsx tools/civic-growth-qa.cjs && LANDMARK_QUARTET_OUT=visual-review/landmarks node --import tsx tools/landmark-quartet-qa.cjs && node --import tsx tools/pirate-islet-qa.cjs && BUILDING_GROWTH_QA_ID=medrese node --import tsx tools/mosque-growth-qa.cjs && KISLA_QA_OUT=visual-review/kisla-growth node --import tsx tools/kisla-growth-qa.cjs ;;
+            civic-street) for id in muze carsi hamam; do BUILDING_GROWTH_QA_ID="$id" MOSQUE_GROWTH_QA_OUT="visual-review/$id-growth" node --import tsx tools/mosque-growth-qa.cjs || exit 1; done ;;
             city-390) node tools/visual-qa-current-flow.cjs && CIVIC_GROWTH_QA_OUT=visual-review/civic-growth node --import tsx tools/civic-growth-qa.cjs && CIVIC_GROWTH_QA_ID=kahvehane CIVIC_GROWTH_QA_OUT=visual-review/coffee-growth node --import tsx tools/civic-growth-qa.cjs && node --import tsx tools/civic-silhouette-qa.cjs && node --import tsx tools/civic-style-qa.cjs && MOSQUE_NEIGHBORHOOD_OUT=visual-review/mosque-neighborhood node --import tsx tools/mosque-neighborhood-qa.cjs && node --import tsx tools/mosque-growth-qa.cjs && VISUAL_QA_VIEWPORTS=390x844 node tools/visual-qa.cjs ;;
             city-412) CIVIC_GROWTH_QA_ID=tasci CIVIC_GROWTH_QA_OUT=visual-review/stonemason-growth node --import tsx tools/civic-growth-qa.cjs && VISUAL_QA_VIEWPORTS=412x915 node tools/visual-qa.cjs ;;
             city-430) CIVIC_GROWTH_QA_ID=kara_pazar CIVIC_GROWTH_QA_OUT=visual-review/exchange-growth node --import tsx tools/civic-growth-qa.cjs && VISUAL_QA_VIEWPORTS=430x932 node tools/visual-qa.cjs ;;
