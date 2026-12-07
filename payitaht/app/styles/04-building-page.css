@@ -71,7 +71,6 @@
   background: linear-gradient(180deg, var(--c-gold), var(--tan) 55%, var(--tan-2)); border-bottom: 1px solid var(--edge); }
 .bp .empire-section > h3 :is(svg, .painted-icon) { color: var(--c-ink-deep); }
 .bp .empire-section > :not(h3) { margin-inline: 12px; }
-.bp .empire-section > :last-child { margin-bottom: 12px; }
 .bp .fine-print { font-size: 11.5px; color: var(--ink-soft); }
 .bp .people-meter { background: #e6d3a2; }
 .bp .people-meter span { background: linear-gradient(90deg, #c99a52, #a8783a); }

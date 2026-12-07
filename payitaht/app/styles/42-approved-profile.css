@@ -183,7 +183,6 @@
 .game-shell.has-page .bp.bp-profile .sancaktar-identity input { border-radius: 0; background: #fff3; }
 .game-shell.has-page .bp.bp-profile .sancaktar-steps { padding: 0; gap: 0; border-radius: 0; background: var(--royal-wood); }
 .game-shell.has-page .bp.bp-profile .sancaktar-steps button { border-radius: 0; }
-.game-shell.has-page .bp.bp-profile .sancaktar-steps button[aria-pressed='true'] { background: linear-gradient(var(--c-royal-active),var(--c-royal-active-deep)); }
 .game-shell.has-page .bp.bp-profile .sancaktar-selection button[role='radio'] {
   border-radius: 0; background: transparent; box-shadow: none;
 }
