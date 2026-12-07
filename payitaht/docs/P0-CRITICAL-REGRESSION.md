@@ -12,7 +12,7 @@ doğrulandığı anlamına gelmez. Oyunun tamamı için kapsam iddiası yoktur.
 | Araştırma | `engine.test.ts`, `shared-empire.test.ts`: kalıcı etki ve şehirler arası tekrar engeli | `research-reopen-qa.cjs`: iki şehir, tek ücret, erken açılışta aynı süre, kolonide ikinci başlatma kapalı, iki kapanıştan sonra keşif ortak ve günlük tek | Fiziksel cihazda yaşam döngüsü 6.09 |
 | Ticaret ve takas | `market-refund.test.ts`, `exchange-preview.test.ts`: eşya iadesi, kapasite ve üst sınır | `market-qa.cjs`, `refund-qa.cjs`, `exchange-qa.cjs`: teklif ve takas kontrolleri; `market-reopen-qa.cjs`: kısmi satış ve geri çekim; `rival-delivery-qa.cjs`: rakipten alış, bekleme, doğru şehirde tek teslimat | Rakibe satıştan sonra beklenen akçe teslimatının yeniden açılışı |
 | Koloni ve nakliye | `empire.test.ts`, `shipment-preview.test.ts`: koloni maliyeti, yük ve kapasite | `island-settlement-qa.cjs`, `cargo-qa.cjs`: koloni koşulları; dolu ambarda yalnız bir kez teslim; `colony-decision-qa.cjs`: üç şehirde vazgeçme, başkent taşıma ve koloni terkinden sonra tekrar açılış | Başka şehirde devam eden sefer veya nakliyenin başkent değişiminden etkilenmemesi |
-| Asker eğitimi ve sefer | `engine.test.ts`, `expeditions.test.ts`, `live-battle.test.ts`, `naval.test.ts`: nüfus, maliyet, rapor, geri çekilme ve deniz | `troops-qa.cjs`, `combat-reopen-qa.cjs`: eğitim ve iki tur ortasında kapanış; sağ kalan, rapor ve ganimet bir kez | Geri çekilme ve deniz seferi yeniden açılışında oyuncu akışı |
+| Asker eğitimi ve sefer | `engine.test.ts`, `expeditions.test.ts`, `live-battle.test.ts`, `naval.test.ts`: nüfus, maliyet, rapor, geri çekilme ve deniz | `training-reopen-qa.cjs`: iki eğitim sırası ve tek ücret; `troops-qa.cjs`, `combat-reopen-qa.cjs`: sevk ve muharebe ortasında kapanış; sağ kalan, rapor ve ganimet bir kez | Geri çekilme ve deniz seferi yeniden açılışında oyuncu akışı |
 | Kayıt, çevrimdışı, PWA | `save-storage.test.ts`, `save-history.test.ts`, `save-stress.test.ts`, `offline-production.test.ts`, `pwa-cache.test.ts` | `offline-production-qa.cjs`, `offline-qa.cjs`, `pwa-update-qa.cjs`; Android emülatöründe yerel JSON dışa/içe aktarım | Fiziksel cihazlar 6.08/6.09/7.03; başarısız içe aktarımın dosya arayüzünden yeniden açılışta kontrolü |
 | Yerel kaynak/iş gücü | `local-production.test.ts`, `engine.test.ts`: yalnız doğru şehir, nüfus ve kapasite | `colony-qa.cjs`, `local-production-qa.cjs`, `population-qa.cjs`: çalışan senaryo araçları; bütün kombinasyonlar yayın kontrolünde koşmuyor | Kritik kapsamda otomatik geçiş ve doğru şehirde kalıcı işçi değişimi |
 
@@ -47,6 +47,12 @@ Rakipten alış kabulü: 360, 390, 430 px; koloninin Ticaret Merkezi’nden
 saat erken yeniden açılışta aynıdır. Başkent seçili olsa da teslimat
 yalnız alıcı koloniye gider. İki yeniden açılışta mal artışı
 tekrarlanmaz. Mobil `market` kontrolünde koşar.
+
+Eğitim kabulü: 360, 390, 430 px; Kışla’da 3 ve 5 Mızrakçı için iki
+emir verilir. 320 akçe ve 240 kereste emirlerde yalnız bir kez düşer.
+Erken açılışta iki süre değişmez. İlk bitişte kışlada 3 asker ve
+1 bekleyen emir; sonraki iki açılışta 8 asker, boş kuyruk ve iki tekil
+günlük satırı doğrulanır. Mobil `troops` kontrolünde koşar.
 
 **1.10 açık:** Rakibe satıştan sonra beklenen akçe ve diğer yeniden
 açılış durumları için açık kanıt sütununu takip et.
