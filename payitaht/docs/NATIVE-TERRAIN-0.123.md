@@ -4,7 +4,7 @@ Kullanıcının yakın plandaki bulanıklık bildirimi üzerine küçük haritay
 
 `prepare-native-terrain.mjs` çizimleri eski dünya koordinatlarına kaydeder, örtüşmeleri yumuşak ağırlıklarla birleştirir ve 4758×2976 atlası dokuz 1590×996 WebP olarak paketler. Görsel çıktılar yaklaşık 1,5 MP bölgesel çizimlerdir; tek seferde üretilmiş bir 4K resim iddiası değildir. Toplam aktarım 7.623.376 bayt; her doku 2048 GPU sınırının altındadır. Dünya 3172×1984 kalır: bir dünya pikseline 1,5 kaynak pikseli. Dört dünya piksellik ortak kenar payları vardır.
 
-Ana sahne bu dokuları doğrudan yükler ve dünya ölçülerinde gösterir. `verify-native-terrain.mjs` build/dev sırasında boyut, hash ve bütçeyi doğrular. Yalnız eski yerel inceleme araçları için üretilen world-size `city-crisp.webp` ana sahneye yüklenmez. Eski enhance komutu da yeni doğrulayıcıya yönlendirilir. SW148 yeni dokuları önbelleğe alır.
+Ana sahne bu dokuları doğrudan yükler ve dünya ölçülerinde gösterir. `verify-native-terrain.mjs` build/dev sırasında boyut, hash ve bütçeyi doğrular. Yalnız eski yerel inceleme araçları için üretilen world-size `.art-cache/city-crisp.webp` ana sahneye yüklenmez veya paketlenmez; `node tools/art/verify-native-terrain.mjs --review` ile üretilir. Eski enhance komutu da yeni doğrulayıcıya yönlendirilir. SW148 yeni dokuları önbelleğe alır.
 
 Oyun mekaniği, kayıt biçimi, arsa kimlikleri/merkezleri, bina yerleşimi, sur hattı ve HUD değişmedi. Zemin çiziminde küçük bitki/taş ayrıntıları yenilendi; geniş yol, kıyı ve açıklık yerleşimi korunarak kayıtlı geometri kullanıldı.
 

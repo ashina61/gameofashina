@@ -14,7 +14,7 @@ The user supplied `1000146426.png` on 11 October and requested its adaptation to
 
 ## Asset provenance
 
-Built-in imagegen edit, `precise-object-edit`: remove only the central municipal building, its stairs and nearby central cypresses; fill with warm-earth empty construction ground; retain the other 24 plots, road intersections, waterfalls, cliffs, three piers and pirate island in place; same 1536×1024 image and lighting; no text/UI. The resulting terrain was exported as `public/images/game/terrain/city-master-20261011.webp` at WebP quality 88 (476 KiB). Prompt uses the user-supplied image as the edit target. No CLI/API image-generation fallback was used.
+Built-in imagegen edit, `precise-object-edit`: remove only the central municipal building, its stairs and nearby central cypresses; fill with warm-earth empty construction ground; retain the other 24 plots, road intersections, waterfalls, cliffs, three piers and pirate island in place; same 1536×1024 image and lighting; no text/UI. The resulting terrain was exported as `docs/archive/map-and-landmark-prototypes/terrain/city-master-20261011.webp` at WebP quality 88 (476 KiB). Prompt uses the user-supplied image as the edit target. No CLI/API image-generation fallback was used.
 
 ## Validation
 

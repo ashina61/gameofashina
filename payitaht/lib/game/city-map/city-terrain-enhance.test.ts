@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { statSync } from 'node:fs'
 import test from 'node:test'
 import sharp from 'sharp'
 import { PARCEL_WORLD } from './parcel-city'
@@ -16,8 +17,11 @@ function edgeEnergy(data: Buffer, width: number, height: number, channels: numbe
 }
 
 test('the real terrain has native fine detail at close zoom, not a magnified low-resolution master', async () => {
+  const oldPreview = 'public/images/game/terrain/painted-town-v1/city-crisp.webp'
+  const before = statSync(oldPreview, { throwIfNoEntry: false })
   const built = spawnSync(process.execPath, ['tools/art/verify-native-terrain.mjs'], { encoding: 'utf8', timeout: 120_000 })
   assert.equal(built.status, 0, built.stderr || built.stdout)
+  assert.equal(statSync(oldPreview, { throwIfNoEntry: false })?.mtimeMs, before?.mtimeMs, 'build verification must not write a review atlas to public')
   assert.equal(tiles.length, 9)
   assert.equal(Math.max(...tiles.map(t => t.left + t.width)), PARCEL_WORLD.w)
   assert.equal(Math.max(...tiles.map(t => t.top + t.height)), PARCEL_WORLD.h)

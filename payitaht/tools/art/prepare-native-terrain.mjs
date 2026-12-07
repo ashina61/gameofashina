@@ -58,6 +58,7 @@ for (let row = 0; row < 3; row++) for (let col = 0; col < 3; col++) {
 }
 await fs.writeFile('lib/game/city-map/terrain-tiles.json', JSON.stringify(tiles, null, 2) + '\n')
 await fs.writeFile('docs/native-terrain-provenance.json', JSON.stringify({ generator: 'built-in imagegen', nativeAtlas: { width, height }, world: { width: 3172, height: 1984 }, sources, assets }, null, 2) + '\n')
-await image().resize(3172, 1984).webp({ quality: 94 }).toFile('public/images/game/terrain/painted-town-v1/city-crisp.webp')
+await fs.mkdir('.art-cache', { recursive: true })
+await image().resize(3172, 1984).webp({ quality: 94 }).toFile('.art-cache/city-crisp.webp')
 await image().png().toFile(path.join(path.dirname(generatedFile), 'native-world.png'))
 console.log(`Packaged ${tiles.length} detailed terrain textures, ${assets.reduce((n, a) => n + a.bytes, 0)} bytes; native atlas ${width}x${height}`)

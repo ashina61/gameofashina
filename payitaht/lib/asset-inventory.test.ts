@@ -43,3 +43,25 @@ test('retired master prototypes retain their original bytes outside the public p
   }
   assert.deepEqual(Object.fromEntries(counts), { 'master-v3': 14, 'master-v5': 16, 'master-v8': 10 })
 })
+
+test('runtime building variants and offline art are not treated as unused', () => {
+  const report = execFileSync(process.execPath, ['tools/unused-assets.cjs'], {
+    env: { ...process.env, NEXT_PUBLIC_ASSET_BASE: '/gameofashina' },
+    encoding: 'utf8', timeout: 30_000,
+  })
+  assert.doesNotMatch(report, /public\/images\/game\/buildings\/master-v6\/bagci-sm\.webp/)
+  assert.doesNotMatch(report, /Etkin görsel eksik/)
+})
+
+test('old map and landmark prototypes are archived without changing their original bytes', () => {
+  const archive = 'docs/archive/map-and-landmark-prototypes/'
+  const manifest = readFileSync(archive + 'SHA256SUMS', 'utf8').trim().split('\n')
+  assert.equal(manifest.length, 22)
+  for (const line of manifest) {
+    const entry = /^([0-9a-f]{64}) {2}([a-z0-9_/-]+\.webp)$/.exec(line)
+    assert.ok(entry, line)
+    const [, expected, relative] = entry
+    assert.equal(createHash('sha256').update(readFileSync(archive + relative)).digest('hex'), expected)
+    assert.equal(existsSync('public/images/game/' + relative), false)
+  }
+})

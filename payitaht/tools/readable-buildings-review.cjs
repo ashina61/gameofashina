@@ -6,8 +6,9 @@ const {BUILDINGS}=require('../lib/game/engine.ts')
 const root=path.resolve(__dirname,'..'),out=path.join(root,'docs/mockups/readable-buildings')
 const coast=new Set(['liman','tersane','korsan_kalesi'])
 async function main(){
+ require('node:child_process').execFileSync(process.execPath, ['tools/art/verify-native-terrain.mjs','--review'], {cwd:root, stdio:'inherit'})
  fs.mkdirSync(out,{recursive:true})
- const terrain=await sharp(path.join(root,'public/images/game/terrain/painted-town-v1/city-crisp.webp')).png().toBuffer()
+ const terrain=await sharp(path.join(root,'.art-cache/city-crisp.webp')).png().toBuffer()
  const ids=['divan','kisla',...PARCEL_REPAINTED_BUILDINGS],cards=[],audit=[]
  async function sprite(id,index,flip=false){
   const p=PARCEL_PLOTS[index],file=path.join(root,'public',cityBuildingImage(id,1,undefined,'full'))

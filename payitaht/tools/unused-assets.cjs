@@ -4,6 +4,7 @@
  * koddan anılıp anılmadığını raporlar. APK'ye boşuna giren dosyaları bulur.
  *
  * Bir dosya "anılıyor" sayılır:
+ *   0. gerçek çizim seçicilerinden veya çevrimdışı önbellek listesinden geliyorsa;
  *   1. adı (uzantısız) kodda geçiyorsa (ör. 'cypress-b', 'tower-round');
  *   2. ya da kod onu şablonla kuruyorsa: `npc-${...}` (ön ek + şablon),
  *      `${id}-painted-${...}` (boyalı bina) ya da `islands/${...}` (klasör +
@@ -71,20 +72,64 @@ function isUsed(rel, code, names) {
   return false
 }
 
+function exactAssetPaths() {
+  require('tsx/cjs')
+  const { runInNewContext } = require('node:vm')
+  const { asset, buildingImage } = require('../lib/asset.ts')
+  const { BUILDING_IDS } = require('../lib/game/core/types.ts')
+  const { cityBuildingImage } = require('../lib/game/city-map/parcel-city.ts')
+  const { masterBuildingImage } = require('../lib/game/city-map/master-building-art.ts')
+  const origin = 'https://assets.invalid'
+  const base = new URL(asset('/'), origin).pathname
+  const result = new Set()
+  const add = (url, prefix) => {
+    if (!url) return
+    const parsed = new URL(url, origin)
+    if (parsed.origin === origin && parsed.pathname.startsWith(prefix)) {
+      const relative = parsed.pathname.slice(prefix.length)
+      if (ASSET_EXT.test(relative)) result.add(relative)
+    }
+  }
+  for (const id of BUILDING_IDS) {
+    // Include construction state, all playable levels, both sizes and both dock variants.
+    for (let level = 0; level <= 40; level++) {
+      for (const facing of [undefined, 'left', 'straight', 'right']) {
+        for (const size of ['sm', 'full']) {
+          for (const resolve of [buildingImage, cityBuildingImage, masterBuildingImage]) {
+            add(resolve(id, level, facing, size), base)
+          }
+        }
+      }
+    }
+  }
+  // Evaluate only the local, trusted worker declarations; no browser events or network.
+  const scope = '/inventory/'
+  const sw = fs.readFileSync(path.join(ASSET_DIR, 'sw.js'), 'utf8')
+  const groups = runInNewContext(sw + '\n;[ASSETS, SHELL]', {
+    URL,
+    self: { registration: { scope: origin + scope }, addEventListener() {} },
+  }, { timeout: 5000 })
+  for (const group of groups) for (const url of group) add(url, scope)
+  return result
+}
+
 function main() {
   const code = codeText()
   const names = quotedNames(code)
+  const exact = exactAssetPaths()
+  const missing = [...exact].filter(rel => !fs.existsSync(path.join(ASSET_DIR, rel)))
   const files = walk(ASSET_DIR).filter(f => ASSET_EXT.test(f))
-  const unused = files.map(f => path.relative(ASSET_DIR, f)).filter(rel => !isUsed(rel, code, names))
+  const unused = files.map(f => path.relative(ASSET_DIR, f)).filter(rel => !exact.has(rel) && !isUsed(rel, code, names))
   const bytes = unused.reduce((s, rel) => s + fs.statSync(path.join(ASSET_DIR, rel)).size, 0)
   const total = files.reduce((s, f) => s + fs.statSync(f).size, 0)
-  console.log(`${files.length} görsel · ${(total / 1e6).toFixed(1)} MB · kullanılmayan ${unused.length} (${(bytes / 1e6).toFixed(2)} MB)`)
+  console.log(`${files.length} görsel · ${(total / 1e6).toFixed(1)} MB · yalnızca aday ${unused.length} (${(bytes / 1e6).toFixed(2)} MB)`)
   for (const rel of unused) {
     const msg = `public/${rel} koddan anılmıyor (${Math.round(fs.statSync(path.join(ASSET_DIR, rel)).size / 1024)} KB)`
     console.log(process.env.GITHUB_ACTIONS ? `::warning file=payitaht/public/${rel}::${msg}` : `  ${msg}`)
   }
-  if (process.argv.includes('--strict') && unused.length) process.exitCode = 1
+  for (const rel of missing) console.log(`  Etkin görsel eksik: public/${rel}`)
+  if (process.argv.includes('--strict') && (unused.length || missing.length)) process.exitCode = 1
 }
 
 if (require.main === module) main()
-module.exports = { isUsed, quotedNames }
+module.exports = { exactAssetPaths, isUsed, quotedNames }
