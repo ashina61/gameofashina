@@ -17,7 +17,7 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  saray: {1:196,5:200,10:208,15:216,20:228},
  valilik: {1:212,5:222,10:230,15:239,20:247},
  // These outlines get larger in detail and mass, but not by flooding the lot.
- cami: {1:152,5:196,10:210,15:222,20:234},
+ cami: {1:152,5:186,10:210,15:222,20:234},
  medrese: {1:200,5:208,10:216,15:224,20:232},
  elcilik: {1:156,5:164,10:173,15:192,20:212},
  konut: {1:182,5:188,10:194,15:200,20:213},
