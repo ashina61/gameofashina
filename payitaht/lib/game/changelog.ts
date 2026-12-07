@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.176.0', date: '7 Aralık 2026', title: 'İlk kolonide sonraki adım görünür', notes: ['Kolonin kurulur kurulmaz hedef şeridi madenine işçi atamayı gösterir. Düğme yeni şehrin madenini açar.', 'İşçi atandıktan sonra hedef Valiliğe geçer. Kayıt biçimi, kaynaklar ve koloni kuruluş maliyeti değişmedi.'] },
   { version: '0.175.0', date: '7 Aralık 2026', title: 'Ticaret stilleri ve eski çizimler düzenlendi', notes: ['Çarşı ve Kara Pazar stilleri aynı görünümü koruyarak tek dosyada toplandı.', 'Kışla denemesinin kullanılmayan iki eski çizimi arşive taşındı. Aktif deneme, oyun kuralları ve kayıtlar değişmedi.'] },
   { version: '0.174.0', date: '6 Aralık 2026', title: 'Eski görsel ve arayüz dosyaları temizlendi', notes: ['Oyunda kullanılmayan altı eski bina prototipi arşive taşındı. Görsel denetimi bağımsız sayfaların kullandığı çizimleri de tanıyor.', 'Dört CSS tekrarı toplandı; görünüm, oyun kuralları ve kayıtlar korunuyor.'] },
   { version: '0.173.0', date: '6 Aralık 2026', title: 'Çevrimdışı dönüş ve güncelleme düzeltmeleri', notes: ['Çevrimdışı dönüşte üretim süresi gerçek Ambar sınırına ve şehre göre gösterilir.', 'Güncelleme yarıda kalırsa çevrimdışı açılış, gerekli oyunun dosyaları elde olana kadar önceki kullanılabilir sürüme döner. Kayıt ve üretim kuralları değişmez.'] },
