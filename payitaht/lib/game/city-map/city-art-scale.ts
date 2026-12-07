@@ -26,7 +26,7 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  tasci: {1:142,5:155,10:167,15:178,20:190},
  marangoz: {1:174,5:182,10:190,15:198,20:206},
  camci: {1:158,5:171,10:184,15:195,20:206},
- kisla: {1:174,5:188,10:204,15:218,20:230},
+ kisla: {1:174,5:188,10:204,15:195,20:230},
 }
 
 export function landArtSize(id: string, level: number, civicPlot: boolean){

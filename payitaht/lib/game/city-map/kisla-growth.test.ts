@@ -23,6 +23,7 @@ test('Kışla stages change at 1, 5, 10, 15 and 20 without changing its plot rul
 })
 
 test('all five Kışla designs keep a transparent courtyard and fit all land plots in either direction', async () => {
+  const widths = new Map<string, number>()
   const yard = { 1: [.54,.71], 5: [.60,.72], 10: [.58,.72], 15: [.63,.74], 20: [.48,.55] }
   for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['full', 'sm'] as const) {
     const image = cityBuildingImage('kisla', level, undefined, size)
@@ -37,6 +38,12 @@ test('all five Kışla designs keep a transparent courtyard and fit all land plo
       assert.ok(frame.width > 100 && frame.height > 62, context)
       assert.ok([...frame.polygon, ...frame.groundPolygon].every(q => parcelContainsPoint(plot, q, 2)), context)
       assert.ok(buildingRoadClear(frame.polygon), context)
+      const key = `${size}/${plot.index}/${flip}`
+      const xs = frame.polygon.map(q => q.x)
+      const visibleWidth = Math.max(...xs) - Math.min(...xs)
+      if (level === 15) assert.ok(visibleWidth >= widths.get(key)!, `${context}: 15th-stage kışla narrows from ${widths.get(key)} to ${visibleWidth}`)
+      if (level === 20) assert.ok(visibleWidth >= widths.get(key)! * .92, `${context}: final kışla narrows substantially`)
+      widths.set(key, visibleWidth)
     }
   }
 })

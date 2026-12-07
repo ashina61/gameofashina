@@ -1,5 +1,5 @@
 /* Rebuild the Kışla WebP variants from the four original PNG cutouts.
- * Usage: node tools/art/prepare-kisla-growth.cjs <directory of kisla-LEVEL-concept.png>
+ * Usage: node tools/art/prepare-kisla-growth.cjs <directory of kisla-LEVEL-concept.png> [level]
  * Stage 20 reuses the approved parcel-v4 sprite and its existing survey.
  */
 const assert = require('node:assert/strict')
@@ -12,7 +12,7 @@ const ground = {
   1: [[.016,.80],[.22,.53],[.52,.60],[.97,.65],[.56,.98],[.20,.89]],
   5: [[.02,.85],[.22,.62],[.50,.59],[.96,.72],[.70,.98],[.26,.92]],
   10: [[.02,.77],[.25,.58],[.49,.59],[.976,.82],[.65,.98],[.24,.88]],
-  15: [[.02,.78],[.24,.58],[.56,.66],[.97,.79],[.64,.98],[.20,.87]],
+  15: [[.008,.735],[.23,.535],[.52,.57],[.992,.69],[.75,.994],[.24,.835]],
 }
 function outline(data,w,h){
   const points = []; let count = 0
@@ -37,8 +37,10 @@ async function main(){
   assert.ok(src,'provide the directory of source cutouts')
   const dest='public/images/game/buildings/parcel-growth'
   await fs.mkdir(dest,{recursive:true})
-  const result={}
-  for(const level of levels){
+  const only = process.argv[3] ? Number(process.argv[3]) : null
+  assert.ok(only === null || levels.includes(only), 'use level 1, 5, 10 or 15')
+  const result = only === null ? {} : JSON.parse(await fs.readFile('lib/game/city-map/kisla-growth-art.json', 'utf8'))
+  for (const level of only === null ? levels : [only]) {
     const img=sharp(path.join(src,`kisla-${level}-concept.png`))
     assert.ok((await img.metadata()).hasAlpha,'original PNG needs real alpha')
     const {data,info}=await img.ensureAlpha().raw().toBuffer({resolveWithObject:true})

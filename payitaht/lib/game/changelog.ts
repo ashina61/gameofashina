@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.182.0', date: '7 Aralık 2026', title: 'Kışla’nın talim avlusu geniş kaldı', notes: ['15. seviyede tek gözetleme kulesi eklenirken koğuş cephesi artık daralmıyor. Açık avlu, kapı, arsa ve kayıtlar korunuyor.'] },
   { version: '0.181.0', date: '7 Aralık 2026', title: 'Cami’nin revakı genişledi', notes: ['Beşinci seviyede üç kemerli geniş revak ve taş merdiven görünür. Cami yükselirken tabanı daralmaz; aynı arsa, yol ve kayıt korunur.'] },
   { version: '0.180.0', date: '7 Aralık 2026', title: 'Dar ekran stilleri sadeleşti', notes: ['Kaynak şeridi ve alt menünün stilleri tek yerde toplandı. Dar ekranlarda tekrarlanan beş kural kaldırıldı; ekran düzeni, dokunma davranışı ve kayıtlar değişmedi.'] },
   { version: '0.179.0', date: '7 Aralık 2026', title: 'Eski harita ve yapı prototipleri arşivlendi', notes: ['Yerini yeni çizimlere bırakan 22 görsel arşive alındı: Yalnız incelemede kullanılan arazi önizlemesi de üretimden ayrıldı. Toplam yaklaşık 6,9 MB ham görsel artık yayın paketine girmiyor.', 'Etkin Cami, Medrese, arazi ve sur çizimleri ile kayıtlar ve çevrimdışı paket aynı.'] },
