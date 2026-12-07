@@ -8,7 +8,7 @@ doğrulandığı anlamına gelmez. Oyunun tamamı için kapsam iddiası yoktur.
 | İşlem | Motor / kayıt kanıtı | Oyuncu akışı | Açık kanıt |
 | --- | --- | --- | --- |
 | Yeni oyun ve ilk hedefler | `first-ten.test.ts`, `engine.test.ts`: koşullar ve çift ödül engeli | `first-ten-qa.cjs`: rehber, ilk işçi/araştırma ve sefer | Fiziksel oyuncu oturumu 6.01/6.08 |
-| İnşaat ve sıra | `engine.test.ts`: arsa kilidi, sıra sınırı, tek ücret/tamamlama, eski sıra göçü | `construction-clarity-qa.cjs`: yer seçimi, vazgeçme, onay ve dolu sıra; `first-ten-qa.cjs`: ilk yükseltme | İki iş sıradayken kapat, ilk bitişte yeniden aç, ikinci bitişi tek kez doğrula; yapım testi CI güvencesini genişlet |
+| İnşaat ve sıra | `engine.test.ts`: arsa kilidi, sıra sınırı, tek ücret/tamamlama, eski sıra göçü | `construction-clarity-qa.cjs`: yer seçimi, vazgeçme, onay ve dolu sıra; `first-ten-qa.cjs`: ilk yükseltme; `construction-reopen-qa.cjs`: iki yükseltme, sıra, tek ücret ve tek gerçekleşme | Yapım öncesi yer seçimi testini yayın kontrolüne ekle |
 | Araştırma | `engine.test.ts`, `shared-empire.test.ts`: kalıcı etki ve şehirler arası tekrar engeli | `research-reopen-qa.cjs`: iki şehir, tek ücret, erken açılışta aynı süre, kolonide ikinci başlatma kapalı, iki kapanıştan sonra keşif ortak ve günlük tek | Fiziksel cihazda yaşam döngüsü 6.09 |
 | Ticaret ve takas | `market-refund.test.ts`, `exchange-preview.test.ts`: eşya iadesi, kapasite ve üst sınır | `market-qa.cjs`, `refund-qa.cjs`, `exchange-qa.cjs`: teklif ve takas gerçek kontrolleri | Kısmi teklif alımı / geri çekimi sırasında kaydı yeniden açıp satılan ve kalan miktarı karşılaştır |
 | Koloni ve nakliye | `empire.test.ts`, `shipment-preview.test.ts`: koloni maliyeti, yük ve kapasite | `island-settlement-qa.cjs`, `cargo-qa.cjs`: koloni koşulları; dolu ambarda yükü beklet ve yalnızca bir kez teslim et | Başkent taşıma / koloni terk etme onayları, hedef şehir korunması |
@@ -22,5 +22,12 @@ Elleri başlatıldığında 30 ilim bir kez düşer. Koloni ikinci emir veremez.
 Süre dolunca iki şehir keşfi görür; koloni bakiyesi değişmez ve başkentte
 tek tamamlama kaydı bulunur. Bu senaryo mobil `first-ten` yayın kontrolünde koşar.
 
-**1.10 açık:** İnşaatın birden çok işle, ticaretin kısmi miktarlarla ve geri
-dönüşü olmayan koloni kararlarının kayıtla yeniden açılması ayrı kanıt bekliyor.
+İnşaat kabulü: 360, 390, 430 px; yalnız ilk girişte kurulum kaydı yüklenir.
+Vezir → İnşa defteri → Kurulu üzerinden Divanhane ve Konaklar yükseltilir.
+Her emir için kereste yalnız bir kez düşer; iki zaman penceresi ve arsa
+kimlikleri kapanışta korunur. Ara açılışta yalnız Divanhane bitmiştir,
+Vezir Konaklar’ın çalıştığını gösterir. Son iki açılışta seviye artışları,
+kayıt saatleri ve günlük tekrar etmez. Mobil `first-ten` kontrolünde koşar.
+
+**1.10 açık:** Kısmi ticaret ve geri dönüşü olmayan koloni kararlarının
+kayıtla yeniden açılması başta olmak üzere açık kanıt sütununu takip et.
