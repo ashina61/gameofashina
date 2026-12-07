@@ -184,8 +184,18 @@ async function main() {
     // navigator.onLine can still be true for the emulator's virtual interface.
     await page.getByRole('button', { name: 'Hikâyeye başla', exact: true }).waitFor()
     record('Installed WebView reaches the bundled title screen in airplane mode')
-    await page.getByRole('button', { name: 'Hikâyeye başla', exact: true }).click()
+    // The API 36 screenshot showed this button on screen even while CDP
+    // reported it outside the viewport. Use Android's accessibility bounds
+    // and a physical-coordinate tap; still require the form to actually open.
+    const entryLabel = 'Hikâyeye başla'
+    const entryPoint = await until('visible Android title action', async () => {
+      const xml = pickerXml()
+      if (xml) await fs.writeFile(path.join(OUT, 'title-accessibility.xml'), xml)
+      return pickerPoint(xml, [entryLabel], null)
+    })
+    tapPoint(entryPoint)
     await page.getByLabel('Hükümdarın adı').fill(RULER)
+    record('Android touch opens the new-city form from the title screen')
     await page.locator('#title-city').fill(CITY)
     await page.locator('.title-form button[type="submit"]').click()
     // New-game setup enters the city directly; the inline guide stays available.
