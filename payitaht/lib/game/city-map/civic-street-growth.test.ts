@@ -6,13 +6,13 @@ import sharp from 'sharp'
 import { BUILDING_VISUAL_MILESTONES } from './building-visual-milestones'
 import { buildingRoadClear, cityArtOutline, cityBuildingArtFrame, cityBuildingImage, cityBuildingTextureKey, parcelContainsPoint, PARCEL_PLOTS } from './parcel-city'
 
-const ids=['muze','carsi','hamam'] as const
+const ids=['muze','carsi','hamam','ormanci','mimar','gozlukcu'] as const
 function span(points: {x:number}[]) {
  const xs=points.map(p=>p.x)
  return Math.max(...xs)-Math.min(...xs)
 }
 
-test('Museum, Bazaar and Bath have independent assets at all five milestones', () => {
+test('Civic buildings and crafts have independent assets at all five milestones', () => {
  for(const id of ids)for(const size of ['sm','full'] as const){
   const hashes = new Set<string>()
   const paths = new Set<string>()
@@ -52,7 +52,7 @@ test('Civic silhouettes and real cutout pixels stay inside 24 plots in both dire
     assert.ok(edge.every(q=>parcelContainsPoint(plot,{x:f.left+(flip?1-q.x:q.x)*f.width,y:f.top+q.y*f.height},2)),key)
     assert.ok(buildingRoadClear(f.polygon),key)
     const w=span(f.polygon)
-    assert.ok(w>=(id==='muze'&&level===1?120:130),key)
+    assert.ok(w>=(level===1?120:130),key)
     assert.ok((prev.get(pair)??0)<=w+2,`${key}: visible width regressed ${prev.get(pair)}→${w}`)
     prev.set(pair,w)
    }
