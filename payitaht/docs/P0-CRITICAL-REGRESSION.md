@@ -10,7 +10,7 @@ doğrulandığı anlamına gelmez. Oyunun tamamı için kapsam iddiası yoktur.
 | Yeni oyun ve ilk hedefler | `first-ten.test.ts`, `engine.test.ts`: koşullar ve çift ödül engeli | `first-ten-qa.cjs`: rehber, ilk işçi/araştırma ve sefer | Fiziksel oyuncu oturumu 6.01/6.08 |
 | İnşaat ve sıra | `engine.test.ts`: arsa kilidi, sıra sınırı, tek ücret/tamamlama, eski sıra göçü | `construction-clarity-qa.cjs`: yer seçimi, vazgeçme, onay ve dolu sıra; `first-ten-qa.cjs`: ilk yükseltme; `construction-reopen-qa.cjs`: iki yükseltme, sıra, tek ücret ve tek gerçekleşme | Yapım öncesi yer seçimi testini yayın kontrolüne ekle |
 | Araştırma | `engine.test.ts`, `shared-empire.test.ts`: kalıcı etki ve şehirler arası tekrar engeli | `research-reopen-qa.cjs`: iki şehir, tek ücret, erken açılışta aynı süre, kolonide ikinci başlatma kapalı, iki kapanıştan sonra keşif ortak ve günlük tek | Fiziksel cihazda yaşam döngüsü 6.09 |
-| Ticaret ve takas | `market-refund.test.ts`, `exchange-preview.test.ts`: eşya iadesi, kapasite ve üst sınır | `market-qa.cjs`, `refund-qa.cjs`, `exchange-qa.cjs`: teklif ve takas kontrolleri; `market-reopen-qa.cjs`: kısmi satış, tek ödeme ve kalanın kayıttan geri çekimi | Rakipten satın alınan malın teslimatını ve geri yüklemesini birleştiren oyuncu akışı |
+| Ticaret ve takas | `market-refund.test.ts`, `exchange-preview.test.ts`: eşya iadesi, kapasite ve üst sınır | `market-qa.cjs`, `refund-qa.cjs`, `exchange-qa.cjs`: teklif ve takas kontrolleri; `market-reopen-qa.cjs`: kısmi satış ve geri çekim; `rival-delivery-qa.cjs`: rakipten alış, bekleme, doğru şehirde tek teslimat | Rakibe satıştan sonra beklenen akçe teslimatının yeniden açılışı |
 | Koloni ve nakliye | `empire.test.ts`, `shipment-preview.test.ts`: koloni maliyeti, yük ve kapasite | `island-settlement-qa.cjs`, `cargo-qa.cjs`: koloni koşulları; dolu ambarda yalnız bir kez teslim; `colony-decision-qa.cjs`: üç şehirde vazgeçme, başkent taşıma ve koloni terkinden sonra tekrar açılış | Başka şehirde devam eden sefer veya nakliyenin başkent değişiminden etkilenmemesi |
 | Asker eğitimi ve sefer | `engine.test.ts`, `expeditions.test.ts`, `live-battle.test.ts`, `naval.test.ts`: nüfus, maliyet, rapor, geri çekilme ve deniz | `troops-qa.cjs`, `combat-reopen-qa.cjs`: eğitim ve iki tur ortasında kapanış; sağ kalan, rapor ve ganimet bir kez | Geri çekilme ve deniz seferi yeniden açılışında oyuncu akışı |
 | Kayıt, çevrimdışı, PWA | `save-storage.test.ts`, `save-history.test.ts`, `save-stress.test.ts`, `offline-production.test.ts`, `pwa-cache.test.ts` | `offline-production-qa.cjs`, `offline-qa.cjs`, `pwa-update-qa.cjs`; Android emülatöründe yerel JSON dışa/içe aktarım | Fiziksel cihazlar 6.08/6.09/7.03; başarısız içe aktarımın dosya arayüzünden yeniden açılışta kontrolü |
@@ -42,5 +42,11 @@ Saray kurulur, yalnız hedef koloni terk edilir, 3 gemi başkente bir kez
 döner. Eski başkent ve yeni başkent kalır, başkent terk edilemez. Mobil
 `island-settlement` kontrolünde koşar.
 
-**1.10 açık:** Rakipten beklenen teslimat ve diğer yeniden açılış
-durumları için açık kanıt sütununu takip et.
+Rakipten alış kabulü: 360, 390, 430 px; koloninin Ticaret Merkezi’nden
+260 kereste 572 akçeye alınır. Bir kez ödeme yapılır; yoldaki yük ve
+saat erken yeniden açılışta aynıdır. Başkent seçili olsa da teslimat
+yalnız alıcı koloniye gider. İki yeniden açılışta mal artışı
+tekrarlanmaz. Mobil `market` kontrolünde koşar.
+
+**1.10 açık:** Rakibe satıştan sonra beklenen akçe ve diğer yeniden
+açılış durumları için açık kanıt sütununu takip et.
