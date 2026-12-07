@@ -5,8 +5,7 @@ import { buildingVisualMilestone, type BuildingVisualMilestone } from './buildin
 // because its cutout is wide. The plot and road always cap this budget.
 const streetWidths: Readonly<Record<string, number>> = {
  kereste: 198, barutane: 176, harita_arsivi: 201, simyahane: 184,
- gozlukcu: 173, mahzen: 172, bagci: 182, ormanci: 179,
- mimar: 182, siginak: 191,
+ mahzen: 172, bagci: 182, siginak: 191,
  karagoz: 202, tekke: 211,
  mabet: 224, tophane: 220, depo: 224,
  ticaret_merkezi: 224,
@@ -16,6 +15,9 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  muze: {1:155,5:181,10:207,15:225,20:236},
  carsi: {1:150,5:175,10:200,15:227,20:240},
  hamam: {1:145,5:169,10:194,15:216,20:229},
+ ormanci: {1:142,5:161,10:179,15:193,20:210},
+ mimar: {1:144,5:163,10:182,15:196,20:213},
+ gozlukcu: {1:138,5:155,10:173,15:190,20:206},
  ambar: {1:211,5:217,10:225,15:229,20:232},
  divan: {1:252,5:256,10:260,15:264,20:270},
  saray: {1:196,5:200,10:208,15:216,20:228},

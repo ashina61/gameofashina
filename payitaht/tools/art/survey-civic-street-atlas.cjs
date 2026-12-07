@@ -3,9 +3,10 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const sharp=require('sharp')
-const file='lib/game/city-map/civic-street-growth-art.json'
+const book=process.argv[2]==='--crafts' ? 'craft' : 'civic-street'
+const file=`lib/game/city-map/${book}-growth-art.json`
 const root='public/images/game/buildings/parcel-growth'
-const stages={muze:[1,5,15,20],carsi:[1,5,10,20],hamam:[1,5,10,20]}
+const stages=book==='craft' ? {ormanci:[1,10,15,20],mimar:[1,10,15,20],gozlukcu:[1,10,15,20]} : {muze:[1,5,15,20],carsi:[1,5,10,20],hamam:[1,5,10,20]}
 
 function hull(points){
  points.sort(([a,b],[c,d])=>a-c||b-d)
@@ -68,10 +69,10 @@ async function encode(image,abs,width,quality) {
   .webp({quality,effort:5,alphaQuality:100}).toFile(abs)
 }
 async function main(){
- const sources=process.argv.slice(2)
- assert.ok(sources.length&&sources.every(s=>/^(muze|carsi|hamam)=/.test(s)), 'Usage: survey-civic-street-atlas.cjs muze=museum.png carsi=market.png hamam=bath.png')
+ const sources=process.argv.slice(book==='craft' ? 3 : 2)
+ assert.ok(sources.length&&sources.every(s=>Object.hasOwn(stages,s.split('=',1)[0]) && s.includes('=')), 'Usage: survey-civic-street-atlas.cjs [--crafts] building=atlas.png')
  const out=JSON.parse(await fs.readFile(file,'utf8'))
- const preserved={muze:10,carsi:15,hamam:15}
+ const preserved=book==='craft' ? {ormanci:5,mimar:5,gozlukcu:5} : {muze:10,carsi:15,hamam:15}
  for(const arg of sources){
   const [id,source]=arg.split('=',2),levels=stages[id]
   const level=preserved[id],original=out[id]?.[level]
