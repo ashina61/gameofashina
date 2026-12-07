@@ -43,7 +43,12 @@ async function check(browser,{id,level,width,facing,index}){
    const b=JSON.parse(document.documentElement.dataset.parcelReview??'[]').find(p=>p.id===id)
    return b&&JSON.stringify(b.outline)!==outline
   },{id,outline:JSON.stringify(before.outline)})
-  assert.equal((await read()).index,index);assert.ok(hasLoaded(finalArt))
+  const settled=await read()
+  assert.equal(settled.index,index);assert.ok(hasLoaded(finalArt))
+  if(id==='medrese'&&level>=15){
+   const front=points=>Math.max(...points.map(p=>p.y))
+   assert.ok(front(settled.outline)-front(settled.ground)<=3,'ground contact must reach the visible front feet')
+  }
   const {x,y}=parcelPlot(index).center
   await page.evaluate(({x,y})=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail:{x,y,zoom:1.25}})),{x,y})
   await page.clock.runFor(220)

@@ -43,6 +43,13 @@ test('new Medrese art has a real transparent silhouette and leaves existing parc
       assert.ok(Math.abs(f.width/f.height-width/height)<1e-8)
       assert.ok(f.polygon.every(q=>parcelContainsPoint(p,q,2))&&f.groundPolygon.every(q=>parcelContainsPoint(p,q,2)),`Medrese ${level}/${size} overflow on ${p.index}`)
       assert.ok(buildingRoadClear(f.polygon),`Medrese ${level}/${size} would cover the road near ${p.index}`)
+      if (level >= 15) {
+        const front = (points: { y: number }[]) => Math.max(...points.map(q => q.y))
+        // The open wings end near the bottom of the sprite. A pin higher up
+        // must not drag the label and contact shade above those actual feet.
+        assert.ok(f.groundPolygon.every(q => q.y >= f.top + f.height * .52), `Medrese ${level}/${size} rear contact sits on the arcade, not its feet on ${p.index}`)
+        assert.ok(front(f.polygon) - front(f.groundPolygon) <= 3, `Medrese ${level}/${size} front foot not surveyed on ${p.index}`)
+      }
     }
   }
 })
