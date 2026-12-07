@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.180.0', date: '7 Aralık 2026', title: 'Dar ekran stilleri sadeleşti', notes: ['Kaynak şeridi ve alt menünün stilleri tek yerde toplandı. Dar ekranlarda tekrarlanan beş kural kaldırıldı; ekran düzeni, dokunma davranışı ve kayıtlar değişmedi.'] },
   { version: '0.179.0', date: '7 Aralık 2026', title: 'Eski harita ve yapı prototipleri arşivlendi', notes: ['Yerini yeni çizimlere bırakan 22 görsel arşive alındı: Yalnız incelemede kullanılan arazi önizlemesi de üretimden ayrıldı. Toplam yaklaşık 6,9 MB ham görsel artık yayın paketine girmiyor.', 'Etkin Cami, Medrese, arazi ve sur çizimleri ile kayıtlar ve çevrimdışı paket aynı.'] },
   { version: '0.178.0', date: '7 Aralık 2026', title: 'Kullanılmayan bina görselleri arşive alındı', notes: ['Yerini yeni çizimlere bırakan 40 eski bina görseli saklandı ama oyun paketinden çıkarıldı. Bu dosyalar ham pakette yaklaşık 8,3 MB yer kaplıyordu.', 'Etkin bina çizimleri, çevrimdışı paket ve kayıtlar değişmedi.'] },
   { version: '0.177.0', date: '7 Aralık 2026', title: 'Mobil arayüzün stil dosyaları sadeleşti', notes: ['Hazine, Halk ve Yerleşimler aynı sırayla yüklenen bir stil dosyasına taşındı. Altı birebir tekrar temizlendi.', 'Oyun kuralları, kayıt ve ekonomi değişmedi. Nakliye ve savaşın yeniden açılış testleri genişletildi.'] },
