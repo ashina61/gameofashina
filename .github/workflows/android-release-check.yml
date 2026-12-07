@@ -77,6 +77,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          cache: gradle
+          cache-dependency-path: |
+            payitaht/android/**/*.gradle*
+            payitaht/android/gradle.properties
+            payitaht/android/gradle/wrapper/gradle-wrapper.properties
+            payitaht/pnpm-lock.yaml
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
@@ -86,12 +92,12 @@ jobs:
           PAYITAHT_VERSION_CODE: '999999'
         run: |
           chmod +x gradlew
-          ./gradlew bundleRelease --no-daemon --stacktrace
+          bash ../tools/gradle-ci.sh bundleRelease --no-daemon --stacktrace
       - name: Verify release bundle exists
         run: test -s android/app/build/outputs/bundle/release/app-release.aab
       - name: Build installable device-test APK
         working-directory: payitaht/android
-        run: ./gradlew assembleDebug --no-daemon --stacktrace
+        run: bash ../tools/gradle-ci.sh assembleDebug --no-daemon --stacktrace
       - name: Upload device-test APK
         uses: actions/upload-artifact@v4
         with:
