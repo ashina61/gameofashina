@@ -13,21 +13,21 @@
     "ticaret_merkezi": "Two-storey merchant hall, projecting timber windows, goods, large brass weighing scale and market tower, no domes."
   },
   "outputs": [
-    "public/images/game/buildings/master-v5/hamam.webp",
-    "public/images/game/buildings/master-v5/hamam-sm.webp",
-    "public/images/game/buildings/master-v5/medrese.webp",
-    "public/images/game/buildings/master-v5/medrese-sm.webp",
-    "public/images/game/buildings/master-v5/muze.webp",
-    "public/images/game/buildings/master-v5/muze-sm.webp",
-    "public/images/game/buildings/master-v5/kahvehane.webp",
-    "public/images/game/buildings/master-v5/kahvehane-sm.webp",
-    "public/images/game/buildings/master-v5/saray.webp",
-    "public/images/game/buildings/master-v5/saray-sm.webp",
-    "public/images/game/buildings/master-v5/tekke.webp",
-    "public/images/game/buildings/master-v5/tekke-sm.webp",
-    "public/images/game/buildings/master-v5/gozlukcu.webp",
-    "public/images/game/buildings/master-v5/gozlukcu-sm.webp",
-    "public/images/game/buildings/master-v5/ticaret_merkezi.webp",
-    "public/images/game/buildings/master-v5/ticaret_merkezi-sm.webp"
+    "docs/archive/building-masters/master-v5/hamam.webp",
+    "docs/archive/building-masters/master-v5/hamam-sm.webp",
+    "docs/archive/building-masters/master-v5/medrese.webp",
+    "docs/archive/building-masters/master-v5/medrese-sm.webp",
+    "docs/archive/building-masters/master-v5/muze.webp",
+    "docs/archive/building-masters/master-v5/muze-sm.webp",
+    "docs/archive/building-masters/master-v5/kahvehane.webp",
+    "docs/archive/building-masters/master-v5/kahvehane-sm.webp",
+    "docs/archive/building-masters/master-v5/saray.webp",
+    "docs/archive/building-masters/master-v5/saray-sm.webp",
+    "docs/archive/building-masters/master-v5/tekke.webp",
+    "docs/archive/building-masters/master-v5/tekke-sm.webp",
+    "docs/archive/building-masters/master-v5/gozlukcu.webp",
+    "docs/archive/building-masters/master-v5/gozlukcu-sm.webp",
+    "docs/archive/building-masters/master-v5/ticaret_merkezi.webp",
+    "docs/archive/building-masters/master-v5/ticaret_merkezi-sm.webp"
   ]
 }

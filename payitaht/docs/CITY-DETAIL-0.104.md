@@ -8,7 +8,7 @@ Eski 1536×1024 master dört 768×512 bölgeye ayrıldı; her bölge imagegen il
 
 `public/images/game/terrain/master-detail-v1/{nw,ne,sw,se}.webp`: toplam yaklaşık 3 MiB aktarım ve 24 MiB açılmış RGBA doku. Gerçek telefon pil/ısı ölçümü yapılmadı.
 
-Yeni kahvehane: geniş oturma avlusu, alçak kiremit çatılar, bakır takımlar ve giriş merdiveni. `public/images/game/buildings/master-v3/kahvehane.webp` (1280px), `kahvehane-sm.webp` (640px). Şeffaf dış kenarlar trimlendi, alpha korunarak WebP kodlandı. Şehir/katalog/önizleme ortak `masterBuildingImage` kullanır. Yedi bina master modülü kullanıyor; diğer eski yapılar henüz bu aileye geçirilmedi.
+Yeni kahvehane: geniş oturma avlusu, alçak kiremit çatılar, bakır takımlar ve giriş merdiveni. `docs/archive/building-masters/master-v3/kahvehane.webp` (1280px), `kahvehane-sm.webp` (640px). Şeffaf dış kenarlar trimlendi, alpha korunarak WebP kodlandı. Şehir/katalog/önizleme ortak `masterBuildingImage` kullanır. Yedi bina master modülü kullanıyor; diğer eski yapılar henüz bu aileye geçirilmedi.
 
 ## Üretim promptları
 

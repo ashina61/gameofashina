@@ -61,3 +61,12 @@ bildirimler ve koşul bağlamları aynı sırada; 75 yerel import 73 oldu.
 69-civic-register.css, 70-treasury-register.css ve
 71-population-register.css adları önceki tasarım notlarında geçebilir.
 Kayıt, üretim ve oyun kuralları değişmedi. Bu paket 1.04'ün bir adımıdır.
+
+## 0.178: Eski bina prototipleri
+
+Güncel sahnenin, yedek çizimin, bağımsız sayfaların ve çevrimdışı paketin
+kullanmadığı üç eski paket (master-v3/v5/v8) arşive taşındı. 40 dosya,
+8.268.028 bayt, kaynakta SHA-256 ile değişmeden doğrulanıyor. Android ve
+web dışa aktarımı public dışındaki arşivi taşımaz. Etkin çizim, ekonomi ve
+kayıt şeması değişmedi. Kalan tarama uyarıları tek tek değerlendirilmelidir;
+bunlar silme listesi değildir ve 1.05 bütünüyle tamamlanmış sayılmaz.
