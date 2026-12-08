@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import sharp from 'sharp'
+import { plotFits } from '../core/rules'
+import type { BuildingId } from '../core/types'
 import terrainTiles from './terrain-tiles.json'
 import { cityEntranceRoute } from './entrance-paths'
 import { CITY_ROADS, PARCEL_PLOTS, cityBuildingArtFrame, cityArtOutline, cityBuildingImage, parcelContainsPoint, type ParcelPoint } from './parcel-city'
@@ -75,7 +77,11 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
  const productionApproaches=[...productionPlots.map(plot=>['simyahane',plot] as const),...cellarPlots.map(plot=>['mahzen',plot] as const)]
  const artisanPlots=[1,2,5,6,7,9,10,11,12,14,17,18,20,21,22]
  const artisanApproaches=artisanPlots.flatMap(plot => (plot===20 ? ['ormanci'] : plot===7 ? ['ormanci','gozlukcu'] : ['ormanci','gozlukcu','mimar']).map(id=>[id,plot] as const))
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches] as const){
+ const commercePlots=[1,2,5,6,7,9,10,11,12,14,17,18,20,21,22]
+ const commerceKinds=['ticaret_merkezi','depo','harita_arsivi'] as const satisfies readonly BuildingId[]
+ const commerceApproaches=commercePlots.flatMap(plot => commerceKinds.filter(id=>!(plot===7&&id==='ticaret_merkezi')).map(id=>[id,plot] as const))
+ for(const [id,plot] of commerceApproaches) assert.ok(plotFits(plot,id), `${id} must be legal on parcel ${plot}`)
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches,...commerceApproaches] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -104,6 +110,8 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
     for(const unsupported of [13,15,16,19,23,24])assert.equal(cityEntranceRoute(id,unsupported,level,flip,frame),null)
     assert.equal(cityEntranceRoute('mimar',7,level,flip,frame),null)
     assert.equal(cityEntranceRoute('mimar',20,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('ticaret_merkezi',7,level,flip,frame),null)
+    for(const coast of [25,26,27,28])for(const id of commerceKinds)assert.equal(cityEntranceRoute(id,coast,level,flip,frame),null)
     assert.equal(cityEntranceRoute('gozlukcu',20,level,flip,frame),null)
     assert.equal(cityEntranceRoute('mabet',plot,level,flip,frame),null)
     for(const blocked of [7,18,20,21])assert.equal(cityEntranceRoute('mahzen',blocked,level,flip,frame),null)

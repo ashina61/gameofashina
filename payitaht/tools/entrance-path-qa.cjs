@@ -124,6 +124,23 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkCommerceLayouts() {
+      const layouts = [
+        [['ticaret_merkezi', 6], ['depo', 2], ['harita_arsivi', 9]],
+        [['ticaret_merkezi', 11], ['depo', 12], ['harita_arsivi', 14]],
+        [['ticaret_merkezi', 20], ['depo', 7], ['harita_arsivi', 21]],
+        [['ticaret_merkezi', 17], ['depo', 10], ['harita_arsivi', 18]],
+        [['ticaret_merkezi', 22], ['depo', 21], ['harita_arsivi', 5]],
+      ]
+      for (const [i, [w, l, flip]] of cases.entries()) {
+        await check(b, w, l, flip, layouts[i], `commerce-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'depo', 12)
+    }
+    if (process.env.ENTRANCE_QA_COMMERCE_ONLY === '1') {
+      await checkCommerceLayouts()
+      return
+    }
     async function checkArtisanLayouts() {
       const layouts = [
         [['ormanci', 6], ['gozlukcu', 2], ['mimar', 9]],
@@ -260,6 +277,7 @@ async function main() {
     await checkWorkshopLayouts()
     await checkProductionLayouts()
     await checkArtisanLayouts()
+    await checkCommerceLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
