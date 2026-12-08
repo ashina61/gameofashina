@@ -19,19 +19,23 @@ const doors:Readonly<Record<string,Doors>>={
  ambar:{front:[[.22,.708],[.119,.822],[.11,.805],[.31,.909],[.16,.869]],mirroredBay:[[.817,.733],[.85,.917],[.854,.89],[.77,.916],[.639,.953]]},
  hamam:{front:[[.315,.918],[.228,.929],[.20,.926],[.176,.944],[.157,.919]]},
  kisla:{front:[[.24,.931],[.389,.929],[.376,.898],[.419,.895],[.43,.873]]},
+ // Courtyard variants connect at the outer threshold, not past the fountain.
+ cami:{front:[[.312,.911],[.353,.955],[.271,.955],[.284,.916],[.414,.93]]},
+ muze:{front:[[.275,.95],[.197,.921],[.17,.901],[.546,.935],[.514,.926]]},
+ elcilik:{front:[[.339,.876],[.248,.871],[.312,.95],[.436,.99],[.399,.906]]},
 }
 
 // Street contacts and obstacle-free approach corridors belong to the plot.
 // Do not draw an unreviewed entrance across rocks, water or other plots.
 const approaches:Readonly<Record<number,Approach>>={
- 2:{reviewedBuildings:['konut','carsi'],joints:[{x:1380,y:672}]},
+ 2:{reviewedBuildings:['konut','carsi','cami','muze','elcilik'],joints:[{x:1380,y:672}]},
  3:{reviewedBuildings:['medrese'],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
  4:{reviewedBuildings:['kereste'],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
  5:{reviewedBuildings:['carsi','konut'],joints:[{x:1640,y:414}]},
  7:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:6,joints:[{x:2304,y:800},{x:2295,y:830}]},
  8:{reviewedBuildings:['ambar'],stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
- 9:{reviewedBuildings:['hamam'],joints:[{x:892,y:1016}]},
- 11:{reviewedBuildings:['kisla'],joints:[{x:2312,y:1070}]},
+ 9:{reviewedBuildings:['hamam','cami','muze','elcilik'],joints:[{x:892,y:1016}]},
+ 11:{reviewedBuildings:['kisla','cami','muze','elcilik'],joints:[{x:2312,y:1070}]},
  18:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:457,y:842}]},
  20:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:2702,y:853}]},
  22:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:12,joints:[{x:2725,y:1157},{x:2690,y:1202}]},

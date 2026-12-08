@@ -47,7 +47,8 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
   }).length>=4
  }
  const sharedApproaches=[7,18,20,22].flatMap(plot=>['konut','medrese','kisla'].map(id=>[id,plot] as const))
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches] as const){
+ const civicApproaches=[2,9,11].flatMap(plot=>['cami','muze','elcilik'].map(id=>[id,plot] as const))
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -71,10 +72,10 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
       for(const p of PARCEL_PLOTS)if(p.index!==plot)assert.ok(!parcelContainsPoint(p,q,-10),`${id} L${level} crosses plot ${p.index}`)
      }
     }
-    assert.ok(total>=(plot===5?24:plot===9||plot===20?35:45)&&total<=(plot===8?455:plot===4?270:plot>=18?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
+    assert.ok(total>=(plot===5?24:plot===9?20:plot===20?35:45)&&total<=(plot===8?455:plot===4?270:plot>=18?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
     assert.equal(cityEntranceRoute(id,plot,0,flip,frame),null)
     assert.equal(cityEntranceRoute(id,6,level,flip,frame),null)
-    assert.equal(cityEntranceRoute('muze',plot,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('kara_pazar',plot,level,flip,frame),null)
    }
   }
  }

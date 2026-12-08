@@ -16,6 +16,8 @@ async function check(browser, width, level, flip, placements = spots, prefix = '
   const e = initialEmpire(Date.now()), g = e.cities[0].game
   g.buildings.divan = 10
   g.claimed = OBJECTIVES.map(o => o.id)
+  // Alternate civic previews use plot 2; move the already-built residence to a free plot.
+  if (placements.some(([id, plot]) => plot === 2 && id !== 'konut') && !placements.some(([id]) => id === 'konut')) g.placement.konut = 5
   for (const [id, plot] of placements) { g.buildings[id] = level; g.placement[id] = plot }
   if (flip) g.flips = placements.map(([id]) => id)
   const context = await browser.newContext({
@@ -108,28 +110,41 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
-    const newLayouts = [
-      [['konut', 7], ['medrese', 18], ['kisla', 20]],
-      [['konut', 18], ['medrese', 20], ['kisla', 22]],
-      [['konut', 20], ['medrese', 22], ['kisla', 7]],
-      [['konut', 22], ['medrese', 7], ['kisla', 18]],
+    const civicLayouts = [
+      [['cami', 2], ['muze', 9], ['elcilik', 11]],
+      [['cami', 9], ['muze', 11], ['elcilik', 2]],
+      [['cami', 11], ['muze', 2], ['elcilik', 9]],
     ]
-    // Each layout moves all three buildings to another legal land parcel.
-    // Test the scattered routes at three widths and both sprite facings.
+    if (process.env.ENTRANCE_QA_CIVIC_ONLY !== '1') {
+      const newLayouts = [
+        [['konut', 7], ['medrese', 18], ['kisla', 20]],
+        [['konut', 18], ['medrese', 20], ['kisla', 22]],
+        [['konut', 20], ['medrese', 22], ['kisla', 7]],
+        [['konut', 22], ['medrese', 7], ['kisla', 18]],
+      ]
+      // Each layout moves all three buildings to another legal land parcel.
+      // Test the scattered routes at three widths and both sprite facings.
+      if (process.env.ENTRANCE_QA_SHARED_ONLY !== '1') {
+        for (const [w, l, flip] of cases) await check(b, w, l, flip)
+      }
+      for (const [i, layout] of newLayouts.entries()) {
+        const [w, l, flip] = cases[i]
+        await check(b, w, l, flip, layout, `shared-${i}-`)
+      }
+      await check(b, 430, 20, true, newLayouts[0], 'shared-0-')
+    }
     if (process.env.ENTRANCE_QA_SHARED_ONLY !== '1') {
-      for (const [w, l, flip] of cases) await check(b, w, l, flip)
+      for (const [i, [w,l,flip]] of cases.entries()) {
+        await check(b, w, l, flip, civicLayouts[i % civicLayouts.length], `civic-${i}-`)
+      }
     }
-    for (const [i, layout] of newLayouts.entries()) {
-      const [w, l, flip] = cases[i]
-      await check(b, w, l, flip, layout, `shared-${i}-`)
-    }
-    await check(b, 430, 20, true, newLayouts[0], 'shared-0-')
-    if (process.env.ENTRANCE_QA_SHARED_ONLY === '1') return
+    if (!baseline && process.env.ENTRANCE_QA_CIVIC_ONLY === '1') await checkConstruction(b, 'muze', 11)
+    if (process.env.ENTRANCE_QA_SHARED_ONLY === '1' || process.env.ENTRANCE_QA_CIVIC_ONLY === '1') return
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
     }
-    if (!baseline) for (const [id, plot] of [['medrese', 3], ['ambar', 8], ['carsi', 2], ['konut', 18]]) await checkConstruction(b, id, plot)
+    if (!baseline) for (const [id, plot] of [['medrese', 3], ['ambar', 8], ['carsi', 2], ['konut', 18], ['muze', 11]]) await checkConstruction(b, id, plot)
   }
   finally { await b.close() }
 }
