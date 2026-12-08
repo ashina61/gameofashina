@@ -239,7 +239,7 @@ async function main() {
         const expected = cityBuildingImage(id,8,undefined,'full')
         if (![...buildingStageLoads].some(url => url.endsWith(expected))) throw new Error(`${label}: missing current ${id} art: ${expected}`)
       }
-      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'kereste-5.webp', 'ambar-5.webp', path.basename(cityBuildingImage('marangoz',8,undefined,'full')), path.basename(cityBuildingImage('tasci',8,undefined,'full')), 'bagci.webp', 'tophane.webp', 'simyahane.webp', path.basename(cityBuildingImage('camci',8,undefined,'full')), 'mahzen.webp', 'barutane.webp']) {
+      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'kereste-5.webp', 'ambar-5.webp', path.basename(cityBuildingImage('marangoz',8,undefined,'full')), path.basename(cityBuildingImage('tasci',8,undefined,'full')), path.basename(cityBuildingImage('bagci',8,undefined,'full')), 'tophane.webp', path.basename(cityBuildingImage('simyahane',8,undefined,'full')), path.basename(cityBuildingImage('camci',8,undefined,'full')), path.basename(cityBuildingImage('mahzen',8,undefined,'full')), 'barutane.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
       const specialists = path.join(out, `city-crafts-upgrade-${label}.png`)

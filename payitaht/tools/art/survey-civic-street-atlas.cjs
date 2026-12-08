@@ -3,10 +3,10 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const sharp=require('sharp')
-const book=process.argv[2]==='--crafts' ? 'craft' : 'civic-street'
+const book=process.argv[2]==='--produce' ? 'produce' : process.argv[2]==='--crafts' ? 'craft' : 'civic-street'
 const file=`lib/game/city-map/${book}-growth-art.json`
 const root='public/images/game/buildings/parcel-growth'
-const stages=book==='craft' ? {ormanci:[1,10,15,20],mimar:[1,10,15,20],gozlukcu:[1,10,15,20]} : {muze:[1,5,15,20],carsi:[1,5,10,20],hamam:[1,5,10,20]}
+const stages=book==='produce' ? {bagci:[1,10,15,20],mahzen:[1,10,15,20],simyahane:[1,10,15,20]} : book==='craft' ? {ormanci:[1,10,15,20],mimar:[1,10,15,20],gozlukcu:[1,10,15,20]} : {muze:[1,5,15,20],carsi:[1,5,10,20],hamam:[1,5,10,20]}
 
 function hull(points){
  points.sort(([a,b],[c,d])=>a-c||b-d)
@@ -69,17 +69,23 @@ async function encode(image,abs,width,quality) {
   .webp({quality,effort:5,alphaQuality:100}).toFile(abs)
 }
 async function main(){
- const sources=process.argv.slice(book==='craft' ? 3 : 2)
- assert.ok(sources.length&&sources.every(s=>Object.hasOwn(stages,s.split('=',1)[0]) && s.includes('=')), 'Usage: survey-civic-street-atlas.cjs [--crafts] building=atlas.png')
+ const sources=process.argv.slice(book==='civic-street' ? 2 : 3)
+ const sourceArgs=sources.map(arg=>{
+  const [name,source]=arg.split('=',2),[id,stage]=name.split(':',2)
+  const at=stage==null?null:Number(stage)
+  assert.ok(source&&Object.hasOwn(stages,id)&&(at===null||stages[id].includes(at)), 'Usage: survey-civic-street-atlas.cjs [--crafts|--produce] building=atlas.png or building:stage=isolated.png')
+  return {id,at,source}
+ })
+ assert.ok(sourceArgs.length,'Provide at least one sprite source')
  const out=JSON.parse(await fs.readFile(file,'utf8'))
- const preserved=book==='craft' ? {ormanci:5,mimar:5,gozlukcu:5} : {muze:10,carsi:15,hamam:15}
- for(const arg of sources){
-  const [id,source]=arg.split('=',2),levels=stages[id]
+ const preserved=book==='produce' ? {bagci:5,mahzen:5,simyahane:5} : book==='craft' ? {ormanci:5,mimar:5,gozlukcu:5} : {muze:10,carsi:15,hamam:15}
+ for(const {id,at:only,source} of sourceArgs){
+  const levels=only===null?stages[id]:[only]
   const level=preserved[id],original=out[id]?.[level]
   assert.ok(original,`${id} needs its retained stage in the catalogue`)
-  const art=out[id]={[level]:original}
+  const art=only===null?(out[id]={[level]:original}):out[id]
   for(const [i,at] of levels.entries()){
-   const image=await cut(source,i)
+   const image=only===null?await cut(source,i):await sharp(source).trim({background:'#00000000',threshold:28}).png().toBuffer()
    const full=`${id}-${at}.webp`,sm=`${id}-${at}-sm.webp`
    await encode(image,`${root}/${full}`,620,72)
    await encode(image,`${root}/${sm}`,344,72)
