@@ -1,0 +1,74 @@
+/* Real phone-width inspection of the surveyed brownfield-to-street connections. */
+const assert = require('node:assert/strict')
+const fs = require('node:fs/promises')
+const { chromium } = require('playwright')
+const { initialEmpire } = require('../lib/game/empire.ts')
+const { OBJECTIVES } = require('../lib/game/engine.ts')
+const { qaOrigin, seedSave, skipGuide, enterGame, tapCityWorldPoint } = require('./lib/qa.cjs')
+const { PARCEL_PLOTS } = require('../lib/game/city-map/parcel-city.ts')
+
+const out = process.env.ENTRANCE_QA_OUT || 'visual-review/entrance-path'
+const cases = [[360, 1, false], [390, 5, true], [430, 10, false], [360, 15, true], [430, 20, false]]
+const spots = [['konut', 2], ['medrese', 3]]
+const baseline = process.env.ENTRANCE_QA_BASELINE === '1'
+
+async function check(browser, width, level, flip) {
+  const e = initialEmpire(Date.now()), g = e.cities[0].game
+  g.buildings.divan = 10
+  g.claimed = OBJECTIVES.map(o => o.id)
+  for (const [id, plot] of spots) { g.buildings[id] = level; g.placement[id] = plot }
+  if (flip) g.flips = spots.map(([id]) => id)
+  const context = await browser.newContext({
+    viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
+    reducedMotion: 'reduce', serviceWorkers: 'block',
+  })
+  try {
+    await skipGuide(context)
+    await seedSave(context, e)
+    await context.addInitScript(() => localStorage.setItem('payitaht-qa', '1'))
+    const page = await context.newPage(), errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.goto(qaOrigin('ENTRANCE_QA_URL'), { waitUntil: 'domcontentloaded' })
+    await enterGame(page)
+    await page.waitForFunction(ids => {
+      const d = document.documentElement.dataset, found = JSON.parse(d.parcelReview ?? '[]')
+      return !!d.parcelCamera && ids.every(([id, index]) => found.some(p => p.id === id && p.index === index))
+    }, spots)
+    await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
+    await page.getByRole('button', { name: 'Bina etiketlerini gizle', exact: true }).tap()
+    await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    for (const [id, plot] of spots) {
+      const center = PARCEL_PLOTS[plot].center
+      const rev = await page.evaluate(({ x, y }) => {
+        const rev = Number(document.documentElement.dataset.cityReady)
+        document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { x, y: y + 32, zoom: 1.20 } }))
+        return rev
+      }, center)
+      await page.waitForFunction(rev => {
+        const d = document.documentElement.dataset
+        return Number(d.cityReady) > rev && Math.abs(JSON.parse(d.parcelCamera ?? '{}').zoom - 1.20) < .001
+      }, rev)
+      if (!baseline) {
+        const paths = await page.evaluate(() => JSON.parse(document.documentElement.dataset.entranceReview ?? '[]'))
+        const path = paths.find(p => p.plot === plot)
+        assert.ok(path && path.points.length >= 2, `No entrance path for ${id}`)
+        assert.equal(path.id, id)
+        assert.equal(path.flip, flip)
+      }
+      await page.screenshot({ path: `${out}/${width}-L${level}-${id}.png` })
+      await tapCityWorldPoint(page, center)
+      await page.locator(`.building-inspector[data-building="${id}"]`).waitFor({ timeout: 12_000 })
+      await page.getByRole('button', { name: 'Binayı kapat', exact: true }).tap()
+    }
+    assert.deepEqual(errors, [])
+    console.log(`${width}px L${level} ${flip ? 'mirrored' : 'normal'}: both door approaches and building taps`)
+  } finally { await context.close() }
+}
+async function main() {
+  await fs.mkdir(out, { recursive: true })
+  const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
+  try { for (const [w, l, flip] of cases) await check(b, w, l, flip) }
+  finally { await b.close() }
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

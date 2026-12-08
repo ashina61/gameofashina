@@ -1,0 +1,30 @@
+import type { ParcelPoint } from './parcel-city'
+
+type Frame = {left:number;top:number;width:number;height:number}
+type Pair = readonly [number,number]
+type Survey = {
+ id:string
+ door:readonly Pair[]
+ joints:readonly ParcelPoint[]
+}
+
+// Surveyed independently for the five cutouts at each occupied parcel. The
+// other plots are not inferred from distance: that can pave over a rock,
+// neighbouring lot or stream. Slot identity and walking rules stay intact.
+const surveys:Readonly<Record<number,Survey>>={
+ 2:{id:'konut',door:[[.626,.821],[.603,.869],[.547,.864],[.276,.932],[.565,.954]],joints:[{x:1380,y:672}]},
+ 3:{id:'medrese',door:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]],joints:[{x:1296,y:1116},{x:1274,y:1172}]},
+}
+
+export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolean,f:Frame):ParcelPoint[]|null{
+ const survey=surveys[plot]
+ if(!survey||survey.id!==id||level<1||f.width<=0||f.height<=0)return null
+ const stage=level>=20?4:level>=15?3:level>=10?2:level>=5?1:0
+ const [u,v]=survey.door[stage]
+ const door={x:f.left+(flip?1-u:u)*f.width,y:f.top+v*f.height}
+ const [first]=survey.joints
+ if(!Number.isFinite(door.x)||!Number.isFinite(door.y)||door.y+12>=first.y)return null
+ // Step straight out of the doorway before turning toward the street.
+ const step={x:door.x,y:door.y+(first.y-door.y)*.38}
+ return [door,step,...survey.joints]
+}

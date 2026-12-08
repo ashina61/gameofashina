@@ -15,12 +15,15 @@ import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import { lowMotion } from '@/lib/motion'
+import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
+import { paintEntrancePath } from './city/entrance-path'
 
 /** Main game renderer. Engine plot IDs and saved placements never change. */
 export class ParcelCityScene extends CityScene {
   private life?:ParcelLifeLayer
   private lifeFleet:CityLifeFleet=EMPTY_LIFE_FLEET
   wallTextureKeys:string[]=[]
+  private entranceReview:Array<{id:BuildingId;plot:number;flip:boolean;points:ParcelPoint[]}>=[]
   private buildTarget:BuildingId|null=null
   private chosenPlot:number|null=null
   preload(){
@@ -86,7 +89,7 @@ export class ParcelCityScene extends CityScene {
       this.clearWallTextures()
       const target=Phaser.GameObjects.Graphics.TargetCamera
       if(target.scene===this){target.destroy();Object.assign(Phaser.GameObjects.Graphics,{TargetCamera:new Phaser.Cameras.Scene2D.BaseCamera(0,0,0,0)})}
-      delete document.documentElement.dataset.cityReady;delete document.documentElement.dataset.cityLayer;delete document.documentElement.dataset.parcelCamera
+      delete document.documentElement.dataset.cityReady;delete document.documentElement.dataset.cityLayer;delete document.documentElement.dataset.parcelCamera;delete document.documentElement.dataset.entranceReview
     }
     this.events.once('shutdown',cleanup);this.events.once('destroy',cleanup)
     this.events$.onReady?.()
@@ -167,7 +170,7 @@ export class ParcelCityScene extends CityScene {
     this.signature=`${visualSignature(this.state)}|${this.showLabels}|${this.placing}|${this.moving}|${this.movePlot}|${siegeAppearanceKey(this.siege)}|${this.buildTarget}|${this.chosenPlot}`
     for(const piece of this.pieces)piece.destroy()
     this.clearWallTextures()
-    this.pieces=[];this.labelOf.clear();this.flagField?.removeGroup('pieces');this.smoke?.removeGroup('pieces');this.sky?.removeGroup('pieces')
+    this.pieces=[];this.entranceReview=[];this.labelOf.clear();this.flagField?.removeGroup('pieces');this.smoke?.removeGroup('pieces');this.sky?.removeGroup('pieces')
     this.flagField?.setLook(this.sceneBanner());this.flagField?.setLevel(this.state.buildings.divan)
     const occupied=new Map<number,BuildingId>()
     for(const id of BUILDING_IDS){const at=id===this.moving&&this.movePlot!==null?this.movePlot:this.state.placement[id];if(at!=null&&id!=='surlar')occupied.set(at,id)}
@@ -219,6 +222,12 @@ export class ParcelCityScene extends CityScene {
     const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
     const f=cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
     if(f.width<=0||f.height<=0)return
+    const route=cityEntranceRoute(id,p.index,level,flip,f)
+    if(route){
+      const path=this.add.graphics().setDepth(-850)
+      paintEntrancePath(path,route);this.pieces.push(path)
+      if(localStorage.getItem('payitaht-qa')==='1')this.entranceReview.push({id,plot:p.index,flip,points:route})
+    }
     if(p.index<25)this.drawContactShade(p,f.groundPolygon)
     const image=this.add.image(f.x,f.y,key).setDisplaySize(f.width,f.height).setFlipX(flip).setDepth(p.center.y+1)
     image.setData('parcelIndex',p.index).setData('parcelBuilding',id).setData('parcelOutline',f.polygon).setData('parcelGround',f.groundPolygon).setData('parcelFrame',f)
@@ -461,6 +470,7 @@ export class ParcelCityScene extends CityScene {
       document.documentElement.dataset.cityReady=String(++this.readyCount)
       document.documentElement.dataset.cityLayer='painted-town-v2'
       if(localStorage.getItem('payitaht-qa')==='1'){const cam=this.cameras.main;document.documentElement.dataset.parcelCamera=JSON.stringify({x:cam.midPoint.x,y:cam.midPoint.y,zoom:cam.zoom})}
+      if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.entranceReview=JSON.stringify(this.entranceReview)
       if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelReview=JSON.stringify(this.pieces.filter(p=>p.getData('parcelBuilding')).map(p=>({id:p.getData('parcelBuilding'),index:p.getData('parcelIndex'),outline:p.getData('parcelOutline'),ground:p.getData('parcelGround'),boundary:cityBuildingVisualBoundary(p.getData('parcelBuilding'),PARCEL_PLOTS[p.getData('parcelIndex')])})))
     })
   }
