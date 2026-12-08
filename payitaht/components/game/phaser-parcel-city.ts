@@ -17,7 +17,6 @@ import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import { lowMotion } from '@/lib/motion'
 import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
 import { paintEntrancePath, pathBounds } from './city/entrance-path'
-import { PLAZA_ACCENTS, PLAZA_ACCENT_ART } from '@/lib/game/city-map/plaza-accents'
 
 /** Main game renderer. Engine plot IDs and saved placements never change. */
 export class ParcelCityScene extends CityScene {
@@ -30,7 +29,6 @@ export class ParcelCityScene extends CityScene {
   private chosenPlot:number|null=null
   preload(){
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
-    for(const [key,path] of Object.entries(PLAZA_ACCENT_ART))this.load.image(`plaza-accent-${key}`,asset(path))
     for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
     this.load.image('parcel-citizen',asset('/images/game/ui/people/citizen-figure.webp'))
     this.load.image('parcel-logger',asset('/images/game/ui/production/lumberjack.webp'))
@@ -66,10 +64,6 @@ export class ParcelCityScene extends CityScene {
   create(){
     this.cameras.main.setBackgroundColor('#969b60')
     for(const tile of terrainTiles)this.add.image(tile.left,tile.top,`parcel-terrain-${tile.id}`).setOrigin(0).setDisplaySize(tile.width,tile.height).setDepth(-1000)
-    for(const a of PLAZA_ACCENTS){
-      const key=`plaza-accent-${a.key}`
-      if(this.textures.exists(key))this.add.image(a.x,a.y,key).setOrigin(.5,1).setDisplaySize(a.width,a.height).setDepth(a.y)
-    }
     this.flagField=new FlagField(this);this.flagField.setLook(this.sceneBanner())
     this.smoke=new SmokeField(this);this.sky=new SkyLayer(this,PARCEL_WORLD)
     this.makeContactTexture()

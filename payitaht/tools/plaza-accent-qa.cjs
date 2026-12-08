@@ -17,7 +17,7 @@ const out=process.env.PLAZA_QA_OUT??'visual-review/plaza'
    await skipGuide(c);await seedSave(c,e);await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
    const p=await c.newPage(),errors=[],requests=new Set()
    p.on('pageerror',e=>errors.push(e.message))
-   p.on('response',r=>{if(r.ok()){const leaf=new URL(r.url()).pathname.split('/').at(-1);if(/^(stone-bench|terracotta-pots|lavender)-sm\.webp$/.test(leaf))requests.add(leaf)}})
+   p.on('response',r=>{if(r.ok())requests.add(new URL(r.url()).pathname)})
    await p.goto(qaOrigin('PLAZA_QA_URL'),{waitUntil:'domcontentloaded'})
    await enterGame(p)
    await p.waitForFunction(()=>!!document.documentElement.dataset.parcelCamera)
@@ -30,7 +30,8 @@ const out=process.env.PLAZA_QA_OUT??'visual-review/plaza'
     await p.waitForFunction(({rev,z})=>Number(document.documentElement.dataset.cityReady)>rev&&Math.abs(JSON.parse(document.documentElement.dataset.parcelCamera).zoom-z)<.001,{rev,z:detail.zoom})
    }
    await camera({x:1735,y:970,zoom:1.2})
-   if(process.env.PLAZA_QA_BASELINE!=='1')assert.equal(requests.size,3)
+   assert.ok([...requests].some(p=>p.endsWith('/painted-town-v2/1-1.webp')))
+   assert.ok(![...requests].some(p=>/\/(stone-bench|terracotta-pots|lavender)-sm\.webp$/.test(p)))
    await p.screenshot({path:`${out}/plaza-${width}.png`})
    const plot=PARCEL_PLOTS[3]
    await camera({...plot.center,zoom:1.2})
@@ -39,7 +40,7 @@ const out=process.env.PLAZA_QA_OUT??'visual-review/plaza'
    const roads=await p.evaluate(()=>JSON.parse(document.documentElement.dataset.entranceReview??'[]'))
    assert.ok(roads.some(r=>r.id==='medrese'&&r.plot===3))
    assert.deepEqual(errors,[])
-   console.log(`${width}px: garden variant, unchanged Medrese entrance and tap`)
+   console.log(`${width}px: terrain composition, unchanged Medrese entrance and tap`)
   }finally{await c.close()}
  }}finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

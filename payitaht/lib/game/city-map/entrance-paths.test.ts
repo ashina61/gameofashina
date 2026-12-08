@@ -6,7 +6,6 @@ import { BUILDINGS } from '../core/data'
 import type { BuildingId } from '../core/types'
 import terrainTiles from './terrain-tiles.json'
 import { cityEntranceRoute } from './entrance-paths'
-import { PLAZA_ACCENTS, accentNear } from './plaza-accents'
 import { CITY_ROADS, PARCEL_PLOTS, cityBuildingArtFrame, cityArtOutline, cityBuildingImage, parcelContainsPoint, type ParcelPoint } from './parcel-city'
 
 const distance=(a:ParcelPoint,b:ParcelPoint)=>Math.hypot(a.x-b.x,a.y-b.y)
@@ -125,7 +124,6 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
      total+=len
      for(let j=0;j<=Math.ceil(len/6);j++){
       const t=j/Math.ceil(len/6),q={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}
-      for(const accent of PLAZA_ACCENTS)assert.ok(!accentNear(accent,q,12),`${id} plot ${plot} overlaps ${accent.key}`)
       for(const o of obstacles[plot]??[])assert.ok(distance(q,o)>=o.r+8,`${id} plot ${plot} L${level} cuts across a painted obstacle at ${o.x},${o.y} (path ${q.x.toFixed()},${q.y.toFixed()})`)
       for(const p of PARCEL_PLOTS)if(p.index!==plot)assert.ok(!parcelContainsPoint(p,q,-10),`${id} L${level} crosses plot ${p.index}`)
      }
