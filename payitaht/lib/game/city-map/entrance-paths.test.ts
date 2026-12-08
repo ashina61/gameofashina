@@ -10,7 +10,8 @@ const distance=(a:ParcelPoint,b:ParcelPoint)=>Math.hypot(a.x-b.x,a.y-b.y)
 const streetBend=[{x:2104,y:1080},{x:2080,y:1122},{x:2108,y:1164}]
 const marketLane=[{x:1640,y:414},{x:1688,y:468},{x:1673,y:523}]
 const bathLane=[{x:778,y:999},{x:832,y:1016},{x:892,y:1016}]
-const routes=[...CITY_ROADS,streetBend,marketLane,bathLane].flatMap(line=>line.slice(1).map((p,i)=>[line[i],p] as const))
+const eastLane=[{x:2264,y:1065},{x:2312,y:1070},{x:2400,y:1089}]
+const routes=[...CITY_ROADS,streetBend,marketLane,bathLane,eastLane].flatMap(line=>line.slice(1).map((p,i)=>[line[i],p] as const))
 // Approximate painted obstacle footprints; leave another 8 px for pavers.
 const ambarObstacles=[{x:1412,y:1145,r:47},{x:1307,y:1256,r:44},{x:1450,y:1320,r:21}]
 function roadDistance(q:ParcelPoint){
@@ -22,7 +23,7 @@ function roadDistance(q:ParcelPoint){
 }
 
 test('surveyed doorstep spurs follow five visible stages, both directions and image sizes',async()=>{
- const tiles=await Promise.all(terrainTiles.filter(t=>['1-1','0-1','1-0'].includes(t.id)).map(async t=>({...t,image:await sharp('public'+t.file).removeAlpha().raw().toBuffer({resolveWithObject:true})})))
+ const tiles=await Promise.all(terrainTiles.filter(t=>['1-1','0-1','1-0','1-2'].includes(t.id)).map(async t=>({...t,image:await sharp('public'+t.file).removeAlpha().raw().toBuffer({resolveWithObject:true})})))
  function joinsPaintedStone(q:ParcelPoint){
   const t=tiles.find(t=>q.x>=t.left+5&&q.x<t.left+t.width-5&&q.y>=t.top+5&&q.y<t.top+t.height-5)
   if(!t)return false
@@ -36,7 +37,7 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
    return r>=205&&g>=180&&b>=115
   }).length>=4
  }
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9]] as const){
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11]] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -52,7 +53,7 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
     let total=0
     for(let i=1;i<path.length;i++){
      const a=path[i-1],b=path[i],len=distance(a,b)
-     if(plot<4||plot===5||plot===9)assert.ok(b.y>a.y)
+     if(plot<4||plot===5||plot===9||plot===11)assert.ok(b.y>a.y)
      total+=len
      for(let j=0;j<=Math.ceil(len/6);j++){
       const t=j/Math.ceil(len/6),q={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}

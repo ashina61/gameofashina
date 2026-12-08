@@ -29,6 +29,9 @@ const surveys:Readonly<Record<number,Survey>>={
     stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
  // The western lane ends on the south lip of the Hamam clearing.
  9:{id:'hamam',door:[[.315,.918],[.228,.929],[.20,.926],[.176,.944],[.157,.919]],joints:[{x:892,y:1016}]},
+ // East bank: approach the painted street beyond the bridge, not the stone parapet.
+ 11:{id:'kisla',door:[[.24,.931],[.389,.929],[.376,.898],[.419,.895],[.43,.873]],joints:[{x:2312,y:1070}]},
+
 
 }
 
