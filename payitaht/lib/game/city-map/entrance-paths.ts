@@ -18,6 +18,10 @@ const surveys:Readonly<Record<number,Survey>>={
  3:{id:'medrese',door:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
  // The loading apron meets the road to the east, before the river bridge.
  4:{id:'kereste',door:[[.427,.842],[.532,.91],[.547,.928],[.749,.964],[.167,.964]],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
+ // North of the square, connect to the end of the painted market lane.
+ 5:{id:'carsi',door:[[.386,.82],[.50,.84],[.878,.79],[.36,.705],[.30,.858]],
+    mirrorDoor:[[.386,.82],[.50,.84],[.244,.788],[.36,.705],[.30,.858]],
+    joints:[{x:1640,y:414}]},
  // Use the nearest loading bay in each orientation. The northwest approach
  // passes between the poplars and the boulder ridge, not through either.
  8:{id:'ambar',door:[[.22,.708],[.119,.822],[.11,.805],[.31,.909],[.16,.869]],
