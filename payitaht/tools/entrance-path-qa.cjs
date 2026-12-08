@@ -9,7 +9,7 @@ const { PARCEL_PLOTS } = require('../lib/game/city-map/parcel-city.ts')
 
 const out = process.env.ENTRANCE_QA_OUT || 'visual-review/entrance-path'
 const cases = [[360, 1, false], [390, 5, true], [430, 10, false], [360, 15, true], [430, 20, false]]
-const spots = [['konut', 2], ['medrese', 3], ['kereste', 4], ['carsi', 5], ['ambar', 8]]
+const spots = [['konut', 2], ['medrese', 3], ['kereste', 4], ['carsi', 5], ['ambar', 8], ['hamam', 9]]
 const baseline = process.env.ENTRANCE_QA_BASELINE === '1'
 
 async function check(browser, width, level, flip) {

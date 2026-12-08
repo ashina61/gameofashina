@@ -27,6 +27,8 @@ const surveys:Readonly<Record<number,Survey>>={
  8:{id:'ambar',door:[[.22,.708],[.119,.822],[.11,.805],[.31,.909],[.16,.869]],
     mirrorDoor:[[.817,.733],[.85,.917],[.854,.89],[.77,.916],[.639,.953]],
     stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
+ // The western lane ends on the south lip of the Hamam clearing.
+ 9:{id:'hamam',door:[[.315,.918],[.228,.929],[.20,.926],[.176,.944],[.157,.919]],joints:[{x:892,y:1016}]},
 
 }
 
