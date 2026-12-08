@@ -14,10 +14,13 @@ const baseline = process.env.ENTRANCE_QA_BASELINE === '1'
 
 async function check(browser, width, level, flip, placements = spots, prefix = '') {
   const now = Date.now(), e = initialEmpire(now)
-  if (placements.some(([id]) => id === 'camci')) {
+  const crystal = placements.some(([id]) => id === 'camci')
+  const sulfur = placements.some(([id]) => id === 'simyahane')
+  assert.ok(!(crystal && sulfur), 'each local workshop fixture uses the appropriate producing city')
+  if (crystal || sulfur) {
     const colony = initialGame(now)
-    colony.mine.specialty = 'kristal'
-    e.cities.push({ id: 'city-2', islandId: 'akcam', name: 'Kristalhisar', game: colony })
+    colony.mine.specialty = crystal ? 'kristal' : 'kukurt'
+    e.cities.push({ id: 'city-2', islandId: crystal ? 'akcam' : 'kizil', name: crystal ? 'Kristalhisar' : 'Kızılhisar', game: colony })
     e.nextId = 3
     e.activeCityId = 'city-2'
   }
@@ -121,6 +124,23 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkProductionLayouts() {
+      const layouts = [
+        [['simyahane', 6], ['mahzen', 2]],
+        [['simyahane', 9], ['mahzen', 12]],
+        [['simyahane', 21], ['mahzen', 11]],
+        [['simyahane', 7], ['mahzen', 17]],
+        [['simyahane', 20], ['mahzen', 22]],
+      ]
+      for (const [i, [w, l, flip]] of cases.entries()) {
+        await check(b, w, l, flip, layouts[i], `production-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'mahzen', 12)
+    }
+    if (process.env.ENTRANCE_QA_PRODUCTION_ONLY === '1') {
+      await checkProductionLayouts()
+      return
+    }
     async function checkWorkshopLayouts() {
       const layouts = [
         [['camci', 6], ['kara_pazar', 2]],
@@ -221,6 +241,7 @@ async function main() {
     await checkWestLayouts()
     await checkCreekLayouts()
     await checkWorkshopLayouts()
+    await checkProductionLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
