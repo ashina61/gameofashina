@@ -6,6 +6,7 @@ type Survey = {
  id:string
  door:readonly Pair[]
  joints:readonly ParcelPoint[]
+ stepOutPx?:number
 }
 
 // Surveyed independently for the five cutouts at each occupied parcel. The
@@ -14,6 +15,8 @@ type Survey = {
 const surveys:Readonly<Record<number,Survey>>={
  2:{id:'konut',door:[[.626,.821],[.603,.869],[.547,.864],[.276,.932],[.565,.954]],joints:[{x:1380,y:672}]},
  3:{id:'medrese',door:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
+ // The loading apron meets the road to the east, before the river bridge.
+ 4:{id:'kereste',door:[[.427,.842],[.532,.91],[.547,.928],[.749,.964],[.167,.964]],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
 }
 
 export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolean,f:Frame):ParcelPoint[]|null{
@@ -23,8 +26,9 @@ export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolea
  const [u,v]=survey.door[stage]
  const door={x:f.left+(flip?1-u:u)*f.width,y:f.top+v*f.height}
  const [first]=survey.joints
- if(!Number.isFinite(door.x)||!Number.isFinite(door.y)||door.y+12>=first.y)return null
+ if(!Number.isFinite(door.x)||!Number.isFinite(door.y))return null
+ if(survey.stepOutPx==null&&door.y+12>=first.y)return null
  // Step straight out of the doorway before turning toward the street.
- const step={x:door.x,y:door.y+(first.y-door.y)*.38}
+ const step={x:door.x,y:door.y+(survey.stepOutPx??(first.y-door.y)*.38)}
  return [door,step,...survey.joints]
 }

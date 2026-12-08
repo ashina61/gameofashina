@@ -9,7 +9,7 @@ const { PARCEL_PLOTS } = require('../lib/game/city-map/parcel-city.ts')
 
 const out = process.env.ENTRANCE_QA_OUT || 'visual-review/entrance-path'
 const cases = [[360, 1, false], [390, 5, true], [430, 10, false], [360, 15, true], [430, 20, false]]
-const spots = [['konut', 2], ['medrese', 3]]
+const spots = [['konut', 2], ['medrese', 3], ['kereste', 4]]
 const baseline = process.env.ENTRANCE_QA_BASELINE === '1'
 
 async function check(browser, width, level, flip) {
@@ -62,7 +62,7 @@ async function check(browser, width, level, flip) {
       await page.getByRole('button', { name: 'Binayı kapat', exact: true }).tap()
     }
     assert.deepEqual(errors, [])
-    console.log(`${width}px L${level} ${flip ? 'mirrored' : 'normal'}: both door approaches and building taps`)
+    console.log(`${width}px L${level} ${flip ? 'mirrored' : 'normal'}: all surveyed door approaches and building taps`)
   } finally { await context.close() }
 }
 async function checkConstruction(browser) {
