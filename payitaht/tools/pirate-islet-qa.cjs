@@ -31,9 +31,38 @@ async function openCity(page, reload = false) {
   await page.waitForFunction(() => Boolean(document.documentElement.dataset.parcelCamera))
 }
 
-async function focusIsland(page) {
-  await page.evaluate(detail => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail })), { ...center, zoom: 1.25 })
-  await page.waitForTimeout(250)
+// The camera fixture acknowledges its rendered state on POST_RENDER.
+async function focusCamera(page, point) {
+  await page.evaluate(() => document.fonts.ready.then(() => undefined))
+  const detail = { ...point, zoom: 1.25 }
+  const revision = await page.evaluate(detail => {
+    const before = Number(document.documentElement.dataset.cityReady)
+    document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail }))
+    return before
+  }, detail)
+  await page.waitForFunction(({ revision, zoom }) => {
+    const data = document.documentElement.dataset
+    return Number(data.cityReady) > revision && Math.abs(JSON.parse(data.parcelCamera ?? '{}').zoom - zoom) < 0.001
+  }, { revision, zoom: detail.zoom })
+}
+
+async function waitForCastle(page) {
+  await page.waitForFunction(() => JSON.parse(document.documentElement.dataset.parcelReview ?? '[]')
+    .some(p => p.id === 'korsan_kalesi' && p.index === 28))
+}
+
+async function tapCastle(page, scenario) {
+  try {
+    await tapCityWorldPoint(page, center)
+    await inspector(page).waitFor({ timeout: 10_000 })
+  } catch (error) {
+    if (out) await page.screenshot({ path: `${out}/failure-${scenario}.png` })
+    console.error('Castle touch failed:', scenario, await page.evaluate(() => ({
+      camera: document.documentElement.dataset.parcelCamera,
+      visibleDialogs: [...document.querySelectorAll('[role=dialog]')].map(el => el.getAttribute('aria-label')),
+    })))
+    throw error
+  }
 }
 
 async function save(page) {
@@ -72,16 +101,14 @@ async function checkStage(browser, width, level, startingSlot) {
   g.placement.korsan_kalesi = startingSlot
   const art = cityBuildingImage('korsan_kalesi', level, undefined, 'sm')
   await withCity(browser, width, e, async (page, loads) => {
-    await page.waitForFunction(() => JSON.parse(document.documentElement.dataset.parcelReview ?? '[]')
-      .some(p => p.id === 'korsan_kalesi' && p.index === 28))
+    await waitForCastle(page)
     assert.ok([...loads].some(p => p.endsWith(art)), `City did not load ${art}`)
     await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
     await page.getByRole('button', { name: 'Bina etiketlerini gizle', exact: true }).tap()
     await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
-    await focusIsland(page)
+    await focusCamera(page, center)
     if (out) await page.screenshot({ path: `${out}/island-${width}-L${level}.png` })
-    await tapCityWorldPoint(page, center)
-    await inspector(page).waitFor()
+    await tapCastle(page, `initial-${width}-L${level}`)
     const migrated = await save(page)
     assert.equal(migrated.placement.korsan_kalesi, 28)
     assert.equal(migrated.buildings.korsan_kalesi, level)
@@ -89,9 +116,9 @@ async function checkStage(browser, width, level, startingSlot) {
     assert.deepEqual(migrated.resources, g.resources)
     if (startingSlot !== 28) {
       await openCity(page, true)
-      await focusIsland(page)
-      await tapCityWorldPoint(page, center)
-      await inspector(page).waitFor()
+      await waitForCastle(page)
+      await focusCamera(page, center)
+      await tapCastle(page, `reopen-${width}-L${level}`)
       const reopened = await save(page)
       assert.deepEqual(reopened.placement, migrated.placement)
       assert.deepEqual(reopened.resources, migrated.resources)
@@ -111,13 +138,12 @@ async function checkBuild(browser, legacySlot) {
     const entry = page.locator('.construction-entry[data-building="korsan_kalesi"]')
     if (!legacySlot) {
       const pier = parcelPlot(27).center
-      await page.evaluate(detail => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail })), { ...pier, zoom: 1.25 })
-      await page.waitForTimeout(250)
+      await focusCamera(page, pier)
       await tapCityWorldPoint(page, pier)
       await page.locator('.construction-register').waitFor()
       assert.equal(await entry.count(), 0, 'Ordinary pier should not list the castle')
       await page.getByRole('dialog', { name: 'Deniz arsası' }).getByRole('button', { name: 'Geri', exact: true }).tap()
-      await focusIsland(page)
+      await focusCamera(page, center)
       await tapCityWorldPoint(page, center)
       await entry.locator('summary').tap()
       await entry.getByRole('button', { name: 'Korsan Kalesi inşa et', exact: true }).tap()
@@ -143,9 +169,9 @@ async function checkBuild(browser, legacySlot) {
     assert.equal(complete.placement.korsan_kalesi, 28)
     assert.equal(complete.placement.tersane, 26)
     assert.deepEqual(complete.queue, [])
-    await focusIsland(page)
-    await tapCityWorldPoint(page, center)
-    await inspector(page).waitFor()
+    await waitForCastle(page)
+    await focusCamera(page, center)
+    await tapCastle(page, legacySlot ? 'legacy-complete' : 'new-complete')
   })
   console.log(legacySlot ? 'Legacy queue migrates to the islet and completes once after reload' : 'Ordinary pier excludes castle; island tap builds and survives reload')
 }
