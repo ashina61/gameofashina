@@ -3,7 +3,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
-const { OBJECTIVES } = require('../lib/game/engine.ts')
+const { OBJECTIVES, initialGame } = require('../lib/game/engine.ts')
 const { SAVE_KEY, qaOrigin, seedSave, skipGuide, enterGame, tapCityWorldPoint } = require('./lib/qa.cjs')
 const { PARCEL_PLOTS } = require('../lib/game/city-map/parcel-city.ts')
 
@@ -13,7 +13,15 @@ const spots = [['konut', 2], ['medrese', 3], ['kereste', 4], ['carsi', 5], ['amb
 const baseline = process.env.ENTRANCE_QA_BASELINE === '1'
 
 async function check(browser, width, level, flip, placements = spots, prefix = '') {
-  const e = initialEmpire(Date.now()), g = e.cities[0].game
+  const now = Date.now(), e = initialEmpire(now)
+  if (placements.some(([id]) => id === 'camci')) {
+    const colony = initialGame(now)
+    colony.mine.specialty = 'kristal'
+    e.cities.push({ id: 'city-2', islandId: 'akcam', name: 'Kristalhisar', game: colony })
+    e.nextId = 3
+    e.activeCityId = 'city-2'
+  }
+  const g = e.cities.find(city => city.id === e.activeCityId).game
   g.buildings.divan = 10
   g.claimed = OBJECTIVES.map(o => o.id)
   // Alternate civic previews use plot 2; move the already-built residence to a free plot.
@@ -113,6 +121,23 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkWorkshopLayouts() {
+      const layouts = [
+        [['camci', 6], ['kara_pazar', 2]],
+        [['camci', 9], ['kara_pazar', 12]],
+        [['camci', 11], ['kara_pazar', 21]],
+        [['camci', 10], ['kara_pazar', 17]],
+        [['camci', 22], ['kara_pazar', 14]],
+      ]
+      for (const [i, [w, l, flip]] of cases.entries()) {
+        await check(b, w, l, flip, layouts[i], `workshop-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'kara_pazar', 12)
+    }
+    if (process.env.ENTRANCE_QA_WORKSHOP_ONLY === '1') {
+      await checkWorkshopLayouts()
+      return
+    }
     async function checkCreekLayouts() {
       const layouts = [
         [['konut', 10], ['medrese', 21]],
@@ -195,6 +220,7 @@ async function main() {
     await checkTradeLayouts()
     await checkWestLayouts()
     await checkCreekLayouts()
+    await checkWorkshopLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')

@@ -68,7 +68,9 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
   17: ['konut', 'medrese', 'kereste', 'carsi', 'ambar', 'hamam', 'kisla', 'muze', 'elcilik', 'marangoz', 'tasci'],
  }).flatMap(([plot, ids]) => ids.map(id => [id, Number(plot)] as const))
  const creekApproaches = Object.entries({10:['konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],21:['konut','medrese','kereste','kisla','elcilik','marangoz','tasci']}).flatMap(([plot, ids]) => ids.map(id => [id, Number(plot)] as const))
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches] as const){
+ const workshopPlots=[1,2,6,9,10,11,12,14,17,22]
+ const workshopApproaches=[...workshopPlots.flatMap(plot=>['kara_pazar','camci'].map(id=>[id,plot] as const)),['kara_pazar',21] as const]
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -96,6 +98,7 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
     assert.equal(cityEntranceRoute(id,plot,0,flip,frame),null)
     for(const unsupported of [13,15,16,19,23,24])assert.equal(cityEntranceRoute(id,unsupported,level,flip,frame),null)
     assert.equal(cityEntranceRoute('mabet',plot,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('camci',21,level,flip,frame),null,'camci flank clips the creek-side obstacle')
    }
   }
  }
