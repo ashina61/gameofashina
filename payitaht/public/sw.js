@@ -1,5 +1,5 @@
-const CACHE = 'payitaht-shell-v210'
-const PREVIOUS_CACHE = 'payitaht-shell-v209'
+const CACHE = 'payitaht-shell-v211'
+const PREVIOUS_CACHE = 'payitaht-shell-v210'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
@@ -9,6 +9,7 @@ const ASSETS = [
   ...[15,20].map(level => p(`/images/game/buildings/parcel-growth/saray-${level}.webp`)),
   ...[5,10,15,20].map(level => p(`/images/game/buildings/parcel-growth/valilik-${level}.webp`)),
   ...['ticaret_merkezi','harita_arsivi','korsan_kalesi'].flatMap(id => [1,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/${id}-${level}${size}.webp`)))),
+  ...['siginak','tekke','mabet','karagoz'].flatMap(id => [1,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/${id}-${level}${size}.webp`)))),
   ...['tophane','barutane','depo'].flatMap(id => [1,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/${id}-${level}${size}.webp`)))),
   ...['bagci','mahzen','simyahane'].flatMap(id => [1,10,15,20].flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/${id}-${level}${size}.webp`)))),
   ...Object.entries({ormanci:[1,10,15,20],mimar:[1,10,15,20],gozlukcu:[1,10,15,20]}).flatMap(([id,stages]) => stages.flatMap(level => ['', '-sm'].map(size => p(`/images/game/buildings/parcel-growth/${id}-${level}${size}.webp`)))),
