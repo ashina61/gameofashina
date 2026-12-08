@@ -18,6 +18,8 @@ async function check(browser, width, level, flip, placements = spots, prefix = '
   g.claimed = OBJECTIVES.map(o => o.id)
   // Alternate civic previews use plot 2; move the already-built residence to a free plot.
   if (placements.some(([id, plot]) => plot === 2 && id !== 'konut') && !placements.some(([id]) => id === 'konut')) g.placement.konut = 5
+  // Fixtures replacing the starter quarry's plot keep the quarry on a different free parcel.
+  if (placements.some(([, plot]) => plot === 6)) g.placement.tas = 10
   for (const [id, plot] of placements) { g.buildings[id] = level; g.placement[id] = plot }
   if (flip) g.flips = placements.map(([id]) => id)
   const context = await browser.newContext({
@@ -71,6 +73,7 @@ async function checkConstruction(browser, id, plot) {
   const now = Date.now(), e = initialEmpire(now), g = e.cities[0].game
   g.buildings.divan = 10
   if (plot === 2 && id === 'carsi') g.placement.konut = 5
+  if (plot === 6) g.placement.tas = 10
   g.buildings[id] = 0; g.placement[id] = plot
   g.claimed = OBJECTIVES.map(o => o.id)
   const end = now + 90_000
@@ -110,6 +113,23 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkWestLayouts() {
+      const layouts = [
+        [['konut', 6], ['medrese', 12], ['tasci', 14], ['carsi', 17]],
+        [['marangoz', 6], ['muze', 12], ['hamam', 14], ['kereste', 17]],
+        [['kisla', 6], ['cami', 12], ['elcilik', 14], ['ambar', 17]],
+        [['medrese', 6], ['kahvehane', 12], ['cami', 14], ['marangoz', 17]],
+        [['elcilik', 6], ['ambar', 12], ['kisla', 14], ['tasci', 17]],
+      ]
+      for (const [i, [w,l,flip]] of cases.entries()) {
+        await check(b, w, l, flip, layouts[i], `west-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'medrese', 6)
+    }
+    if (process.env.ENTRANCE_QA_WEST_ONLY === '1') {
+      await checkWestLayouts()
+      return
+    }
     async function checkTradeLayouts() {
       const layouts = [
         [['kahvehane', 1], ['marangoz', 2], ['tasci', 9]],
@@ -156,6 +176,7 @@ async function main() {
     if (!baseline && process.env.ENTRANCE_QA_CIVIC_ONLY === '1') await checkConstruction(b, 'muze', 11)
     if (process.env.ENTRANCE_QA_SHARED_ONLY === '1' || process.env.ENTRANCE_QA_CIVIC_ONLY === '1') return
     await checkTradeLayouts()
+    await checkWestLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
