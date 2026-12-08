@@ -4,7 +4,7 @@ const fs = require('node:fs/promises')
 const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
 const { OBJECTIVES } = require('../lib/game/engine.ts')
-const { qaOrigin, seedSave, skipGuide, enterGame, tapCityWorldPoint } = require('./lib/qa.cjs')
+const { SAVE_KEY, qaOrigin, seedSave, skipGuide, enterGame, tapCityWorldPoint } = require('./lib/qa.cjs')
 const { PARCEL_PLOTS } = require('../lib/game/city-map/parcel-city.ts')
 
 const out = process.env.ENTRANCE_QA_OUT || 'visual-review/entrance-path'
@@ -65,10 +65,51 @@ async function check(browser, width, level, flip) {
     console.log(`${width}px L${level} ${flip ? 'mirrored' : 'normal'}: both door approaches and building taps`)
   } finally { await context.close() }
 }
+async function checkConstruction(browser) {
+  const now = Date.now(), e = initialEmpire(now), g = e.cities[0].game
+  g.buildings.divan = 10
+  g.buildings.medrese = 0; g.placement.medrese = 3
+  g.claimed = OBJECTIVES.map(o => o.id)
+  const end = now + 90_000
+  g.queue = [{ id: 'medrese', kind: 'build', start: now - 3_000, end }]
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
+    reducedMotion: 'reduce', serviceWorkers: 'block',
+  })
+  try {
+    await skipGuide(context)
+    await seedSave(context, e)
+    await context.addInitScript(() => localStorage.setItem('payitaht-qa', '1'))
+    const page = await context.newPage(), errors = []
+    page.on('pageerror', e => errors.push(e.message))
+    await page.clock.setFixedTime(now)
+    await page.goto(qaOrigin('ENTRANCE_QA_URL'), { waitUntil: 'domcontentloaded' })
+    await enterGame(page)
+    await page.waitForFunction(() => !!document.documentElement.dataset.parcelCamera)
+    await page.evaluate(() => document.fonts.ready.then(() => undefined))
+    const {x,y} = PARCEL_PLOTS[3].center
+    await page.evaluate(detail => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail })), { x, y: y + 32, zoom: 1.2 })
+    await page.waitForFunction(() => Math.abs(JSON.parse(document.documentElement.dataset.parcelCamera).zoom - 1.2) < .001)
+    function hasPaintedApproach() {
+      return page.evaluate(() => JSON.parse(document.documentElement.dataset.entranceReview ?? '[]').some(p => p.id === 'medrese'))
+    }
+    assert.equal(await hasPaintedApproach(), false, 'no road before construction finishes')
+    await page.screenshot({ path: `${out}/medrese-building.png` })
+    await page.clock.setFixedTime(end + 2_000)
+    await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).cities[0].game.buildings.medrese === 1, SAVE_KEY)
+    await page.waitForFunction(() => JSON.parse(document.documentElement.dataset.entranceReview ?? '[]').some(p => p.id === 'medrese'))
+    await page.screenshot({ path: `${out}/medrese-complete.png` })
+    assert.deepEqual(errors, [])
+    console.log('Medrese approach only appears after the actual construction queue finishes')
+  } finally { await context.close() }
+}
 async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
-  try { for (const [w, l, flip] of cases) await check(b, w, l, flip) }
+  try {
+    for (const [w, l, flip] of cases) await check(b, w, l, flip)
+    if (!baseline) await checkConstruction(b)
+  }
   finally { await b.close() }
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
