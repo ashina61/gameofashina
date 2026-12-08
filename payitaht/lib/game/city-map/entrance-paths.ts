@@ -12,6 +12,9 @@ type Approach = {
 // Door geometry belongs to the art family, not to the player's chosen plot.
 // A mirrored building may use another real loading bay facing the approach.
 const doors:Readonly<Record<string,Doors>>={
+ tasci:{front:[[0.234,0.926],[0.284,0.856],[0.436,0.921],[0.261,0.861],[0.463,0.94]]},
+ marangoz:{front:[[0.312,0.896],[0.271,0.901],[0.266,0.881],[0.257,0.896],[0.344,0.916]]},
+ kahvehane:{front:[[0.454,0.931],[0.477,0.94],[0.688,0.965],[0.697,0.94],[0.505,0.916]]},
  konut:{front:[[.626,.821],[.603,.869],[.547,.864],[.276,.932],[.565,.954]]},
  medrese:{front:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]]},
  kereste:{front:[[.427,.842],[.532,.91],[.547,.928],[.749,.964],[.167,.964]]},
@@ -28,13 +31,14 @@ const doors:Readonly<Record<string,Doors>>={
 // Street contacts and obstacle-free approach corridors belong to the plot.
 // Do not draw an unreviewed entrance across rocks, water or other plots.
 const approaches:Readonly<Record<number,Approach>>={
- 2:{reviewedBuildings:['konut','carsi','cami','muze','elcilik'],joints:[{x:1380,y:672}]},
+ 1:{reviewedBuildings:['kahvehane', 'marangoz', 'tasci'],stepOutPx:14,joints:[{x:1932,y:647},{x:1935,y:698}]},
+ 2:{reviewedBuildings:['konut','carsi','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:1380,y:672}]},
  3:{reviewedBuildings:['medrese'],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
  4:{reviewedBuildings:['kereste'],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
  5:{reviewedBuildings:['carsi','konut'],joints:[{x:1640,y:414}]},
  7:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:6,joints:[{x:2304,y:800},{x:2295,y:830}]},
  8:{reviewedBuildings:['ambar'],stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
- 9:{reviewedBuildings:['hamam','cami','muze','elcilik'],joints:[{x:892,y:1016}]},
+ 9:{reviewedBuildings:['hamam','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:892,y:1016}]},
  11:{reviewedBuildings:['kisla','cami','muze','elcilik'],joints:[{x:2312,y:1070}]},
  18:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:457,y:842}]},
  20:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:2702,y:853}]},

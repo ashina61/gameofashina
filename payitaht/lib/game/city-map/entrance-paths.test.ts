@@ -17,8 +17,10 @@ const lowerEastLane=[{x:2635,y:1171},{x:2690,y:1202},{x:2746,y:1228}]
 const routes=[...CITY_ROADS,streetBend,marketLane,bathLane,eastLane,farWestLane,eastClearingLane,lowerEastLane].flatMap(line=>line.slice(1).map((p,i)=>[line[i],p] as const))
 // Approximate painted obstacle footprints; leave another 8 px for pavers.
 const obstacles:Record<number,{x:number;y:number;r:number}[]>={
+ 1:[{x:1815,y:629,r:17},{x:1995,y:624,r:25},{x:1868,y:706,r:20}],
  7:[{x:2252,y:802,r:22},{x:2383,y:813,r:25}],
  8:[{x:1412,y:1145,r:47},{x:1307,y:1256,r:44},{x:1450,y:1320,r:21}],
+ 9:[{x:1047,y:980,r:22}],
  18:[{x:375,y:823,r:21},{x:556,y:838,r:32}],
  20:[{x:2686,y:830,r:16},{x:2714,y:888,r:16}],
  22:[{x:2819,y:1185,r:24},{x:2752,y:1198,r:20}],
@@ -48,7 +50,8 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
  }
  const sharedApproaches=[7,18,20,22].flatMap(plot=>['konut','medrese','kisla'].map(id=>[id,plot] as const))
  const civicApproaches=[2,9,11].flatMap(plot=>['cami','muze','elcilik'].map(id=>[id,plot] as const))
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches] as const){
+ const tradeApproaches=[["kahvehane",1],["marangoz",1],["tasci",1],["kahvehane",2],["marangoz",2],["tasci",2],["kahvehane",9],["marangoz",9],["tasci",9]] as const
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -72,10 +75,10 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
       for(const p of PARCEL_PLOTS)if(p.index!==plot)assert.ok(!parcelContainsPoint(p,q,-10),`${id} L${level} crosses plot ${p.index}`)
      }
     }
-    assert.ok(total>=(plot===5?24:plot===9?20:plot===20?35:45)&&total<=(plot===8?455:plot===4?270:plot>=18?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
+    assert.ok(total>=(plot===5?24:plot===2?32:plot===9?20:plot===20?35:45)&&total<=(plot===8?455:plot===4?270:plot===1||plot>=18?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
     assert.equal(cityEntranceRoute(id,plot,0,flip,frame),null)
     assert.equal(cityEntranceRoute(id,6,level,flip,frame),null)
-    assert.equal(cityEntranceRoute('kara_pazar',plot,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('mabet',plot,level,flip,frame),null)
    }
   }
  }

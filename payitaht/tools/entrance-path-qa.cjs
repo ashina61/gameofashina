@@ -110,6 +110,21 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkTradeLayouts() {
+      const layouts = [
+        [['kahvehane', 1], ['marangoz', 2], ['tasci', 9]],
+        [['kahvehane', 9], ['marangoz', 1], ['tasci', 2]],
+        [['kahvehane', 2], ['marangoz', 9], ['tasci', 1]],
+      ]
+      for (const [i, [w,l,flip]] of cases.entries()) {
+        await check(b, w, l, flip, layouts[i % layouts.length], `trade-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'marangoz', 1)
+    }
+    if (process.env.ENTRANCE_QA_TRADE_ONLY === '1') {
+      await checkTradeLayouts()
+      return
+    }
     const civicLayouts = [
       [['cami', 2], ['muze', 9], ['elcilik', 11]],
       [['cami', 9], ['muze', 11], ['elcilik', 2]],
@@ -140,6 +155,7 @@ async function main() {
     }
     if (!baseline && process.env.ENTRANCE_QA_CIVIC_ONLY === '1') await checkConstruction(b, 'muze', 11)
     if (process.env.ENTRANCE_QA_SHARED_ONLY === '1' || process.env.ENTRANCE_QA_CIVIC_ONLY === '1') return
+    await checkTradeLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
