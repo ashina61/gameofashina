@@ -3,10 +3,10 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs/promises')
 const sharp=require('sharp')
-const book=process.argv[2]==='--stores' ? 'store' : process.argv[2]==='--produce' ? 'produce' : process.argv[2]==='--crafts' ? 'craft' : 'civic-street'
+const book=process.argv[2]==='--harbor' ? 'harbor' : process.argv[2]==='--stores' ? 'store' : process.argv[2]==='--produce' ? 'produce' : process.argv[2]==='--crafts' ? 'craft' : 'civic-street'
 const file=`lib/game/city-map/${book}-growth-art.json`
 const root='public/images/game/buildings/parcel-growth'
-const stages=book==='store' ? {tophane:[1,10,15,20],barutane:[1,10,15,20],depo:[1,10,15,20]} : book==='produce' ? {bagci:[1,10,15,20],mahzen:[1,10,15,20],simyahane:[1,10,15,20]} : book==='craft' ? {ormanci:[1,10,15,20],mimar:[1,10,15,20],gozlukcu:[1,10,15,20]} : {muze:[1,5,15,20],carsi:[1,5,10,20],hamam:[1,5,10,20]}
+const stages=book==='harbor' ? {ticaret_merkezi:[1,10,15,20],harita_arsivi:[1,10,15,20],korsan_kalesi:[1,10,15,20]} : book==='store' ? {tophane:[1,10,15,20],barutane:[1,10,15,20],depo:[1,10,15,20]} : book==='produce' ? {bagci:[1,10,15,20],mahzen:[1,10,15,20],simyahane:[1,10,15,20]} : book==='craft' ? {ormanci:[1,10,15,20],mimar:[1,10,15,20],gozlukcu:[1,10,15,20]} : {muze:[1,5,15,20],carsi:[1,5,10,20],hamam:[1,5,10,20]}
 
 function hull(points){
  points.sort(([a,b],[c,d])=>a-c||b-d)
@@ -73,12 +73,12 @@ async function main(){
  const sourceArgs=sources.map(arg=>{
   const [name,source]=arg.split('=',2),[id,stage]=name.split(':',2)
   const at=stage==null?null:Number(stage)
-  assert.ok(source&&Object.hasOwn(stages,id)&&(at===null||stages[id].includes(at)), 'Usage: survey-civic-street-atlas.cjs [--crafts|--produce|--stores] building=atlas.png or building:stage=isolated.png')
+  assert.ok(source&&Object.hasOwn(stages,id)&&(at===null||stages[id].includes(at)), 'Usage: survey-civic-street-atlas.cjs [--crafts|--produce|--stores|--harbor] building=atlas.png or building:stage=isolated.png')
   return {id,at,source}
  })
  assert.ok(sourceArgs.length,'Provide at least one sprite source')
  const out=JSON.parse(await fs.readFile(file,'utf8'))
- const preserved=book==='store' ? {tophane:5,barutane:5,depo:5} : book==='produce' ? {bagci:5,mahzen:5,simyahane:5} : book==='craft' ? {ormanci:5,mimar:5,gozlukcu:5} : {muze:10,carsi:15,hamam:15}
+ const preserved=book==='harbor' ? {ticaret_merkezi:5,harita_arsivi:5,korsan_kalesi:5} : book==='store' ? {tophane:5,barutane:5,depo:5} : book==='produce' ? {bagci:5,mahzen:5,simyahane:5} : book==='craft' ? {ormanci:5,mimar:5,gozlukcu:5} : {muze:10,carsi:15,hamam:15}
  for(const {id,at:only,source} of sourceArgs){
   const levels=only===null?stages[id]:[only]
   const level=preserved[id],original=out[id]?.[level]

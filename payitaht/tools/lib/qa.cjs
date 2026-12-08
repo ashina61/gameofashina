@@ -59,4 +59,16 @@ async function enterGame(page, options) {
   await page.getByRole('button', { name: START_BUTTON }).click(options)
 }
 
-module.exports = { SAVE_KEY, GUIDE_KEY, START_BUTTON, qaOrigin, autoCompleteTitleSetup, skipGuide, seedSave, enterGame }
+// At the edge of the world the camera clamps, so the target need not be
+// at screen centre even when the requested camera looks directly at it.
+async function tapCityWorldPoint(page, point) {
+  const screen=await page.evaluate(({x,y})=>{
+    const cam=JSON.parse(document.documentElement.dataset.parcelCamera)
+    const top=document.querySelector('.ika-top').getBoundingClientRect().bottom
+    const bottom=document.querySelector('.ika-nav').getBoundingClientRect().top
+    return {x:innerWidth/2+(x-cam.x)*cam.zoom,y:(top+bottom)/2+(y-cam.y)*cam.zoom}
+  },point)
+  await page.touchscreen.tap(screen.x,screen.y)
+}
+
+module.exports = { tapCityWorldPoint, SAVE_KEY, GUIDE_KEY, START_BUTTON, qaOrigin, autoCompleteTitleSetup, skipGuide, seedSave, enterGame }
