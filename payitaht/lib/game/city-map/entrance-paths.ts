@@ -40,12 +40,14 @@ const approaches:Readonly<Record<number,Approach>>={
  7:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:6,joints:[{x:2304,y:800},{x:2295,y:830}]},
  8:{reviewedBuildings:['ambar'],stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
  9:{reviewedBuildings:['hamam','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:892,y:1016}]},
+ 10:{reviewedBuildings:['konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:8,joints:[{x:2157,y:393},{x:2206,y:425}]},
  11:{reviewedBuildings:['kisla','cami','muze','elcilik'],joints:[{x:2312,y:1070}]},
  12:{reviewedBuildings:['konut','medrese','kereste','carsi','ambar','kisla','cami','muze','elcilik','kahvehane','marangoz','tasci'],stepOutPx:8,joints:[{x:1123,y:432},{x:1116,y:485}]},
  14:{reviewedBuildings:['konut','medrese','kereste','carsi','hamam','kisla','cami','muze','elcilik','kahvehane','marangoz','tasci'],stepOutPx:10,joints:[{x:1017,y:1257},{x:1038,y:1287}]},
  17:{reviewedBuildings:['konut','medrese','kereste','carsi','ambar','hamam','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:10,joints:[{x:1030,y:1420},{x:981,y:1358},{x:967,y:1312}]},
  18:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:457,y:842}]},
  20:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:2702,y:853}]},
+ 21:{reviewedBuildings:['konut','medrese','kereste','kisla','elcilik','marangoz','tasci'],stepOutPx:8,joints:[{x:2484,y:1361}]},
  22:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:12,joints:[{x:2725,y:1157},{x:2690,y:1202}]},
 }
 

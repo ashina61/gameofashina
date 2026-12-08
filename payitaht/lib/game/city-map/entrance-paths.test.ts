@@ -16,7 +16,9 @@ const eastClearingLane=[{x:2658,y:874},{x:2702,y:853},{x:2716,y:837}]
 const lowerEastLane=[{x:2635,y:1171},{x:2690,y:1202},{x:2746,y:1228}]
 const quarryLane=[{x:1060,y:862},{x:1113,y:813},{x:1180,y:752}]
 const northLane=[{x:1072,y:462},{x:1116,y:485},{x:1198,y:518}]
-const routes=[quarryLane,northLane,...CITY_ROADS,streetBend,marketLane,bathLane,eastLane,farWestLane,eastClearingLane,lowerEastLane].flatMap(line=>line.slice(1).map((p,i)=>[line[i],p] as const))
+const creekLane=[{x:2169,y:480},{x:2206,y:425},{x:2240,y:372}]
+const lowerCreekLane=[{x:2475,y:1338},{x:2484,y:1361},{x:2487,y:1404}]
+const routes=[creekLane,lowerCreekLane,quarryLane,northLane,...CITY_ROADS,streetBend,marketLane,bathLane,eastLane,farWestLane,eastClearingLane,lowerEastLane].flatMap(line=>line.slice(1).map((p,i)=>[line[i],p] as const))
 // Approximate painted obstacle footprints; leave another 8 px for pavers.
 const obstacles:Record<number,{x:number;y:number;r:number}[]>={
  1:[{x:1815,y:629,r:17},{x:1995,y:624,r:25},{x:1868,y:706,r:20}],
@@ -25,6 +27,8 @@ const obstacles:Record<number,{x:number;y:number;r:number}[]>={
  14:[{x:827,y:1285,r:26},{x:957,y:1316,r:14},{x:1078,y:1239,r:16}],
  17:[{x:909,y:1398,r:27},{x:1257,y:1324,r:38},{x:1062,y:1314,r:23}],
  7:[{x:2252,y:802,r:22},{x:2383,y:813,r:25}],
+ 10:[{x:2126,y:430,r:18},{x:2238,y:396,r:16}],
+ 21:[{x:2377,y:1325,r:12},{x:2566,y:1303,r:21},{x:2414,y:1390,r:22}],
  8:[{x:1412,y:1145,r:47},{x:1307,y:1256,r:44},{x:1450,y:1320,r:21}],
  9:[{x:1047,y:980,r:22}],
  18:[{x:375,y:823,r:21},{x:556,y:838,r:32}],
@@ -40,7 +44,7 @@ function roadDistance(q:ParcelPoint){
 }
 
 test('surveyed doorstep spurs follow five visible stages, both directions and image sizes',async()=>{
- const tiles=await Promise.all(terrainTiles.filter(t=>['1-1','0-1','1-0','1-2'].includes(t.id)).map(async t=>({...t,image:await sharp('public'+t.file).removeAlpha().raw().toBuffer({resolveWithObject:true})})))
+ const tiles=await Promise.all(terrainTiles.filter(t=>['1-1','0-1','1-0','1-2','0-2','2-2'].includes(t.id)).map(async t=>({...t,image:await sharp('public'+t.file).removeAlpha().raw().toBuffer({resolveWithObject:true})})))
  function joinsPaintedStone(q:ParcelPoint){
   const t=tiles.find(t=>q.x>=t.left+5&&q.x<t.left+t.width-5&&q.y>=t.top+5&&q.y<t.top+t.height-5)
   if(!t)return false
@@ -63,7 +67,8 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
   14: ['konut', 'medrese', 'kereste', 'carsi', 'hamam', 'kisla', 'cami', 'muze', 'elcilik', 'kahvehane', 'marangoz', 'tasci'],
   17: ['konut', 'medrese', 'kereste', 'carsi', 'ambar', 'hamam', 'kisla', 'muze', 'elcilik', 'marangoz', 'tasci'],
  }).flatMap(([plot, ids]) => ids.map(id => [id, Number(plot)] as const))
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches] as const){
+ const creekApproaches = Object.entries({10:['konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],21:['konut','medrese','kereste','kisla','elcilik','marangoz','tasci']}).flatMap(([plot, ids]) => ids.map(id => [id, Number(plot)] as const))
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -87,9 +92,9 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
       for(const p of PARCEL_PLOTS)if(p.index!==plot)assert.ok(!parcelContainsPoint(p,q,-10),`${id} L${level} crosses plot ${p.index}`)
      }
     }
-    assert.ok(total>=(plot===5?24:plot===2?32:plot===9?20:plot===20?35:45)&&total<=(plot===8?455:plot===4?270:plot===17?340:plot===12?250:plot===1||plot>=18||plot===6||plot===14?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
+    assert.ok(total>=(plot===5?24:plot===2?32:plot===9?20:plot===20?35:plot===21?15:45)&&total<=(plot===10?255:plot===8?455:plot===4?270:plot===17?340:plot===12?250:plot===1||plot>=18||plot===6||plot===14?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
     assert.equal(cityEntranceRoute(id,plot,0,flip,frame),null)
-    assert.equal(cityEntranceRoute(id,16,level,flip,frame),null)
+    for(const unsupported of [13,15,16,19,23,24])assert.equal(cityEntranceRoute(id,unsupported,level,flip,frame),null)
     assert.equal(cityEntranceRoute('mabet',plot,level,flip,frame),null)
    }
   }

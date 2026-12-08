@@ -113,6 +113,23 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkCreekLayouts() {
+      const layouts = [
+        [['konut', 10], ['medrese', 21]],
+        [['marangoz', 10], ['kisla', 21]],
+        [['kisla', 10], ['kereste', 21]],
+        [['medrese', 10], ['konut', 21]],
+        [['elcilik', 10], ['tasci', 21]],
+      ]
+      for (const [i, [w, l, flip]] of cases.entries()) {
+        await check(b, w, l, flip, layouts[i], `creek-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'medrese', 21)
+    }
+    if (process.env.ENTRANCE_QA_CREEK_ONLY === '1') {
+      await checkCreekLayouts()
+      return
+    }
     async function checkWestLayouts() {
       const layouts = [
         [['konut', 6], ['medrese', 12], ['tasci', 14], ['carsi', 17]],
@@ -177,6 +194,7 @@ async function main() {
     if (process.env.ENTRANCE_QA_SHARED_ONLY === '1' || process.env.ENTRANCE_QA_CIVIC_ONLY === '1') return
     await checkTradeLayouts()
     await checkWestLayouts()
+    await checkCreekLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
