@@ -5,6 +5,7 @@ type Pair = readonly [number,number]
 type Survey = {
  id:string
  door:readonly Pair[]
+ mirrorDoor?:readonly Pair[]
  joints:readonly ParcelPoint[]
  stepOutPx?:number
 }
@@ -17,13 +18,19 @@ const surveys:Readonly<Record<number,Survey>>={
  3:{id:'medrese',door:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
  // The loading apron meets the road to the east, before the river bridge.
  4:{id:'kereste',door:[[.427,.842],[.532,.91],[.547,.928],[.749,.964],[.167,.964]],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
+ // Use the nearest loading bay in each orientation. The northwest approach
+ // passes between the poplars and the boulder ridge, not through either.
+ 8:{id:'ambar',door:[[.22,.708],[.119,.822],[.11,.805],[.31,.909],[.16,.869]],
+    mirrorDoor:[[.817,.733],[.85,.917],[.854,.89],[.77,.916],[.639,.953]],
+    stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
+
 }
 
 export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolean,f:Frame):ParcelPoint[]|null{
  const survey=surveys[plot]
  if(!survey||survey.id!==id||level<1||f.width<=0||f.height<=0)return null
  const stage=level>=20?4:level>=15?3:level>=10?2:level>=5?1:0
- const [u,v]=survey.door[stage]
+ const [u,v]=(flip&&survey.mirrorDoor?survey.mirrorDoor:survey.door)[stage]
  const door={x:f.left+(flip?1-u:u)*f.width,y:f.top+v*f.height}
  const [first]=survey.joints
  if(!Number.isFinite(door.x)||!Number.isFinite(door.y))return null
