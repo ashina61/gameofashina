@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, pirate-islet, landmark-identity, wall-boundary, coast-contact, civic-street, craft-growth, produce-growth, stores-growth, harbor-growth, culture-growth, city-390, city-412, city-430]
+        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, pirate-islet, landmark-identity, wall-boundary, entrance-path, coast-contact, civic-street, craft-growth, produce-growth, stores-growth, harbor-growth, culture-growth, city-390, city-412, city-430]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -89,16 +89,48 @@ jobs:
           done
           exit 1
       - name: Install isolated browser for visual QA
-        # apt aynası zaman zaman takılıyor (0.30.0'da bir iş 12 dk asılı kaldı):
-        # her deneme 5 dk ile sınırlı, üç deneme.
+        # Use the runner's existing browser libraries if they work. If apt is
+        # needed, invoke it once; a timed-out sudo child can keep the dpkg lock.
         timeout-minutes: 16
         run: |
+          set -euo pipefail
+          export NODE_PATH="${RUNNER_TEMP}/visual/node_modules"
           npm install --no-audit --no-fund --prefix "${RUNNER_TEMP}/visual" playwright@1.55.0
+          cli="${NODE_PATH}/.bin/playwright"
+          downloaded=false
           for i in 1 2 3; do
-            timeout 300 "${RUNNER_TEMP}/visual/node_modules/.bin/playwright" install --with-deps chromium && exit 0
-            echo "::warning::Tarayıcı kurulumu $i. denemede bitmedi, yeniden deneniyor"; sleep 10
+            if timeout 95 "$cli" install chromium; then
+              downloaded=true
+              break
+            fi
+            echo "::warning::Chromium download attempt $i failed"
+            sleep 5
           done
-          exit 1
+          test "$downloaded" = true
+
+          probe_browser() {
+            timeout 30s node <<'NODE'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch();
+            try {
+              const page = await browser.newPage();
+              await page.setContent('<canvas></canvas>');
+              if (!(await page.locator('canvas').evaluate(c => !!c.getContext('2d')))) {
+                throw new Error('Chromium canvas is unavailable');
+              }
+            } finally {
+              await browser.close();
+            }
+          })().catch(error => { console.error(error); process.exitCode = 1; });
+          NODE
+          }
+
+          if ! probe_browser; then
+            echo "::warning::Chromium launch failed; installing runner dependencies once"
+            timeout 520s "$cli" install-deps chromium
+            probe_browser
+          fi
       - name: Serve static export under real Pages base path
         run: |
           mkdir -p "${RUNNER_TEMP}/visual-site/gameofashina"
@@ -125,6 +157,7 @@ jobs:
             heraldry) node --check tools/heraldry-qa.cjs && node tools/heraldry-qa.cjs ;;
             first-ten) node --check tools/first-ten-qa.cjs && node tools/first-ten-qa.cjs && node --import tsx tools/offline-production-qa.cjs && node tools/research-reopen-qa.cjs && node tools/construction-reopen-qa.cjs ;;
             coast-contact) node --import tsx tools/coast-contact-survey.cjs && node --import tsx tools/coast-contact-qa.cjs && COAST_GROWTH_QA_OUT=visual-review/coast-upgrades node --import tsx tools/coast-growth-qa.cjs ;;
+            entrance-path) node --import tsx tools/entrance-path-qa.cjs ;;
             wall-boundary) node --import tsx tools/wall-growth-qa.cjs && node --import tsx tools/wall-boundary-qa.cjs ;;
             pirate-islet) PIRATE_QA_OUT=visual-review/pirate-islet node --import tsx tools/pirate-islet-qa.cjs ;;
             landmark-identity) node --import tsx tools/landmark-identity-qa.cjs ;;
