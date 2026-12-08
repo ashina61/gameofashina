@@ -9,7 +9,7 @@ import { createContext, useContext } from 'react'
 import { BUILDING_FLAGS, DEFAULT_LOOK, type BannerLook } from '@/lib/game/banner'
 import type { BuildingId } from '@/lib/game/engine'
 import { buildingArtKey, isPaintedBuilding, type CoastFacing } from '@/lib/asset'
-import { cityBuildingImage, hasStreetArt } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage, hasStreetArt } from '@/lib/game/city-map/building-art-catalogue'
 
 export const BannerContext = createContext<BannerLook>(DEFAULT_LOOK)
 export const useBanner = () => useContext(BannerContext)

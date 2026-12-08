@@ -38,7 +38,7 @@ async function main() {
       }
       assert.ok(await page.evaluate(() => localStorage.getItem('payitaht-adalari-v1').includes('Çınarhisar')))
     }
-    const lateSprites = ['parcel-growth/kereste-20-sm.webp', 'parcel-growth/cami-neighborhood-20-sm.webp', 'parcel-growth/medrese-derslik-20-sm.webp', 'parcel-v10/muze-sm.webp', 'parcel-v10/korsan_kalesi-sm.webp', ...['siginak','tekke','mabet','karagoz'].map(id => `parcel-growth/${id}-20-sm.webp`)].map(name => new URL(`images/game/buildings/${name}`, gameUrl).pathname)
+    const lateSprites = ['parcel-growth/divan-10.webp', 'parcel-growth/divan-15-sm.webp', 'parcel-growth/kereste-20-sm.webp', 'parcel-growth/cami-neighborhood-20-sm.webp', 'parcel-growth/medrese-derslik-20-sm.webp', 'parcel-v10/muze-sm.webp', 'parcel-v10/korsan_kalesi-sm.webp', ...['siginak','tekke','mabet','karagoz'].map(id => `parcel-growth/${id}-20-sm.webp`)].map(name => new URL(`images/game/buildings/${name}`, gameUrl).pathname)
     for (const path of lateSprites) assert.ok(!downloaded.has(path), 'an unvisited late-game sprite should not download automatically')
     await page.waitForFunction(async () => {
       const name = (await caches.keys()).find(key => key.startsWith('payitaht-shell-'))

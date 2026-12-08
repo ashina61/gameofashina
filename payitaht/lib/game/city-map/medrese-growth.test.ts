@@ -1,3 +1,4 @@
+import { offlineBuildingInventory } from './offline-test-helper'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -12,13 +13,13 @@ test('Medrese milestones use a stable key within a tier and distinct art at 1, 5
   }
   for (const size of ['full','sm'] as const) {
     const files=[1,5,10,15,20].map(level=>cityBuildingImage('medrese',level,undefined,size))
+    assert.ok(files.every(file => offlineBuildingInventory().has(file)))
     assert.equal(new Set(files).size,5)
     assert.ok(files.every(file=>file.includes('/parcel-growth/medrese-derslik-')))
     const drawings=files.map(file=>readFileSync('public'+file).toString('base64'))
     assert.equal(new Set(drawings).size,5)
   }
   assert.equal(cityBuildingTextureKey('divan',10),'divan-growth-10')
-  assert.match(readFileSync('public/sw.js','utf8'), /\[1,5,10,15,20\].*parcel-growth\/medrese-derslik-/)
 })
 
 test('new Medrese art has a real transparent silhouette and leaves existing parcel and road clear', async () => {

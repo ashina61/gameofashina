@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { asset } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { BUILDINGS, LUXURY_IDS, LUXURY_NAMES, RESOURCE_IDS, RESOURCE_NAMES, armyUpkeep, capacity, clampWorkers, corruption, forestCapacity, formatNumber, formatRate, idleWorkers, luxuryProduction, luxuryRates, mineCapacity, offlineCapHours, rates, scientistCount, scientistUpkeepPerMinute, workerCapacity, type BuildingId, type Game, type Good } from '@/lib/game/engine'
 import { resourceIcons, luxuryIcons } from './game-widgets'
 import { CourtTabs } from './court-kit'

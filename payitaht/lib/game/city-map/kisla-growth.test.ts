@@ -1,3 +1,4 @@
+import { offlineBuildingInventory } from './offline-test-helper'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -10,10 +11,10 @@ import { plotFits } from '../engine'
 test('Kışla stages change at 1, 5, 10, 15 and 20 without changing its plot rules', () => {
   assert.ok(plotFits(1, 'kisla'))
   assert.ok(!plotFits(25, 'kisla'))
-  assert.ok(readFileSync('public/sw.js', 'utf8').includes('parcel-growth/kisla-${level}${size}.webp'))
   for (const size of ['full', 'sm'] as const) {
     const paths = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingImage('kisla', level, undefined, size))
     assert.equal(new Set(paths).size, 5)
+    assert.ok(paths.every(path => offlineBuildingInventory().has(path)))
     assert.equal(new Set(paths.map(file => createHash('sha256').update(readFileSync('public' + file)).digest('hex'))).size, 5)
   }
   for (const level of BUILDING_VISUAL_MILESTONES) {

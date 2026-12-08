@@ -1,3 +1,4 @@
+import { offlineBuildingInventory } from './offline-test-helper'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -6,10 +7,11 @@ import { BUILDING_VISUAL_MILESTONES } from './building-visual-milestones'
 import { PARCEL_PLOTS, buildingRoadClear, cityArtOutline, cityBuildingArtFrame, cityBuildingImage, cityBuildingTextureKey, parcelContainsPoint } from './parcel-city'
 
 test('Ambar milestones expose five distinct assets and cache each new resolution', () => {
-  const sw = readFileSync('public/sw.js', 'utf8')
+  const offline = offlineBuildingInventory()
   for (const type of ['full', 'sm'] as const) {
     const sources = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingImage('ambar', level, undefined, type))
     assert.equal(new Set(sources).size, 5)
+    assert.ok(sources.every(src => offline.has(src)))
     assert.match(sources[0], /parcel-v8/)
     assert.equal(new Set(sources.map(s => readFileSync('public' + s).toString('base64'))).size, 5)
   }
@@ -17,7 +19,6 @@ test('Ambar milestones expose five distinct assets and cache each new resolution
     assert.equal(cityBuildingTextureKey('ambar', level), `ambar-growth-${level}`)
     assert.equal(cityBuildingTextureKey('ambar', level + 1), `ambar-growth-${level}`)
   }
-  assert.match(sw, /\[5,10,15,20\].*parcel-growth\/ambar-/)
 })
 
 test('new Ambar variants have transparent edges and preserve each land parcel and its roads', async () => {

@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from 'react'
 import { asset } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { BUILDINGS, BUILDING_IDS, LUXURY_NAMES, MAX_LEVEL, PLOTS, QUEUE_LIMIT, buildReason, cost, duration, freePlots, localProductionReason, luxuryCost, nextPlotDivan, plotFits, plotOpen, requiredLocalProduction, takesPlot, type BuildingId, type Game } from '@/lib/game/engine'
 import { GameButton } from './game-button'
 import { CostDisplay, JobProgress } from './game-widgets'

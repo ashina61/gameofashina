@@ -1,3 +1,4 @@
+import { offlineBuildingInventory } from './offline-test-helper'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -9,13 +10,13 @@ import { plotFits } from '../engine'
 
 for (const [id, base] of [['konut', 'parcel-v7'], ['kereste', 'parcel-v8']] as const) {
   test(`${id} has five distinct stage assets and retains its old city's plot rules`, () => {
-    const sw = readFileSync('public/sw.js', 'utf8')
-    assert.ok(sw.includes(`parcel-growth/${id}-\${level}\${size}.webp`))
+    const offline = offlineBuildingInventory()
     assert.ok(plotFits(1, id))
     assert.ok(!plotFits(25, id))
     for (const size of ['full', 'sm'] as const) {
       const paths = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingImage(id, level, undefined, size))
       assert.equal(new Set(paths).size, 5)
+      assert.ok(paths.every(path => offline.has(path)))
       assert.ok(paths[0].includes(`/${base}/${id}`))
       const hashes = paths.map(path => createHash('sha256').update(readFileSync('public' + path)).digest('hex'))
       assert.equal(new Set(hashes).size, 5)
