@@ -15,7 +15,8 @@ async function main(){
  const produce=process.env.CRAFT_QA_GROUP==='produce'
  const stores=process.env.CRAFT_QA_GROUP==='stores'
  const harbor=process.env.CRAFT_QA_GROUP==='harbor'
- const targets=harbor?['ticaret_merkezi','harita_arsivi','korsan_kalesi']:stores?['barutane','depo','tophane']:produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
+ const culture=process.env.CRAFT_QA_GROUP==='culture'
+ const targets=culture?["siginak","tekke","mabet","karagoz"]:harbor?['ticaret_merkezi','harita_arsivi','korsan_kalesi']:stores?['barutane','depo','tophane']:produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
  const baseline=process.env.CRAFT_QA_BASELINE==='1'
  const level=Number(process.env.CRAFT_QA_LEVEL||20)
  await fs.mkdir(dir,{recursive:true})
@@ -27,7 +28,7 @@ async function main(){
    seed.cities.push({id:'city-2',islandId:'akcam',name:'Kristalhisar',game:g});seed.nextId=3
    g.buildings.divan=25;g.claimed=OBJECTIVES.map(o=>o.id)
    for(const id of Object.keys(g.buildings))if(id!=='divan'){g.placement[id]=null;g.buildings[id]=0}
-   const set=[...targets.map((id,i)=>[id,id==='korsan_kalesi'?28:[3,6,7][i]]),['hamam',9],[produce?'mimar':'mahzen',12],['valilik',10],['carsi',13],['muze',14]]
+   const set=[...targets.map((id,i)=>[id,id==='korsan_kalesi'?28:[3,6,7,11][i]]),['hamam',9],[produce?'mimar':'mahzen',12],['valilik',10],['carsi',13],['muze',14]]
    for(const [id,index] of set){g.placement[id]=index;g.buildings[id]=targets.includes(id)?level:10}
    const ctx=await b.newContext({viewport:{width,height:820},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'})
    try{
@@ -51,7 +52,7 @@ async function main(){
       assert.ok(widths[id]>=120&&widths[id]<widths.divan,JSON.stringify(widths))
      }
     }
-    for(const [id,index] of set.slice(0,3)){
+    for(const [id,index] of set.slice(0,targets.length)){
      const {x,y}=parcelPlot(index).center
      await move({x,y,zoom:1.15})
      await page.waitForTimeout(180)

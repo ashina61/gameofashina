@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.190.0', date: '8 Aralık 2026', title: 'Dört şehir yapısı beş aşamada gelişiyor', notes: ['Gizli Sığınak yeni tonozlar, Ahi Tekkesi yeni revaklar, Ongun Mabedi yan galeriler ve Karagöz Perdesi daha geniş seyir alanı kazanır. Görünümler 1, 5, 10, 15 ve 20. seviyelerde değişir. Arsalar ve kayıtlar aynı.'] },
   { version: '0.189.0', date: '8 Aralık 2026', title: 'Ticaret Merkezi, Harita Arşivi ve Korsan Kalesi büyüyor', notes: ['Ticaret Merkezi yeni han kanatları, Harita Arşivi harita galerileri, Korsan Kalesi yeni kule ve avlular kazanır. Görünümler 1, 5, 10, 15 ve 20. seviyelerde değişir. Kale yine yalnız adacıktadır; kayıtlar ve oyun kuralları aynı.'] },
   { version: '0.188.0', date: '8 Aralık 2026', title: 'Tophane, Barut Deneme Alanı ve Depo büyüyor', notes: ['Tophane taş işlik kanatları, Barut Deneme Alanı ayrı tonozlu yapılar, Depo örtülü yük girişleri kazanır. Beş görünüm 1, 5, 10, 15 ve 20. seviyelerde açılır. Kayıtlar, arsalar ve oyun kuralları aynı.'] },
   { version: '0.187.0', date: '8 Aralık 2026', title: 'Kahve ve simya yapıları beş aşamada büyüyor', notes: ['Kahve Fidanlığı teraslar, Kahve Kileri kurutma verandası, Simyahane açık bakır tezgâhlar kazanır. Görünümler 1, 5, 10, 15 ve 20. seviyelerde değişir; arsalar, kayıtlar ve kaynak şartları aynı.'] },

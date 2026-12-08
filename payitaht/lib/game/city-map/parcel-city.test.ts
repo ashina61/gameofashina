@@ -77,7 +77,7 @@ test('every new groundless building has real alpha and fits matching parcels in 
   for(const id of [...PARCEL_REPAINTED_BUILDINGS.filter(id=>id!=='cami'),'korsan_kalesi-iskele'])for(const facing of id==='liman'||id==='tersane'?[undefined,'straight'] as const:[undefined])for(const size of ['full','sm'] as const){
     const level=id==='liman'||id==='tersane'?5:id==='elcilik'?20:1
     const file=cityBuildingImage(id,level,facing,size)
-    if(['saray','valilik','medrese','kahvehane','kara_pazar','tasci','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo','ticaret_merkezi','harita_arsivi','korsan_kalesi'].includes(id))assert.match(file,/\/(?:parcel-growth\/|saray-painted-|parcel-v2\/valilik)/)
+    if(['saray','valilik','medrese','kahvehane','kara_pazar','tasci','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo','ticaret_merkezi','harita_arsivi','korsan_kalesi','siginak','tekke','mabet','karagoz'].includes(id))assert.match(file,/\/(?:parcel-growth\/|saray-painted-|parcel-v2\/valilik)/)
     else assert.match(file,/\/parcel-v(?:10|[256789])\//)
     assert.ok(!seen.has(file),`${id}: reused another type's sprite`);seen.add(file)
     const {data,info}=await sharp('public'+file).ensureAlpha().raw().toBuffer({resolveWithObject:true})

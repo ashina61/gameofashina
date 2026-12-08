@@ -9,7 +9,7 @@ const {cityBuildingImage,parcelPlot}=require('../lib/game/city-map/parcel-city.t
 const {SAVE_KEY,qaOrigin,seedSave,skipGuide,enterGame,tapCityWorldPoint}=require('./lib/qa.cjs')
 const out=process.env.MOSQUE_GROWTH_QA_OUT
 const target=process.env.BUILDING_GROWTH_QA_ID??'cami'
-assert.ok(['cami','medrese','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo','ticaret_merkezi','harita_arsivi','korsan_kalesi'].includes(target))
+assert.ok(['cami','medrese','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo','ticaret_merkezi','harita_arsivi','korsan_kalesi','siginak','tekke','mabet','karagoz'].includes(target))
 
 async function check(browser,{id,level,width,facing,index}){
  const time=Date.now(), seed=initialEmpire(time), s=seed.cities[0].game
