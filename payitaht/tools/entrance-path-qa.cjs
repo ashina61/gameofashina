@@ -16,21 +16,32 @@ async function check(browser, width, level, flip, placements = spots, prefix = '
   const now = Date.now(), e = initialEmpire(now)
   const crystal = placements.some(([id]) => id === 'camci')
   const sulfur = placements.some(([id]) => id === 'simyahane')
-  assert.ok(!(crystal && sulfur), 'each local workshop fixture uses the appropriate producing city')
-  if (crystal || sulfur) {
+  const coffee = placements.some(([id]) => id === 'bagci')
+  const governor = placements.some(([id]) => id === 'valilik')
+  assert.ok([crystal,sulfur,coffee].filter(Boolean).length<=1, 'each workshop fixture uses the producing city')
+  if (crystal || sulfur || coffee || governor) {
+    assert.ok(!placements.some(([id]) => id === 'saray'), 'Saray belongs in the capital')
     const colony = initialGame(now)
-    colony.mine.specialty = crystal ? 'kristal' : 'kukurt'
-    e.cities.push({ id: 'city-2', islandId: crystal ? 'akcam' : 'kizil', name: crystal ? 'Kristalhisar' : 'Kızılhisar', game: colony })
+    const district = crystal ? ['akcam','Kristalhisar','kristal'] :
+      sulfur ? ['kizil','Kızılhisar','kukurt'] : ['zeytin','Zeytinhisar','kahve']
+    colony.mine.specialty = district[2]
+    e.cities.push({ id: 'city-2', islandId: district[0], name: district[1], game: colony })
     e.nextId = 3
     e.activeCityId = 'city-2'
   }
   const g = e.cities.find(city => city.id === e.activeCityId).game
   g.buildings.divan = 10
   g.claimed = OBJECTIVES.map(o => o.id)
-  // Alternate civic previews use plot 2; move the already-built residence to a free plot.
-  if (placements.some(([id, plot]) => plot === 2 && id !== 'konut') && !placements.some(([id]) => id === 'konut')) g.placement.konut = 5
-  // Fixtures replacing the starter quarry's plot keep the quarry on a different free parcel.
-  if (placements.some(([, plot]) => plot === 6)) g.placement.tas = 10
+  // Keep non-fixture starter buildings on distinct free parcels, even in dense layouts.
+  const used = new Set(placements.map(([, plot]) => plot))
+  const fixtureIds = new Set(placements.map(([id]) => id))
+  for (const [id, plot] of Object.entries(g.placement)) {
+    if (fixtureIds.has(id) || plot == null || !used.has(plot)) continue
+    const free = PARCEL_PLOTS.find(p => p.index > 0 && p.index <= 24 && !used.has(p.index) && !Object.values(g.placement).includes(p.index))
+    assert.ok(free, 'qa fixture has free land')
+    g.placement[id] = free.index
+    used.add(free.index)
+  }
   for (const [id, plot] of placements) { g.buildings[id] = level; g.placement[id] = plot }
   if (flip) g.flips = placements.map(([id]) => id)
   const context = await browser.newContext({
@@ -124,6 +135,28 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
+    async function checkLastLandLayouts() {
+      const cities = [
+        [['tekke',6],['mabet',2],['karagoz',9],['barutane',12],['tophane',14],['siginak',17],['saray',11]],
+        [['tekke',5],['mabet',14],['karagoz',21],['barutane',9],['tophane',18],['siginak',22],['saray',12]],
+        [['tekke',7],['mabet',9],['karagoz',12],['barutane',20],['tophane',22],['siginak',14],['saray',17]],
+        [['tekke',10],['mabet',1],['karagoz',18],['barutane',17],['tophane',6],['siginak',12],['saray',22]],
+        [['tekke',1],['mabet',12],['karagoz',20],['barutane',11],['tophane',21],['siginak',6],['saray',9]],
+      ]
+      const colonies = [
+        [['bagci',6],['valilik',9]], [['bagci',12],['valilik',14]], [['bagci',11],['valilik',17]],
+        [['bagci',22],['valilik',18]], [['bagci',14],['valilik',22]],
+      ]
+      for (const [i, [w,l,flip]] of cases.entries()) {
+        await check(b, w, l, flip, cities[i], `last-capital-${i}-`)
+        await check(b, w, l, flip, colonies[i], `last-colony-${i}-`)
+      }
+      if (!baseline) await checkConstruction(b, 'tekke', 6)
+    }
+    if (process.env.ENTRANCE_QA_LAST_LAND_ONLY === '1') {
+      await checkLastLandLayouts()
+      return
+    }
     async function checkCommerceLayouts() {
       const layouts = [
         [['ticaret_merkezi', 6], ['depo', 2], ['harita_arsivi', 9]],
@@ -278,6 +311,7 @@ async function main() {
     await checkProductionLayouts()
     await checkArtisanLayouts()
     await checkCommerceLayouts()
+    await checkLastLandLayouts()
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')

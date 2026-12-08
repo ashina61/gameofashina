@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import sharp from 'sharp'
 import { plotFits } from '../core/rules'
+import { BUILDINGS } from '../core/data'
 import type { BuildingId } from '../core/types'
 import terrainTiles from './terrain-tiles.json'
 import { cityEntranceRoute } from './entrance-paths'
@@ -81,7 +82,29 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
  const commerceKinds=['ticaret_merkezi','depo','harita_arsivi'] as const satisfies readonly BuildingId[]
  const commerceApproaches=commercePlots.flatMap(plot => commerceKinds.filter(id=>!(plot===7&&id==='ticaret_merkezi')).map(id=>[id,plot] as const))
  for(const [id,plot] of commerceApproaches) assert.ok(plotFits(plot,id), `${id} must be legal on parcel ${plot}`)
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches,...commerceApproaches] as const){
+ // All remaining mobile land families must have a surveyed door; fixed and waterfront artwork has separate street treatment.
+ const finalLandApproaches=Object.entries({
+  1: ['tekke', 'mabet', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  2: ['tekke', 'mabet', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  5: ['tekke', 'karagoz', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  6: ['tekke', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  7: ['tekke', 'karagoz', 'barutane', 'tophane', 'siginak'],
+  9: ['tekke', 'mabet', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  10: ['tekke', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  11: ['tekke', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  12: ['tekke', 'mabet', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  14: ['tekke', 'mabet', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  17: ['tekke', 'karagoz', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  18: ['tekke', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  20: ['tekke', 'karagoz', 'barutane', 'tophane', 'siginak', 'valilik'],
+  21: ['tekke', 'mabet', 'karagoz', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+  22: ['tekke', 'karagoz', 'bagci', 'barutane', 'tophane', 'siginak', 'saray', 'valilik'],
+ }).flatMap(([plot, ids])=>ids.map(id=>[id,Number(plot)] as const))
+ const fixedOrWaterfront=['divan','surlar','liman','tersane','korsan_kalesi'] as const
+ for(const [id,plot] of finalLandApproaches) assert.ok(plotFits(plot,id as BuildingId))
+ const allApproaches=[['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches,...commerceApproaches,...finalLandApproaches] as const
+ assert.deepEqual([...new Set([...allApproaches.map(([id])=>id),...fixedOrWaterfront])].sort(),Object.keys(BUILDINGS).sort())
+ for(const [id,plot] of allApproaches){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -113,7 +136,7 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
     assert.equal(cityEntranceRoute('ticaret_merkezi',7,level,flip,frame),null)
     for(const coast of [25,26,27,28])for(const id of commerceKinds)assert.equal(cityEntranceRoute(id,coast,level,flip,frame),null)
     assert.equal(cityEntranceRoute('gozlukcu',20,level,flip,frame),null)
-    assert.equal(cityEntranceRoute('mabet',plot,level,flip,frame),null)
+    for(const fixed of fixedOrWaterfront)assert.equal(cityEntranceRoute(fixed,plot,level,flip,frame),null)
     for(const blocked of [7,18,20,21])assert.equal(cityEntranceRoute('mahzen',blocked,level,flip,frame),null)
     assert.equal(cityEntranceRoute('camci',21,level,flip,frame),null,'camci flank clips the creek-side obstacle')
    }

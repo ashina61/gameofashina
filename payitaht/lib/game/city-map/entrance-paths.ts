@@ -12,6 +12,15 @@ type Approach = {
 // Door geometry belongs to the art family, not to the player's chosen plot.
 // A mirrored building may use another real loading bay facing the approach.
 const doors:Readonly<Record<string,Doors>>={
+ tekke:{front:[[.37,.885],[.361,.800],[.367,.879],[.339,.868],[.403,.901]]},
+ mabet:{front:[[.49,.920],[.50,.835],[.139,.864],[.511,.948],[.498,.945]]},
+ karagoz:{front:[[.64,.884],[.301,.817],[.652,.802],[.613,.871],[.507,.945]]},
+ bagci:{front:[[.247,.794],[.430,.863],[.275,.765],[.126,.830],[.395,.869]]},
+ barutane:{front:[[.623,.864],[.563,.887],[.527,.886],[.633,.899],[.569,.933]]},
+ tophane:{front:[[.619,.928],[.412,.826],[.504,.906],[.583,.923],[.490,.905]]},
+ siginak:{front:[[.312,.778],[.351,.786],[.290,.786],[.318,.787],[.352,.831]]},
+ saray:{front:[[.302,.793],[.337,.855],[.316,.835],[.307,.833],[.503,.954]]},
+ valilik:{front:[[.373,.867],[.371,.853],[.399,.889],[.356,.881],[.369,.896]]},
  // Connect the trading hall, loading front, and the archive's open arcade.
  ticaret_merkezi:{front:[[.354,.897],[.422,.736],[.29,.804],[.486,.852],[.463,.797]]},
  depo:{front:[[.426,.873],[.371,.649],[.508,.856],[.428,.823],[.493,.935]]},
@@ -47,24 +56,24 @@ const doors:Readonly<Record<string,Doors>>={
 // Street contacts and obstacle-free approach corridors belong to the plot.
 // Do not draw an unreviewed entrance across rocks, water or other plots.
 const approaches:Readonly<Record<number,Approach>>={
- 1:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','kahvehane', 'marangoz', 'tasci'],stepOutPx:14,joints:[{x:1932,y:647},{x:1935,y:698}]},
- 2:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','carsi','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:1380,y:672}]},
+ 1:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','kahvehane', 'marangoz', 'tasci'],stepOutPx:14,joints:[{x:1932,y:647},{x:1935,y:698}]},
+ 2:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','carsi','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:1380,y:672}]},
  3:{reviewedBuildings:['medrese'],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
  4:{reviewedBuildings:['kereste'],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
- 5:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','carsi','konut'],joints:[{x:1640,y:414}]},
- 6:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:10,joints:[{x:1076,y:767},{x:1113,y:813}]},
- 7:{reviewedBuildings:['depo','harita_arsivi','ormanci','gozlukcu','simyahane','konut','medrese','kisla'],stepOutPx:6,joints:[{x:2304,y:800},{x:2295,y:830}]},
+ 5:{reviewedBuildings:['tekke','karagoz','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','carsi','konut'],joints:[{x:1640,y:414}]},
+ 6:{reviewedBuildings:['tekke','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:10,joints:[{x:1076,y:767},{x:1113,y:813}]},
+ 7:{reviewedBuildings:['tekke','karagoz','barutane','tophane','siginak','depo','harita_arsivi','ormanci','gozlukcu','simyahane','konut','medrese','kisla'],stepOutPx:6,joints:[{x:2304,y:800},{x:2295,y:830}]},
  8:{reviewedBuildings:['ambar'],stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
- 9:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','hamam','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:892,y:1016}]},
- 10:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:8,joints:[{x:2157,y:393},{x:2206,y:425}]},
- 11:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','kisla','cami','muze','elcilik'],joints:[{x:2312,y:1070}]},
- 12:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','ambar','kisla','cami','muze','elcilik','kahvehane','marangoz','tasci'],stepOutPx:8,joints:[{x:1123,y:432},{x:1116,y:485}]},
- 14:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','hamam','kisla','cami','muze','elcilik','kahvehane','marangoz','tasci'],stepOutPx:10,joints:[{x:1017,y:1257},{x:1038,y:1287}]},
- 17:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','ambar','hamam','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:10,joints:[{x:1030,y:1420},{x:981,y:1358},{x:967,y:1312}]},
- 18:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','simyahane','konut','medrese','kisla'],joints:[{x:457,y:842}]},
- 20:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','simyahane','konut','medrese','kisla'],joints:[{x:2702,y:853}]},
- 21:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','simyahane','kara_pazar','konut','medrese','kereste','kisla','elcilik','marangoz','tasci'],stepOutPx:8,joints:[{x:2484,y:1361}]},
- 22:{reviewedBuildings:['ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kisla'],stepOutPx:12,joints:[{x:2725,y:1157},{x:2690,y:1202}]},
+ 9:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','hamam','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:892,y:1016}]},
+ 10:{reviewedBuildings:['tekke','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:8,joints:[{x:2157,y:393},{x:2206,y:425}]},
+ 11:{reviewedBuildings:['tekke','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','kisla','cami','muze','elcilik'],joints:[{x:2312,y:1070}]},
+ 12:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','ambar','kisla','cami','muze','elcilik','kahvehane','marangoz','tasci'],stepOutPx:8,joints:[{x:1123,y:432},{x:1116,y:485}]},
+ 14:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','hamam','kisla','cami','muze','elcilik','kahvehane','marangoz','tasci'],stepOutPx:10,joints:[{x:1017,y:1257},{x:1038,y:1287}]},
+ 17:{reviewedBuildings:['tekke','karagoz','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','ambar','hamam','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:10,joints:[{x:1030,y:1420},{x:981,y:1358},{x:967,y:1312}]},
+ 18:{reviewedBuildings:['tekke','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','simyahane','konut','medrese','kisla'],joints:[{x:457,y:842}]},
+ 20:{reviewedBuildings:['tekke','karagoz','barutane','tophane','siginak','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','simyahane','konut','medrese','kisla'],joints:[{x:2702,y:853}]},
+ 21:{reviewedBuildings:['tekke','mabet','karagoz','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','simyahane','kara_pazar','konut','medrese','kereste','kisla','elcilik','marangoz','tasci'],stepOutPx:8,joints:[{x:2484,y:1361}]},
+ 22:{reviewedBuildings:['tekke','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kisla'],stepOutPx:12,joints:[{x:2725,y:1157},{x:2690,y:1202}]},
 }
 
 export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolean,f:Frame):ParcelPoint[]|null{
