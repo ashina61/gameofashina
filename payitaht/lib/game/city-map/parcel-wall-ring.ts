@@ -67,14 +67,19 @@ export function wallDistanceToSegment(point:ParcelPoint,a:ParcelPoint,b:ParcelPo
 
 // The boundary is traced on the actual 1586×992 terrain reference. Openings
 // are measured separately at roads and the stream; the sea stays unfortified.
+// The terminal towers sit on the cliff shoulders, not the band of trees
+// just inland. Retain the short returns so the curtains follow the terrain
+// to those footings without tracing a wall across the waterfront.
+const westCliff = [195,725] as const
+const eastCliff = [1447,764] as const
 const landRuns = [
-  [[190,701],[147,676],[131,635],[135,599],[119,549],[131,482],[142,444]],
+  [westCliff,[190,701],[147,676],[131,635],[135,599],[119,549],[131,482],[142,444]],
   [[153,393],[137,354],[175,300],[231,261],[252,227],[299,199],[365,157]],
   [[428,141],[484,113],[534,118],[587,104],[641,108],[699,101],[752,109],[803,96],
    [854,106],[910,103],[958,112],[1016,103],[1071,108],[1115,94]],
   [[1221,112],[1273,149],[1331,172],[1385,208],[1435,261],[1466,300],[1492,354],[1489,419]],
   [[1498,474],[1505,526],[1491,567],[1501,607]],
-  [[1505,659],[1483,708],[1456,745]],
+  [[1505,659],[1483,708],[1456,745],eastCliff],
 ] as const
 
 const runs=landRuns.map(line=>line.map(worldPoint))
@@ -109,10 +114,10 @@ function toSpans(line:ParcelPoint[]):WallSpan[]{
 
 const spans=runs.flatMap(toSpans)
 const towers=([
-  [190,701],[131,635],[119,549],[142,444],[153,393],[175,300],[252,227],
+  westCliff,[131,635],[119,549],[142,444],[153,393],[175,300],[252,227],
   [534,118],[699,101],[854,106],[1016,103],
   [1331,172],[1435,261],[1492,354],[1489,419],[1498,474],
-  [1491,567],[1501,607],[1505,659],[1456,745],
+  [1491,567],[1501,607],[1505,659],eastCliff,
 ] as const).map(worldPoint)
 
 export const CITY_WALL_PLAN={

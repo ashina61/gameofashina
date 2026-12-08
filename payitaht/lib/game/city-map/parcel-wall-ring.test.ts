@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import sharp from 'sharp'
+import terrain from './terrain-tiles.json'
 import { CITY_ROADS, PARCEL_PLOTS, PARCEL_WORLD, parcelContainsPoint } from './parcel-city'
 import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallDistanceToSegment, wallSpanDepth, wallTowerDepth, wallFaceLength, WALL_GROWTH, wallGrowth, wallGrowthTowers } from './parcel-wall-ring'
 
@@ -49,7 +51,7 @@ test('surveyed wall and its thickness clear all land plots and the waterfront',(
       const t=j/count
       for(const [a,b] of [[s.start,s.end],[s.backStart,s.backEnd]]){
         const q={x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}
-        assert.ok(q.x>=0&&q.x<=PARCEL_WORLD.w&&q.y>=0&&q.y<=1500)
+        assert.ok(q.x>=0&&q.x<=PARCEL_WORLD.w&&q.y>=0&&q.y<=Math.max(waterfront.start.y,waterfront.end.y)+14)
         for(const plot of PARCEL_PLOTS)assert.ok(!parcelContainsPoint(plot,q,-24),`wall section ${i} covers plot ${plot.index}`)
       }
     }
@@ -91,4 +93,37 @@ test('walls grow through five distinct silhouettes on the same land trace',()=>{
     previous=towers
   }
   assert.equal(previous.length,CITY_WALL_PLAN.towers.length)
+})
+
+
+test('both seaward curtain returns end on painted bedrock, clear of open water', async()=>{
+  const {spans,towers,waterfront}=CITY_WALL_PLAN
+  for(const [side,point,tileId] of [
+    ['west',waterfront.end,'2-0'],
+    ['east',waterfront.start,'2-2'],
+  ] as const){
+    const tile=terrain.find(t=>t.id===tileId)!
+    const {data,info}=await sharp('public'+tile.file).removeAlpha().raw().toBuffer({resolveWithObject:true})
+    function color(x:number,y:number){
+      const px=Math.round((x-tile.left)*info.width/tile.width)
+      const py=Math.round((y-tile.top)*info.height/tile.height)
+      assert.ok(px>=0&&px<info.width&&py>=0&&py<info.height)
+      const i=(py*info.width+px)*info.channels
+      return [data[i],data[i+1],data[i+2]]
+    }
+    const water=(x:number,y:number)=>{const [r,g,b]=color(x,y);return b>r+24&&b>g+12}
+    const span=side==='west'?spans[0]:spans.at(-1)!
+    assert.deepEqual(side==='west'?span.start:span.end,point)
+    for(const stage of WALL_GROWTH)assert.ok(wallGrowthTowers(stage).some(p=>distance(p,point)<1),side)
+    assert.ok(towers.some(p=>distance(p,point)<1))
+    let rock=0, samples=0
+    for(let dy=0;dy<=16;dy+=4)for(let dx=-12;dx<=12;dx+=4){
+      const [r,g,b]=color(point.x+dx,point.y+dy)
+      if(r>=132&&g>=108&&b>=72&&r>b+12&&g-b<55)rock++
+      assert.ok(!water(point.x+dx,point.y+dy),side+' footprint intersects water')
+      samples++
+    }
+    assert.ok(rock/samples>=.60,`${side} tower foot is not on the rocky shelf: ${rock}/${samples}`)
+    assert.ok(Array.from({length:56},(_,i)=>20+i*4).some(dy=>water(point.x,point.y+dy)),side+' tower no longer borders the coast')
+  }
 })
