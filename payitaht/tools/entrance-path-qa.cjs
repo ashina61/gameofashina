@@ -108,12 +108,28 @@ async function main() {
   await fs.mkdir(out, { recursive: true })
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
-    for (const [w, l, flip] of cases) await check(b, w, l, flip)
+    const newLayouts = [
+      [['konut', 7], ['medrese', 18], ['kisla', 20]],
+      [['konut', 18], ['medrese', 20], ['kisla', 22]],
+      [['konut', 20], ['medrese', 22], ['kisla', 7]],
+      [['konut', 22], ['medrese', 7], ['kisla', 18]],
+    ]
+    // Each layout moves all three buildings to another legal land parcel.
+    // Test the scattered routes at three widths and both sprite facings.
+    if (process.env.ENTRANCE_QA_SHARED_ONLY !== '1') {
+      for (const [w, l, flip] of cases) await check(b, w, l, flip)
+    }
+    for (const [i, layout] of newLayouts.entries()) {
+      const [w, l, flip] = cases[i]
+      await check(b, w, l, flip, layout, `shared-${i}-`)
+    }
+    await check(b, 430, 20, true, newLayouts[0], 'shared-0-')
+    if (process.env.ENTRANCE_QA_SHARED_ONLY === '1') return
     if (!baseline) {
       const swapped = [['konut', 5], ['carsi', 2]]
       for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
     }
-    if (!baseline) for (const [id, plot] of [['medrese', 3], ['ambar', 8], ['carsi', 2]]) await checkConstruction(b, id, plot)
+    if (!baseline) for (const [id, plot] of [['medrese', 3], ['ambar', 8], ['carsi', 2], ['konut', 18]]) await checkConstruction(b, id, plot)
   }
   finally { await b.close() }
 }

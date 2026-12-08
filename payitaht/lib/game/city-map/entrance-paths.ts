@@ -28,9 +28,13 @@ const approaches:Readonly<Record<number,Approach>>={
  3:{reviewedBuildings:['medrese'],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
  4:{reviewedBuildings:['kereste'],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
  5:{reviewedBuildings:['carsi','konut'],joints:[{x:1640,y:414}]},
+ 7:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:6,joints:[{x:2304,y:800},{x:2295,y:830}]},
  8:{reviewedBuildings:['ambar'],stepOutPx:13,joints:[{x:1457,y:1285},{x:1416,y:1251},{x:1389,y:1214},{x:1344,y:1198},{x:1273,y:1192},{x:1217,y:1182}]},
  9:{reviewedBuildings:['hamam'],joints:[{x:892,y:1016}]},
  11:{reviewedBuildings:['kisla'],joints:[{x:2312,y:1070}]},
+ 18:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:457,y:842}]},
+ 20:{reviewedBuildings:['konut','medrese','kisla'],joints:[{x:2702,y:853}]},
+ 22:{reviewedBuildings:['konut','medrese','kisla'],stepOutPx:12,joints:[{x:2725,y:1157},{x:2690,y:1202}]},
 }
 
 export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolean,f:Frame):ParcelPoint[]|null{
