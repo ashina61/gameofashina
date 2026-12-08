@@ -18,7 +18,7 @@ import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, LockKeyhole, Mi
 import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
 import { asset } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { LUXURY_NAMES, MIRACLES, UNITS, type UnitId } from '@/lib/game/engine'
 import { activeCity, ISLANDS, type Empire, type IslandId } from '@/lib/game/empire'
 import {

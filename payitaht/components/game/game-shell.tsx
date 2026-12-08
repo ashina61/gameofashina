@@ -53,7 +53,7 @@ import { GodsPanel } from './gods-panel'
 import { ObjectivesPage } from './objectives-page'
 
 import { asset } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { activeCity, islandOf, type IslandId } from '@/lib/game/empire'
 import type { Cargo } from '@/lib/game/empire'
 import { t } from '@/lib/i18n/tr'

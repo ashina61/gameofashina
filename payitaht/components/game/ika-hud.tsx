@@ -22,7 +22,7 @@ import { CountUp } from './count-up'
 import { profileOf } from '@/lib/game/profile'
 import type { BadgeMode } from '@/lib/game/badges'
 import { asset } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { SEASONS, seasonWeek } from '@/lib/game/events'
 import { t } from '@/lib/i18n/tr'
 

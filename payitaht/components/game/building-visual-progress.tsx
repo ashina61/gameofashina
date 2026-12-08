@@ -1,6 +1,6 @@
 import type { BuildingId } from '@/lib/game/engine'
 import type { CoastFacing } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { BUILDING_VISUAL_MILESTONES, buildingVisualMilestone, nextBuildingVisualMilestone } from '@/lib/game/city-map/building-visual-milestones'
 
 /** Never label a legacy or partial art family as complete. */

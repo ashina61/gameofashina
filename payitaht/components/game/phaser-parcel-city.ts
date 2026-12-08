@@ -6,7 +6,8 @@ import { asset, type ArtSize } from '@/lib/asset'
 import { BUILDINGS, BUILDING_IDS, activeJob, freePlotsFor, plotOpen, type BuildingId, type Game } from '@/lib/game/engine'
 import { visualSignature } from '@/lib/game/city-render'
 import { PEACEFUL_CITY, siegeAppearanceKey, type SiegeAppearance } from '@/lib/game/siege-appearance'
-import { PARCEL_PLOTS, PARCEL_WORLD, parcelPlot, CITY_ROADS, parcelContainsPoint, buildingRoadClear, parcelArtFrame, cityBuildingArtFrame, cityArtOutline, cityBuildingImage, parcelBuildingName, cityBuildingVisualBoundary, cityBuildingTextureKey, harbourSailingRoute, HARBOUR_SHIP_WIDTH, type CityParcel, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
+import { PARCEL_PLOTS, PARCEL_WORLD, parcelPlot, CITY_ROADS, parcelContainsPoint, buildingRoadClear, parcelArtFrame, cityBuildingArtFrame, parcelBuildingName, cityBuildingVisualBoundary, harbourSailingRoute, HARBOUR_SHIP_WIDTH, type CityParcel, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
+import { cityArtOutline, cityBuildingArt, cityBuildingTextureKey, CITY_WALL_ART } from '@/lib/game/city-map/building-art-catalogue'
 import { cityArtSize, isTap } from './city/shared'
 import { parcelCameraViewport, parcelCityZoom } from '@/lib/game/city-map/parcel-camera'
 import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallSpanDepth, wallTowerDepth, wallGrowth, wallGrowthTowers, type WallGrowth, type WallSpan } from '@/lib/game/city-map/parcel-wall-ring'
@@ -24,9 +25,7 @@ export class ParcelCityScene extends CityScene {
   private chosenPlot:number|null=null
   preload(){
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
-    this.load.image('parcel-wall-masonry',asset('/images/game/walls/hillside-stone.webp'))
-    this.load.image('parcel-wall-gate',asset('/images/game/walls/hillside-gate.webp'))
-    this.load.image('parcel-wall-tower',asset('/images/game/walls/hillside-bastion.webp'))
+    for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
     this.load.image('parcel-citizen',asset('/images/game/ui/people/citizen-figure.webp'))
     this.load.image('parcel-logger',asset('/images/game/ui/production/lumberjack.webp'))
     this.load.image('parcel-trader',asset('/images/game/ui/commerce/shopkeeper.webp'))
@@ -42,16 +41,18 @@ export class ParcelCityScene extends CityScene {
       if(level<=0||id==='surlar')continue
       const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
       const name=parcelBuildingName(id,this.state.placement[id])
-      this.load.image(cityBuildingTextureKey(name,level,facing),cityBuildingImage(name,level,facing,cityArtSize()))
+      const art=cityBuildingArt(name,level,facing,cityArtSize())
+      this.load.image(art.key,art.src)
     }
   }
   ensureBuildingTexture(id:BuildingId,level:number){
     if(level<=0||id==='surlar')return
     const name=parcelBuildingName(id,this.state.placement[id])
-    const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined,key=cityBuildingTextureKey(name,level,facing)
+    const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
+    const {key,src}=cityBuildingArt(name,level,facing,cityArtSize())
     if(this.textures.exists(key)||this.loadingBuildingTextures.has(key))return
     this.loadingBuildingTextures.add(key)
-    this.load.image(key,cityBuildingImage(name,level,facing,cityArtSize()))
+    this.load.image(key,src)
     this.load.once(`filecomplete-image-${key}`,()=>this.loadingBuildingTextures.delete(key))
     this.load.once(Phaser.Loader.Events.COMPLETE,()=>{if(this.built){this.signature='';this.redraw()}})
     if(!this.load.isLoading())this.load.start()

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { BUILDING_IDS } from '../engine'
 import { BUILDING_VISUAL_MILESTONES } from './building-visual-milestones'
-import { cityBuildingImage, cityBuildingTextureKey } from './parcel-city'
+import { cityBuildingArt, cityBuildingImage, cityBuildingTextureKey } from './building-art-catalogue'
 import { wallGrowth, wallGrowthTowers } from './parcel-wall-ring'
 
 test('Every buildable city family has five actual visual stages', () => {
@@ -23,8 +23,12 @@ test('Every buildable city family has five actual visual stages', () => {
     }
     for (const facing of (id === 'liman' || id === 'tersane') ? [undefined, 'straight'] as const : [undefined]) {
       for (const size of ['full', 'sm'] as const) {
-        const files = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingImage(id, level, facing, size))
-        const keys = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingTextureKey(id, level, facing))
+        const files: string[] = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingImage(id, level, facing, size))
+        const keys: string[] = BUILDING_VISUAL_MILESTONES.map(level => cityBuildingTextureKey(id, level, facing))
+        for (const [i, level] of BUILDING_VISUAL_MILESTONES.entries()) {
+          assert.deepEqual(cityBuildingArt(id, level, facing, size), { key: keys[i], src: files[i] })
+          if (facing === undefined) assert.deepEqual(cityBuildingArt(id, level, 'right', size), { key: keys[i], src: files[i] })
+        }
         const hashes = new Set<string>()
         for (const path of files) {
           try {

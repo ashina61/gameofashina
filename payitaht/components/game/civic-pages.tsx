@@ -1,7 +1,7 @@
 'use client'
 import { useState } from 'react'
 import { asset } from '@/lib/asset'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { BUILDINGS, BUILDING_IDS, WORKER_IDS, RESOURCE_NAMES, rates, workerCapacity, idleWorkers, population, maxPopulation, housing, contentment, growthRate, unhousedByUnrest, soldiers, cityDefense, tradeCapacity, formatRate, type Game, type BuildingId, type WorkerId, type Luxury } from '@/lib/game/engine'
 import { activeCity, capitalId, capitalCity, MAX_CITIES, ISLANDS, CARGO_IDS, CARGO_NAMES, moveCapital, abandonCity, shipmentReason, shipmentDuration, type Cargo, type Empire } from '@/lib/game/empire'
 import { idleMerchants, shipCargo } from '@/lib/game/expeditions'

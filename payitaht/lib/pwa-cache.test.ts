@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { runInNewContext } from 'node:vm'
-import { cityBuildingImage } from './game/city-map/parcel-city'
+import { CITY_WALL_ART, cityBuildingImage } from './game/city-map/building-art-catalogue'
 import { BUILDING_VISUAL_MILESTONES } from './game/city-map/building-visual-milestones'
 
 test('service worker Pages base path altında kaydolur', () => {
@@ -166,6 +167,22 @@ test('the groundless street sprites stay available offline without increasing th
   for (const [id,stage] of [['camci',1],['hamam',15],['ormanci',5],['gozlukcu',5],['muze',10],['korsan_kalesi',5]] as const) for (const size of ['sm','full'] as const) {
     const src = f.base.replace(/\/$/, '') + cityBuildingImage(id, stage, undefined, size)
     assert.match(src, /\/parcel-v10\//)
+    assert.ok(f.paths.full.includes(src), src)
+    assert.ok(!f.paths.shell.includes(src), src)
+  }
+})
+
+
+test('the worker catalogue is current and all Divanhane art is optional', () => {
+  const f = workerFixture()
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--import', 'tsx', 'tools/art/sync-building-catalogue.cjs']))
+  for (const file of Object.values(CITY_WALL_ART)) {
+    const src = f.base.replace(/\/$/, '') + file
+    assert.ok(f.paths.full.includes(src), src)
+    assert.ok(!f.paths.shell.includes(src), src)
+  }
+  for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm', 'full'] as const) {
+    const src = f.base.replace(/\/$/, '') + cityBuildingImage('divan', level, undefined, size)
     assert.ok(f.paths.full.includes(src), src)
     assert.ok(!f.paths.shell.includes(src), src)
   }

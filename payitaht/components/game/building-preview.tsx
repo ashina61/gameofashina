@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { BUILDINGS, MAX_LEVEL, type BuildingId, type Game } from '@/lib/game/engine'
 import { effectLines } from '@/lib/game/building-info'
-import { cityBuildingImage } from '@/lib/game/city-map/parcel-city'
+import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { UpgradeDock } from './building-page'
 import { BuildingEffects } from './game-panels'
 import { GameButton } from './game-button'
