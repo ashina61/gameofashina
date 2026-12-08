@@ -10,9 +10,9 @@ export function paintEntrancePath(g:Phaser.GameObjects.Graphics,p:readonly Parce
   g.strokePath()
   for(const q of p.slice(1,-1))g.fillStyle(color,alpha).fillCircle(q.x,q.y,width/2)
  }
- line(19,0x9d8053,.24)
- line(15,0xba9c67,.59)
- line(11,0xcbb17d,.53)
+ line(19,0xa18656,.16)
+ line(15,0xc1a56e,.44)
+ line(11,0xd4b67e,.37)
  let n=0
  for(let i=1;i<p.length;i++){
   const a=p[i-1],b=p[i],dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy)
@@ -21,7 +21,7 @@ export function paintEntrancePath(g:Phaser.GameObjects.Graphics,p:readonly Parce
    for(const side of [-1,1]){
     const k=(n*13+(side+1)*7)%17
     const off=side*(2+k%3),x=a.x+dx*t-dy/d*off,y=a.y+dy*t+dx/d*off
-    g.fillStyle(0x9f8353,.38).fillEllipse(x,y+.8,5.1+k%3,3.6)
+    g.fillStyle(0x9f8353,.31).fillEllipse(x,y+.8,5.1+k%3,3.6)
     g.fillStyle(k%3===0?0xc7a774:k%3===1?0xe1c38e:0xd6ba84,.84).fillEllipse(x,y,4.8+k%3,3.1)
    }
    n++

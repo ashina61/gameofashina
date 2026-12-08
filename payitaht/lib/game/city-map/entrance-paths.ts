@@ -13,7 +13,7 @@ type Survey = {
 // neighbouring lot or stream. Slot identity and walking rules stay intact.
 const surveys:Readonly<Record<number,Survey>>={
  2:{id:'konut',door:[[.626,.821],[.603,.869],[.547,.864],[.276,.932],[.565,.954]],joints:[{x:1380,y:672}]},
- 3:{id:'medrese',door:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]],joints:[{x:1296,y:1116},{x:1274,y:1172}]},
+ 3:{id:'medrese',door:[[.505,.722],[.514,.676],[.547,.607],[.533,.532],[.505,.529]],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
 }
 
 export function cityEntranceRoute(id:string,plot:number,level:number,flip:boolean,f:Frame):ParcelPoint[]|null{
