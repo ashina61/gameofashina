@@ -73,7 +73,9 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
  const productionPlots=[1,2,5,6,7,9,10,11,12,14,17,18,20,21,22]
  const cellarPlots=productionPlots.filter(plot=>![7,18,20,21].includes(plot))
  const productionApproaches=[...productionPlots.map(plot=>['simyahane',plot] as const),...cellarPlots.map(plot=>['mahzen',plot] as const)]
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches] as const){
+ const artisanPlots=[1,2,5,6,7,9,10,11,12,14,17,18,20,21,22]
+ const artisanApproaches=artisanPlots.flatMap(plot => (plot===20 ? ['ormanci'] : plot===7 ? ['ormanci','gozlukcu'] : ['ormanci','gozlukcu','mimar']).map(id=>[id,plot] as const))
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()
@@ -100,6 +102,9 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
     assert.ok(total>=(plot===5?24:plot===2?32:plot===9?20:plot===20?35:plot===21?15:45)&&total<=(plot===10?255:plot===8?455:plot===4?270:plot===17?340:plot===12?250:plot===1||plot>=18||plot===6||plot===14?220:160),`unexpected spur length: ${id} plot ${plot} L${level}: ${total}`)
     assert.equal(cityEntranceRoute(id,plot,0,flip,frame),null)
     for(const unsupported of [13,15,16,19,23,24])assert.equal(cityEntranceRoute(id,unsupported,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('mimar',7,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('mimar',20,level,flip,frame),null)
+    assert.equal(cityEntranceRoute('gozlukcu',20,level,flip,frame),null)
     assert.equal(cityEntranceRoute('mabet',plot,level,flip,frame),null)
     for(const blocked of [7,18,20,21])assert.equal(cityEntranceRoute('mahzen',blocked,level,flip,frame),null)
     assert.equal(cityEntranceRoute('camci',21,level,flip,frame),null,'camci flank clips the creek-side obstacle')
