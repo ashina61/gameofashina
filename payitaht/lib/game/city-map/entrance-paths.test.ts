@@ -37,7 +37,7 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
    return r>=205&&g>=180&&b>=115
   }).length>=4
  }
- for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11]] as const){
+ for(const [id,plot] of [['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2]] as const){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){
    const src=cityBuildingImage(id,level,undefined,size)
    const {width,height}=await sharp('public'+src).metadata()

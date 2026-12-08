@@ -12,12 +12,12 @@ const cases = [[360, 1, false], [390, 5, true], [430, 10, false], [360, 15, true
 const spots = [['konut', 2], ['medrese', 3], ['kereste', 4], ['carsi', 5], ['ambar', 8], ['hamam', 9], ['kisla', 11]]
 const baseline = process.env.ENTRANCE_QA_BASELINE === '1'
 
-async function check(browser, width, level, flip) {
+async function check(browser, width, level, flip, placements = spots, prefix = '') {
   const e = initialEmpire(Date.now()), g = e.cities[0].game
   g.buildings.divan = 10
   g.claimed = OBJECTIVES.map(o => o.id)
-  for (const [id, plot] of spots) { g.buildings[id] = level; g.placement[id] = plot }
-  if (flip) g.flips = spots.map(([id]) => id)
+  for (const [id, plot] of placements) { g.buildings[id] = level; g.placement[id] = plot }
+  if (flip) g.flips = placements.map(([id]) => id)
   const context = await browser.newContext({
     viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1,
     reducedMotion: 'reduce', serviceWorkers: 'block',
@@ -33,12 +33,12 @@ async function check(browser, width, level, flip) {
     await page.waitForFunction(ids => {
       const d = document.documentElement.dataset, found = JSON.parse(d.parcelReview ?? '[]')
       return !!d.parcelCamera && ids.every(([id, index]) => found.some(p => p.id === id && p.index === index))
-    }, spots)
+    }, placements)
     await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
     await page.getByRole('button', { name: 'Bina etiketlerini gizle', exact: true }).tap()
     await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    for (const [id, plot] of spots) {
+    for (const [id, plot] of placements) {
       const center = PARCEL_PLOTS[plot].center
       const rev = await page.evaluate(({ x, y }) => {
         const rev = Number(document.documentElement.dataset.cityReady)
@@ -56,7 +56,7 @@ async function check(browser, width, level, flip) {
         assert.equal(path.id, id)
         assert.equal(path.flip, flip)
       }
-      await page.screenshot({ path: `${out}/${width}-L${level}-${id}.png` })
+      await page.screenshot({ path: `${out}/${prefix}${width}-L${level}-${id}.png` })
       await tapCityWorldPoint(page, center)
       await page.locator(`.building-inspector[data-building="${id}"]`).waitFor({ timeout: 12_000 })
       await page.getByRole('button', { name: 'Binayı kapat', exact: true }).tap()
@@ -68,6 +68,7 @@ async function check(browser, width, level, flip) {
 async function checkConstruction(browser, id, plot) {
   const now = Date.now(), e = initialEmpire(now), g = e.cities[0].game
   g.buildings.divan = 10
+  if (plot === 2 && id === 'carsi') g.placement.konut = 5
   g.buildings[id] = 0; g.placement[id] = plot
   g.claimed = OBJECTIVES.map(o => o.id)
   const end = now + 90_000
@@ -108,7 +109,11 @@ async function main() {
   const b = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
     for (const [w, l, flip] of cases) await check(b, w, l, flip)
-    if (!baseline) for (const [id, plot] of [['medrese', 3], ['ambar', 8]]) await checkConstruction(b, id, plot)
+    if (!baseline) {
+      const swapped = [['konut', 5], ['carsi', 2]]
+      for (const [w,l,flip] of cases) await check(b, w, l, flip, swapped, 'alternate-')
+    }
+    if (!baseline) for (const [id, plot] of [['medrese', 3], ['ambar', 8], ['carsi', 2]]) await checkConstruction(b, id, plot)
   }
   finally { await b.close() }
 }
