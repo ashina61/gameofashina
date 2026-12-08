@@ -6,7 +6,7 @@ import sharp from 'sharp'
 import { BUILDING_VISUAL_MILESTONES } from './building-visual-milestones'
 import { buildingRoadClear, cityArtOutline, cityBuildingArtFrame, cityBuildingImage, cityBuildingTextureKey, parcelContainsPoint, PARCEL_PLOTS } from './parcel-city'
 
-const ids=['muze','carsi','hamam','ormanci','mimar','gozlukcu'] as const
+const ids=['muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane'] as const
 function span(points: {x:number}[]) {
  const xs=points.map(p=>p.x)
  return Math.max(...xs)-Math.min(...xs)

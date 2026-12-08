@@ -12,6 +12,8 @@ const span=(points,key)=>Math.max(...points.map(p=>p[key]))-Math.min(...points.m
 
 async function main(){
  const dir=process.env.CRAFT_QA_OUT||'visual-review/craft-neighborhood'
+ const produce=process.env.CRAFT_QA_GROUP==='produce'
+ const targets=produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
  const baseline=process.env.CRAFT_QA_BASELINE==='1'
  const level=Number(process.env.CRAFT_QA_LEVEL||20)
  await fs.mkdir(dir,{recursive:true})
@@ -19,12 +21,12 @@ async function main(){
  try{
   for(const width of [360,390,430]){
    const now=Date.now(), seed=initialEmpire(now), g=structuredClone(seed.cities[0].game)
-   g.mine.specialty='kristal';seed.activeCityId='city-2'
+   g.mine.specialty=produce?'kahve':'kristal';seed.activeCityId='city-2'
    seed.cities.push({id:'city-2',islandId:'akcam',name:'Kristalhisar',game:g});seed.nextId=3
    g.buildings.divan=25;g.claimed=OBJECTIVES.map(o=>o.id)
    for(const id of Object.keys(g.buildings))if(id!=='divan'){g.placement[id]=null;g.buildings[id]=0}
-   const set=[['ormanci',3],['gozlukcu',6],['mimar',7],['hamam',9],['mahzen',12],['valilik',10],['carsi',13],['muze',14]]
-   for(const [id,index] of set){g.placement[id]=index;g.buildings[id]=['ormanci','gozlukcu','mimar'].includes(id)?level:10}
+   const set=[...targets.map((id,i)=>[id,[3,6,7][i]]),['hamam',9],[produce?'mimar':'mahzen',12],['valilik',10],['carsi',13],['muze',14]]
+   for(const [id,index] of set){g.placement[id]=index;g.buildings[id]=targets.includes(id)?level:10}
    const ctx=await b.newContext({viewport:{width,height:820},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'})
    try{
     await skipGuide(ctx);await seedSave(ctx,seed)
@@ -42,7 +44,7 @@ async function main(){
     await page.waitForTimeout(220)
     await page.screenshot({path:`${dir}/city-${width}.png`})
     if(!baseline){
-     for(const id of ['ormanci','gozlukcu','mimar']){
+     for(const id of targets){
       assert.ok(textures(id,level).some(asset=>loads.some(path=>path.endsWith(asset))),`${id} city texture mismatch`)
       assert.ok(widths[id]>=120&&widths[id]<widths.divan,JSON.stringify(widths))
      }
