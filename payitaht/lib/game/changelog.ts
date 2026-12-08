@@ -5,6 +5,7 @@
 export type Release = { version: string; date: string; title: string; notes: string[] }
 
 export const CHANGELOG: Release[] = [
+  { version: '0.194.0', date: '8 Aralık 2026', title: 'Kıyı burçları kayalığa oturuyor', notes: ['Surların iki ucu kıyı kayalıklarına dayandı. Kuzey kapısı, dere geçişi ve liman açıklığı korundu. Beş görünümde aynı sur hattı kullanılır.'] },
   { version: '0.193.0', date: '8 Aralık 2026', title: 'Liman ve Tersane kıyıya daha doğal oturuyor', notes: ['Düz Liman’ın 10. seviye iskelesi ve Tersane’nin 15. seviye kızakları suya daha iyi uzanıyor. Kıyı parselleri, bina ölçeği ve oyun kayıtları korunuyor.'] },
   { version: '0.192.0', date: '8 Aralık 2026', title: 'Şehirde binalar etiket olmadan ayırt ediliyor', notes: ['İlk Cami’nin minaresi Hamam’dan daha kolay ayırt ediliyor. Müze’nin ilk iki aşamasında İznik çinileri ve seramikler öne çıkarıldı, Medrese’nin derslikli ve Kışla’nın talim avlulu görünümleri korundu.'] },
   { version: '0.191.0', date: '8 Aralık 2026', title: 'Şehirde ve menülerde tek bina kataloğu', notes: ['Şehir, bina panelleri, görevler ve harita aynı bina çizimlerini kullanıyor. Çevrimdışı hazırlık artık Divanhane’nin eksik aşamalarını da indirir; ilk açılışta ek zorunlu indirme yok. Görünüm ve kayıtlar değişmedi.'] },
