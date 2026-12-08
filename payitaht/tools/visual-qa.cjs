@@ -239,14 +239,14 @@ async function main() {
         const expected = cityBuildingImage(id,8,undefined,'full')
         if (![...buildingStageLoads].some(url => url.endsWith(expected))) throw new Error(`${label}: missing current ${id} art: ${expected}`)
       }
-      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'kereste-5.webp', 'ambar-5.webp', path.basename(cityBuildingImage('marangoz',8,undefined,'full')), path.basename(cityBuildingImage('tasci',8,undefined,'full')), path.basename(cityBuildingImage('bagci',8,undefined,'full')), 'tophane.webp', path.basename(cityBuildingImage('simyahane',8,undefined,'full')), path.basename(cityBuildingImage('camci',8,undefined,'full')), path.basename(cityBuildingImage('mahzen',8,undefined,'full')), 'barutane.webp']) {
+      for (const expected of ['saray-5.webp', 'konut-5.webp', 'kisla-5.webp', 'kereste-5.webp', 'ambar-5.webp', path.basename(cityBuildingImage('marangoz',8,undefined,'full')), path.basename(cityBuildingImage('tasci',8,undefined,'full')), path.basename(cityBuildingImage('bagci',8,undefined,'full')), path.basename(cityBuildingImage('tophane',8,undefined,'full')), path.basename(cityBuildingImage('simyahane',8,undefined,'full')), path.basename(cityBuildingImage('camci',8,undefined,'full')), path.basename(cityBuildingImage('mahzen',8,undefined,'full')), path.basename(cityBuildingImage('barutane',8,undefined,'full'))]) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: groundless architecture did not load: ${expected}`)
       }
       const specialists = path.join(out, `city-crafts-upgrade-${label}.png`)
       await page.screenshot({ path: specialists, animations: 'disabled' })
       diagnostics.screenshots.push(path.basename(specialists))
     } else if (width === 412) {
-      for (const expected of ['depo.webp', 'ticaret_merkezi.webp', 'harita_arsivi.webp']) {
+      for (const expected of [path.basename(cityBuildingImage('depo',8,undefined,'full')), 'ticaret_merkezi.webp', 'harita_arsivi.webp']) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: merchant architecture did not load: ${expected}`)
       }
       const merchants = path.join(out, `city-merchants-upgrade-${label}.png`)

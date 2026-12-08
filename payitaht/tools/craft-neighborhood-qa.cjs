@@ -13,7 +13,8 @@ const span=(points,key)=>Math.max(...points.map(p=>p[key]))-Math.min(...points.m
 async function main(){
  const dir=process.env.CRAFT_QA_OUT||'visual-review/craft-neighborhood'
  const produce=process.env.CRAFT_QA_GROUP==='produce'
- const targets=produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
+ const stores=process.env.CRAFT_QA_GROUP==='stores'
+ const targets=stores?['barutane','depo','tophane']:produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
  const baseline=process.env.CRAFT_QA_BASELINE==='1'
  const level=Number(process.env.CRAFT_QA_LEVEL||20)
  await fs.mkdir(dir,{recursive:true})
