@@ -154,7 +154,7 @@ test('all coast stages and orientations are optional offline assets', () => {
 
 test('five-stage civic and cultural buildings stay in the optional offline assets', () => {
   const f = workerFixture()
-  for (const id of ['elcilik','cami','saray','valilik','medrese','kahvehane','kara_pazar','tasci','marangoz','camci','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo']) for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm','full'] as const) {
+  for (const id of ['elcilik','cami','saray','valilik','medrese','kahvehane','kara_pazar','tasci','marangoz','camci','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo','ticaret_merkezi','harita_arsivi','korsan_kalesi']) for (const level of BUILDING_VISUAL_MILESTONES) for (const size of ['sm','full'] as const) {
     const src = f.base.replace(/\/$/, '') + cityBuildingImage(id, level, undefined, size)
     assert.ok(f.paths.full.includes(src), src)
     assert.ok(!f.paths.shell.includes(src), src + ' should not be in the welcome download')
@@ -163,7 +163,7 @@ test('five-stage civic and cultural buildings stay in the optional offline asset
 
 test('the groundless street sprites stay available offline without increasing the welcome download', () => {
   const f = workerFixture()
-  for (const [id,stage] of [['camci',1],['hamam',15],['ormanci',5],['gozlukcu',5],['muze',10],['korsan_kalesi',1]] as const) for (const size of ['sm','full'] as const) {
+  for (const [id,stage] of [['camci',1],['hamam',15],['ormanci',5],['gozlukcu',5],['muze',10],['korsan_kalesi',5]] as const) for (const size of ['sm','full'] as const) {
     const src = f.base.replace(/\/$/, '') + cityBuildingImage(id, stage, undefined, size)
     assert.match(src, /\/parcel-v10\//)
     assert.ok(f.paths.full.includes(src), src)

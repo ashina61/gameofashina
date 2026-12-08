@@ -6,10 +6,10 @@ const {chromium}=require('playwright')
 const {initialEmpire}=require('../lib/game/empire.ts')
 const {OBJECTIVES}=require('../lib/game/engine.ts')
 const {cityBuildingImage,parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
-const {SAVE_KEY,qaOrigin,seedSave,skipGuide,enterGame}=require('./lib/qa.cjs')
+const {SAVE_KEY,qaOrigin,seedSave,skipGuide,enterGame,tapCityWorldPoint}=require('./lib/qa.cjs')
 const out=process.env.MOSQUE_GROWTH_QA_OUT
 const target=process.env.BUILDING_GROWTH_QA_ID??'cami'
-assert.ok(['cami','medrese','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo'].includes(target))
+assert.ok(['cami','medrese','muze','carsi','hamam','ormanci','mimar','gozlukcu','bagci','mahzen','simyahane','tophane','barutane','depo','ticaret_merkezi','harita_arsivi','korsan_kalesi'].includes(target))
 
 async function check(browser,{id,level,width,facing,index}){
  const time=Date.now(), seed=initialEmpire(time), s=seed.cities[0].game
@@ -53,8 +53,7 @@ async function check(browser,{id,level,width,facing,index}){
   await page.evaluate(({x,y})=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail:{x,y,zoom:1.25}})),{x,y})
   await page.clock.runFor(220)
   if(out)await page.screenshot({path:`${out}/${id}-city-${level}-${width}.png`})
-  const band=await page.evaluate(()=>({top:document.querySelector('.ika-top').getBoundingClientRect().bottom,bottom:document.querySelector('.ika-nav').getBoundingClientRect().top}))
-  await page.touchscreen.tap(width/2,(band.top+band.bottom)/2)
+  await tapCityWorldPoint(page,{x,y})
   await page.locator(`.building-inspector[data-building="${id}"]`).waitFor()
   await page.getByRole('button',{name:'Yapıyı yönet',exact:true}).click()
   const tab=page.getByRole('tab',{name:'Gelişim',exact:true})
@@ -77,7 +76,7 @@ async function main(){
  try {
   const widths=[360,390,390,430], indices=[3,7,13,17]
   for(const [i,level] of [5,10,15,20].entries()){
-   await check(b,{id:target,level,width:widths[i],facing:i%2?'right':'left',index:indices[i]})
+   await check(b,{id:target,level,width:widths[i],facing:i%2?'right':'left',index:target==='korsan_kalesi'?28:indices[i]})
   }
  }finally{await b.close()}
 }

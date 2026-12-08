@@ -16,6 +16,7 @@ import civicStreetGrowthArt from './civic-street-growth-art.json'
 import craftGrowthArt from './craft-growth-art.json'
 import produceGrowthArt from './produce-growth-art.json'
 import storeGrowthArt from './store-growth-art.json'
+import harborGrowthArt from './harbor-growth-art.json'
 import exchangeGrowthArt from './kara-pazar-growth-art.json'
 import glassmakerGrowthArt from './camci-growth-art.json'
 import carpenterGrowthArt from './marangoz-growth-art.json'
@@ -157,6 +158,9 @@ const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Ma
  ['tophane',storeGrowthArt.tophane],
  ['barutane',storeGrowthArt.barutane],
  ['depo',storeGrowthArt.depo],
+ ['ticaret_merkezi',harborGrowthArt.ticaret_merkezi],
+ ['harita_arsivi',harborGrowthArt.harita_arsivi],
+ ['korsan_kalesi',harborGrowthArt.korsan_kalesi],
  ['kara_pazar',exchangeGrowthArt],
  ['tasci',stonemasonGrowthArt],
  ['marangoz',carpenterGrowthArt],
@@ -310,7 +314,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  let best=frame(0,target.x,targetY),bestScore=0
  // Prefer the surveyed centre of the bare ground. A small change in the
  // anchor can make an asymmetric roof fit without shrinking the whole house.
- const shifts=isLand?(id==='cami'?mosqueShifts:(id==='kahvehane'||id==='kara_pazar'||id==='tasci'||id==='marangoz'||id==='camci'||(id==='mimar'&&level>=15)||(id==='bagci'&&level>=10))?counterShifts:standardShifts):[[0,0]]
+ const shifts=isLand?(id==='cami'?mosqueShifts:(id==='kahvehane'||id==='kara_pazar'||id==='tasci'||id==='marangoz'||id==='camci'||(id==='mimar'&&level>=15)||(id==='bagci'&&level>=10)||(id==='ticaret_merkezi'&&level>=10))?counterShifts:standardShifts):[[0,0]]
  for(const [dx,dy] of shifts){
   const x=target.x+dx,y=targetY+dy
   let scale=limit

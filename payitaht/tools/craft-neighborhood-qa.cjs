@@ -6,7 +6,7 @@ const {chromium}=require('playwright')
 const {initialEmpire}=require('../lib/game/empire.ts')
 const {OBJECTIVES}=require('../lib/game/engine.ts')
 const {cityBuildingImage,parcelPlot}=require('../lib/game/city-map/parcel-city.ts')
-const {enterGame,skipGuide,seedSave,qaOrigin}=require('./lib/qa.cjs')
+const {enterGame,skipGuide,seedSave,qaOrigin,tapCityWorldPoint}=require('./lib/qa.cjs')
 const textures=(id,level)=>['sm','full'].map(size=>cityBuildingImage(id,level,undefined,size))
 const span=(points,key)=>Math.max(...points.map(p=>p[key]))-Math.min(...points.map(p=>p[key]))
 
@@ -14,7 +14,8 @@ async function main(){
  const dir=process.env.CRAFT_QA_OUT||'visual-review/craft-neighborhood'
  const produce=process.env.CRAFT_QA_GROUP==='produce'
  const stores=process.env.CRAFT_QA_GROUP==='stores'
- const targets=stores?['barutane','depo','tophane']:produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
+ const harbor=process.env.CRAFT_QA_GROUP==='harbor'
+ const targets=harbor?['ticaret_merkezi','harita_arsivi','korsan_kalesi']:stores?['barutane','depo','tophane']:produce?['bagci','mahzen','simyahane']:['ormanci','gozlukcu','mimar']
  const baseline=process.env.CRAFT_QA_BASELINE==='1'
  const level=Number(process.env.CRAFT_QA_LEVEL||20)
  await fs.mkdir(dir,{recursive:true})
@@ -26,7 +27,7 @@ async function main(){
    seed.cities.push({id:'city-2',islandId:'akcam',name:'Kristalhisar',game:g});seed.nextId=3
    g.buildings.divan=25;g.claimed=OBJECTIVES.map(o=>o.id)
    for(const id of Object.keys(g.buildings))if(id!=='divan'){g.placement[id]=null;g.buildings[id]=0}
-   const set=[...targets.map((id,i)=>[id,[3,6,7][i]]),['hamam',9],[produce?'mimar':'mahzen',12],['valilik',10],['carsi',13],['muze',14]]
+   const set=[...targets.map((id,i)=>[id,id==='korsan_kalesi'?28:[3,6,7][i]]),['hamam',9],[produce?'mimar':'mahzen',12],['valilik',10],['carsi',13],['muze',14]]
    for(const [id,index] of set){g.placement[id]=index;g.buildings[id]=targets.includes(id)?level:10}
    const ctx=await b.newContext({viewport:{width,height:820},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'})
    try{
@@ -55,8 +56,7 @@ async function main(){
      await move({x,y,zoom:1.15})
      await page.waitForTimeout(180)
      if(width===390)await page.screenshot({path:`${dir}/detail-${id}.png`})
-     const band=await page.evaluate(()=>({top:document.querySelector('.ika-top').getBoundingClientRect().bottom,bottom:document.querySelector('.ika-nav').getBoundingClientRect().top}))
-     await page.touchscreen.tap(width/2,(band.top+band.bottom)/2)
+     await tapCityWorldPoint(page,{x,y})
      await page.locator(`.building-inspector[data-building="${id}"]`).waitFor()
      if(!baseline){
       const inspector=page.locator(`.building-inspector[data-building="${id}"]`)

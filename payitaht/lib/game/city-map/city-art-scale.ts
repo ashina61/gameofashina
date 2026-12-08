@@ -4,11 +4,10 @@ import { buildingVisualMilestone, type BuildingVisualMilestone } from './buildin
 // canvas. A small business should not be rendered as a public monument just
 // because its cutout is wide. The plot and road always cap this budget.
 const streetWidths: Readonly<Record<string, number>> = {
- kereste: 198, harita_arsivi: 201,
+ kereste: 198,
  siginak: 191,
  karagoz: 202, tekke: 211,
  mabet: 224,
- ticaret_merkezi: 224,
 }
 
 const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, number>>> = {
@@ -24,6 +23,8 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  tophane: {1:150,5:179,10:191,15:203,20:216},
  barutane: {1:141,5:169,10:180,15:191,20:204},
  depo: {1:157,5:185,10:196,15:209,20:222},
+ ticaret_merkezi: {1:155,5:183,10:196,15:208,20:220},
+ harita_arsivi: {1:147,5:170,10:181,15:193,20:206},
  ambar: {1:211,5:217,10:225,15:229,20:232},
  divan: {1:252,5:256,10:260,15:264,20:270},
  saray: {1:196,5:200,10:208,15:216,20:228},

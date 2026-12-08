@@ -246,7 +246,7 @@ async function main() {
       await page.screenshot({ path: specialists, animations: 'disabled' })
       diagnostics.screenshots.push(path.basename(specialists))
     } else if (width === 412) {
-      for (const expected of [path.basename(cityBuildingImage('depo',8,undefined,'full')), 'ticaret_merkezi.webp', 'harita_arsivi.webp']) {
+      for (const expected of [path.basename(cityBuildingImage('depo',8,undefined,'full')), path.basename(cityBuildingImage('ticaret_merkezi',8,undefined,'full')), path.basename(cityBuildingImage('harita_arsivi',8,undefined,'full'))]) {
         if (!loadedNames.includes(expected)) throw new Error(`${label}: merchant architecture did not load: ${expected}`)
       }
       const merchants = path.join(out, `city-merchants-upgrade-${label}.png`)
