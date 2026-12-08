@@ -1,5 +1,5 @@
-const CACHE = 'payitaht-shell-v212'
-const PREVIOUS_CACHE = 'payitaht-shell-v211'
+const CACHE = 'payitaht-shell-v213'
+const PREVIOUS_CACHE = 'payitaht-shell-v212'
 const BASE = new URL(self.registration.scope).pathname.replace(/\/$/, '')
 const p = path => `${BASE}${path.startsWith('/') ? path : `/${path}`}`
 const ASSETS = [
@@ -8,7 +8,7 @@ const ASSETS = [
   ...["surlar-2", "surlar-3", "tersane-duz-painted-1", "tersane-duz-painted-2", "tersane-duz-painted-3", "tersane-painted-1", "tersane-painted-2", "tersane-painted-3"].map(name => p(`/images/game/buildings/${name}.webp`)),
   ...["ambar-10-sm", "ambar-10", "ambar-15-sm", "ambar-15", "ambar-20-sm", "ambar-20", "ambar-5-sm", "ambar-5", "bagci-1-sm", "bagci-1", "bagci-10-sm", "bagci-10"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["bagci-15-sm", "bagci-15", "bagci-20-sm", "bagci-20", "barutane-1-sm", "barutane-1", "barutane-10-sm", "barutane-10", "barutane-15-sm", "barutane-15", "barutane-20-sm", "barutane-20"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
-  ...["camci-10-sm", "camci-10", "camci-15-sm", "camci-15", "camci-20-sm", "camci-20", "camci-5-sm", "camci-5", "cami-neighborhood-1-sm", "cami-neighborhood-1", "cami-neighborhood-10-sm", "cami-neighborhood-10"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
+  ...["camci-10-sm", "camci-10", "camci-15-sm", "camci-15", "camci-20-sm", "camci-20", "camci-5-sm", "camci-5", "cami-identity-1-sm", "cami-identity-1", "cami-neighborhood-10-sm", "cami-neighborhood-10"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["cami-neighborhood-15-sm", "cami-neighborhood-15", "cami-neighborhood-20-sm", "cami-neighborhood-20", "cami-neighborhood-5-sm", "cami-neighborhood-5", "carsi-1-sm", "carsi-1", "carsi-10-sm", "carsi-10", "carsi-20-sm", "carsi-20"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["carsi-5-sm", "carsi-5", "coast-liman-1-sm", "coast-liman-10-sm", "coast-liman-15-sm", "coast-liman-20-sm", "coast-liman-20", "coast-liman-duz-1-sm", "coast-liman-duz-10-sm", "coast-liman-duz-15-sm", "coast-liman-duz-20-sm", "coast-liman-duz-20"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["coast-tersane-1-sm", "coast-tersane-10-sm", "coast-tersane-15-sm", "coast-tersane-20-sm", "coast-tersane-20", "coast-tersane-duz-1-sm", "coast-tersane-duz-10-sm", "coast-tersane-duz-15-sm", "coast-tersane-duz-20-sm", "coast-tersane-duz-20", "depo-1-sm", "depo-1"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
@@ -24,7 +24,7 @@ const ASSETS = [
   ...["mabet-15-sm", "mabet-15", "mabet-20-sm", "mabet-20", "mahzen-1-sm", "mahzen-1", "mahzen-10-sm", "mahzen-10", "mahzen-15-sm", "mahzen-15", "mahzen-20-sm", "mahzen-20"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["marangoz-10-sm", "marangoz-10", "marangoz-15-sm", "marangoz-15", "marangoz-20-sm", "marangoz-20", "marangoz-5-sm", "marangoz-5", "medrese-derslik-1-sm", "medrese-derslik-1", "medrese-derslik-10-sm", "medrese-derslik-10"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["medrese-derslik-15-sm", "medrese-derslik-15", "medrese-derslik-20-sm", "medrese-derslik-20", "medrese-derslik-5-sm", "medrese-derslik-5", "mimar-1-sm", "mimar-1", "mimar-10-sm", "mimar-10", "mimar-15-sm", "mimar-15"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
-  ...["mimar-20-sm", "mimar-20", "muze-1-sm", "muze-1", "muze-15-sm", "muze-15", "muze-20-sm", "muze-20", "muze-5-sm", "muze-5", "ormanci-1-sm", "ormanci-1"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
+  ...["mimar-20-sm", "mimar-20", "muze-15-sm", "muze-15", "muze-20-sm", "muze-20", "muze-identity-1-sm", "muze-identity-1", "muze-identity-5-sm", "muze-identity-5", "ormanci-1-sm", "ormanci-1"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["ormanci-10-sm", "ormanci-10", "ormanci-15-sm", "ormanci-15", "ormanci-20-sm", "ormanci-20", "saray-1-sm", "saray-10-sm", "saray-15-sm", "saray-15", "saray-20-sm", "saray-20"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["saray-5-sm", "siginak-1-sm", "siginak-1", "siginak-10-sm", "siginak-10", "siginak-15-sm", "siginak-15", "siginak-20-sm", "siginak-20", "simyahane-1-sm", "simyahane-1", "simyahane-10-sm"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
   ...["simyahane-10", "simyahane-15-sm", "simyahane-15", "simyahane-20-sm", "simyahane-20", "tasci-1-sm", "tasci-1", "tasci-10-sm", "tasci-10", "tasci-15-sm", "tasci-15", "tasci-20-sm"].map(name => p(`/images/game/buildings/parcel-growth/${name}.webp`)),
