@@ -11,3 +11,6 @@ Orman ve maden `island-register.tsx`: onaylı gerçek ceviz/parşömen/pirinç a
 Madende Lüks ambarı, Çarşı tüccarı ve Adanın harikası açılır defterlerdir; önceki eylemler erişilebilir. Tüccar gerçek işlem limiti ve akçe bedelini gösterir. Harika önceki TemplePanel komutlarını kullanır. Kapasite/bağış ekonomisi ve komutlar değiştirilmez.
 
 Çizim/prompt kaydı: `island-art.json`. Gerçek ekranlar `mockups/island-*.webp`; doğrulama `ISLAND-VALIDATION.md` ve `island-qa-report.json`. Bu bölüm yayınlandıktan sonra Adem'in değerlendirmesinde dur.
+
+## Mercan pilotu — 4.01
+Dünya simgesindeki lagün Ada yakınına taşındı: güneydoğu mercan sığlığı açık bir koya dönüşüyor. Boyalı kara ve su tek 600×800 şeffaf WebP'de; bağımsız yol veya su yaması yok. Dünya simgesi, kaynaklar, şehir/maden/orman/NPC koordinatları ve kayıt yapısı değişmiyor. Mercan'ın 2. ve 4. yerleşim işaretleri kıyı yerine karayı gösterir; dört işaret de aynı koloni şartlarına gider. Görsel, mevcut Mercan haritası ve dünya simgesi referanslı üretken düzenlemedir; küçük profilin dört yerleşim işaretini ve mobil dokunuşu sınayan `tools/island-geography-qa.cjs` eklendi. Diğer 15 ada bu pilot kapsamına girmez.

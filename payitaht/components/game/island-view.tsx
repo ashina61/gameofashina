@@ -17,6 +17,7 @@ import { useImperativeHandle, useState, type Ref } from 'react'
 import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, LockKeyhole, Minus, Plus, Ship, Anchor, Skull, Flag, Bookmark, BookmarkCheck, Trash2 } from './ui-art'
 import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
+import { islandReservedSites } from '@/lib/game/island-geography'
 import { asset } from '@/lib/asset'
 import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { LUXURY_NAMES, MIRACLES, UNITS, type UnitId } from '@/lib/game/engine'
@@ -59,6 +60,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
   const city = empire.cities.find(c => c.islandId === island.id)
   const rivals = RIVALS.filter(r => r.islandId === island.id)
   const seaMinutes = Math.max(1, Math.round(seaTravelMs(active.islandId, island.id, active.game) / 60_000))
+  const reserved = islandReservedSites(island.id)
   const spots = layout.spots as Record<string, number[]>
   const npcs = NPC_SETTLEMENTS.filter(n => n.islandId === island.id)
   const missions = (empire.missions ?? []).filter(m => m.cityId === active.id)
@@ -106,7 +108,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />
         <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
-      {layout.reserved.map((site, i) => <button type="button" onClick={() => { setResource(null); if(city)setInspection(`Yerleşim bölgesi ${i + 1}`); else onColony(island.id) }} key={site.id} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={{ left: `${site.at[0] * 100}%`, top: `${site.at[1] * 100}%` }} aria-label={city ? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: Koloni şartlarını gör`}><Flag aria-hidden="true" /><span>Yerleşim {i + 1}</span></button>)}
+      {reserved.map((site, i) => <button type="button" onClick={() => { setResource(null); if(city)setInspection(`Yerleşim bölgesi ${i + 1}`); else onColony(island.id) }} key={site.id} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={{ left: `${site.at[0] * 100}%`, top: `${site.at[1] * 100}%` }} aria-label={city ? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: Koloni şartlarını gör`}><Flag aria-hidden="true" /><span>Yerleşim {i + 1}</span></button>)}
       {rivals.map((r, i) => {
         const level = rivalLevel(empire, r, now)
         const rel = empire.world?.rivals[r.id]?.relation ?? 0
@@ -123,7 +125,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
     {resource && <IslandResourceSheet empire={empire} islandId={island.id} resource={resource} onClose={() => setResource(null)} onManage={resource === 'mine' ? onMine : onForest} onColony={onColony} />}
     {inspection && <IslandSheet empire={empire} now={now} id={island.id} context={inspection} onClose={() => setInspection(null)} onSelectCity={onSelectCity} onColonize={onColonize} />}
     <div className="island-map-note">
-      <p>Harika: {MIRACLES[island.wonder].wonder} · {rivals.length} yapay rakip · {layout.reserved.length} boş alan</p>
+      <p>Harika: {MIRACLES[island.wonder].wonder} · {rivals.length} yapay rakip · {reserved.length} boş alan</p>
       {city ? <p>{home ? 'Yapıya dokun: üretim, sefer veya yerleşim.' : 'Üretim için bu şehre geç.'}</p> : <GameButton size="sm" variant="outline" onClick={() => onColony(island.id)}>Koloni şartlarını gör</GameButton>}
     </div>
   </section>
