@@ -59,6 +59,31 @@ async function main() {
             return r.top>=s.top-1 && r.bottom<=s.bottom+1 && r.left>=-1 && r.right<=innerWidth+1
           })
           assert.ok(await inFirstView(metric), id+' key metric below the fold')
+          if (id === 'ambar') {
+            assert.equal(await panel.locator('.storage-capacity').count(),0)
+            assert.match(await panel.locator('.storage-protection').innerText(),/birimi korunur/)
+            const row=panel.getByRole('article',{name:'Kristal stoğu'})
+            assert.equal(await row.getByRole('progressbar').count(),1)
+            assert.match(await row.innerText(),/Boş yer[\s\S]*Korunan/)
+          }
+          if (id === 'kereste') {
+            assert.equal(await panel.locator('.production-output').count(),0)
+            assert.equal(await panel.getByRole('button',{name:'Ada ormanını yönet'}).count(),1)
+            assert.equal(await panel.getByRole('button',{name:'Ambarı aç'}).count(),1)
+          }
+          if (id === 'konut') {
+            assert.equal(await panel.getByText('Boş barınma',{exact:true}).count(),1)
+            assert.equal(await panel.getByRole('button',{name:'Halk ve iş gücü'}).count(),1)
+          }
+          if (id === 'medrese') {
+            const ledger=panel.locator('.academy-ledger')
+            await ledger.locator('summary').click()
+            assert.match(await ledger.innerText(),/Âlim maaşı[\s\S]*Tamamlanan araştırma/)
+            assert.doesNotMatch(await ledger.innerText(),/İlim üretimi/)
+            await ledger.locator('summary').click()
+            await panel.locator('.bp-scroll').evaluate(el=>{ el.scrollTop=0 })
+          }
+
           if (id==='medrese') {
             const shortcut=panel.getByRole('button',{name:'Araştırmalara git',exact:true})
             assert.equal(await shortcut.count(),1)

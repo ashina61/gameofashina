@@ -219,15 +219,14 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
       return <>
         <Box title="Âlimler">
           <Workers game={game} id="medrese" unit="Âlim" perWorker="Her âlim saatte 9 akçe maaş alır." onCommand={onCommand} />
-          <details className="academy-ledger"><summary>İlim üretimi ve maaşlar</summary><Table rows={[
-            ['İlim üretimi', <strong key="k">{formatRate(r.knowledge)} /dk</strong>],
+          <details className="academy-ledger"><summary>Maaşlar ve tamamlanan araştırmalar</summary><Table rows={[
             ['Âlim maaşı', `${num(scientistUpkeepPerMinute(game) * 60)} akçe/saat`],
             ['Tamamlanan araştırma', `${game.research.length}`],
           ]} /></details>
         </Box>
       </>
     }
-    case 'ambar': case 'depo': return <StoragePanel game={game} />
+    case 'ambar': case 'depo': return <StoragePanel game={game} showCapacity={id === 'depo'} />
     case 'kisla': case 'tersane': case 'liman':
       return <>
         {id === 'liman' && empire && run && <HarborPanel empire={empire} game={game} run={run} onTransport={() => onNav('cities')} />}

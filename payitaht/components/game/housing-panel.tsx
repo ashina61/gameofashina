@@ -15,7 +15,6 @@ export function HousingPanel({ game, onPeople, onHamam }: { game: Game; onPeople
     <GameButton onClick={onPeople}>Halk ve iş gücü</GameButton>
     <dl className="housing-facts">
       <div><dt><NufusArt />Barınma</dt><dd>{num(homes)} kişi</dd></div>
-      <div><dt><NufusArt />Boş barınma</dt><dd>{num(Math.max(0, homes - people))} yer</dd></div>
       <div><dt><HuzurArt />Huzur sınırı</dt><dd>{num(peace)} kişi</dd></div>
       <div><dt><NufusArt />Nüfus artışı</dt><dd>{growth > 0 ? `+${formatRate(growth)} kişi/dk` : 'Tavanda'}</dd></div>
     </dl>
