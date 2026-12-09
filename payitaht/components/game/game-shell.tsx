@@ -109,11 +109,11 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     if (!atlasOrigin) return
     setView(atlasOrigin.view); setViewIsland(atlasOrigin.island); setAtlasOrigin(null); setPanel('map')
   }
-  function inspectIslandColony(id: IslandId) {
+  function inspectIslandColony(id: IslandId, coastalSite?: string) {
     const savedCamera = atlasOrigin && atlasSelection?.id === id ? atlasSelection.camera : undefined
     if (atlasOrigin) returnToAtlas()
     else openPanel('map')
-    setAtlasSelection({ id, camera: savedCamera })
+    setAtlasSelection({ id, camera: savedCamera, coastalSite })
   }
   function closeIsland() {
     if (atlasOrigin) returnToAtlas()
@@ -288,8 +288,8 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     }
     setNpc(null); setSelected(null); setPlot(null); setPanel(target); setView('island')
   }
-  function foundIsland(islandId: IslandId) {
-    const error = colonize(islandId)
+  function foundIsland(islandId: IslandId, coastalSite?: string) {
+    const error = colonize(islandId, coastalSite)
     if (error) { say.no(error); return }
     setPanel(null); setSelected(null); setPlot(null); setAtlasOrigin(null); setAtlasSelection(null); setView('city'); setViewIsland(null)
     say.ok('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.')
@@ -467,7 +467,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       {panel === 'people' && <PeoplePage game={game} cityName={empire ? activeCity(empire).name : 'Şehir'} onAssign={(id, value) => act({ type: 'workers', id, value })} onBuilding={openBuilding} onForest={() => { setViewIsland(null); setView('island'); setPanel('forest') }} onIsland={() => { setViewIsland(null); setView('island'); setPanel('island') }} />}
       {panel === 'cities' && empire && <SettlementsPage initialTab={atlasRegister === 'cargo' ? 'cargo' : 'cities'} run={runOp} game={game} empire={empire} onBuilding={openBuilding} onSelectCity={visitCity} onCargo={dispatchCargo} onMap={() => openPanel('map')} />}
       {panel === 'map' && empire && <WorldMap backRef={atlasPreview} empire={empire} now={game.updatedAt} initial={atlasSelection}
-        onOpenActivity={(kind, cityId) => { if (cityId) visitCity(cityId); openPanel(kind === 'cargo' ? 'cities' : 'army'); setAtlasRegister(kind) }} onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={(id, camera) => { setAtlasSelection({ id, camera }); setAtlasOrigin({ view, island: viewIsland }); setViewIsland(id); setPanel(null); setView('island') }} />}
+        onOpenActivity={(kind, cityId) => { if (cityId) visitCity(cityId); openPanel(kind === 'cargo' ? 'cities' : 'army'); setAtlasRegister(kind) }} onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={(id, camera, coastalSite) => { setAtlasSelection({ id, camera, coastalSite }); setAtlasOrigin({ view, island: viewIsland }); setViewIsland(id); setPanel(null); setView('island') }} />}
       {panel === 'army' && empire && <ArmyRegister initialTab={atlasRegister === 'army' ? 'missions' : 'land'} game={game} empire={empire} run={runOp} onRecruit={(id, count) => act({ type: 'recruit', id, count })} onBuild={openBuilding} onIsland={() => { setViewIsland(null); setView('island'); setPanel(null) }} />}
       {panel === 'diplomacy' && empire && <WorldPanel empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} initial={envoyTab ?? ((empire.world?.proposals ?? []).some(p => p.until > game.updatedAt) ? 'offers' : (empire.world?.messages ?? []).some(m => !m.read) ? 'mail' : 'diplo')} />}
       {panel === 'island' && empire && <IslandPanel game={game} islandName={islandOf(activeCity(empire)).name} onMiners={value => act({ type: 'miners', value })} onDonate={amount => act({ type: 'donate', amount })} onTrade={(id, side, amount) => act({ type: 'trade', id, side, amount })}><TemplePanel game={game} now={game.updatedAt} onCommand={act} /></IslandPanel>}

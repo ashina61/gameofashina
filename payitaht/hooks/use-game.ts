@@ -147,8 +147,8 @@ export function useGame() {
     empire.activeCityId = cityId
     commit(empire)
   }
-  function colonize(islandId: IslandId): string | undefined {
-    const result = foundColony(load(), islandId, gameNow())
+  function colonize(islandId: IslandId, coastalSite?: string): string | undefined {
+    const result = foundColony(load(), islandId, gameNow(), coastalSite)
     if (result.error) return result.error
     commit(result.empire)
   }

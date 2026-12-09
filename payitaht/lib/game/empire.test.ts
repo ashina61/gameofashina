@@ -160,3 +160,18 @@ test('0.42 göçü: yoldaki taş ve ilim sahibine döner, taş takasları düşe
   assert.deepEqual(parsed.world!.deliveries, [])
   assert.doesNotMatch(JSON.stringify(parsed), /"stone"|"tas"/)
 })
+
+test('Mercan keeps the chosen coastal settlement across save and rejects unrelated sites before spending', () => {
+  const e = preparedEmpire()
+  for (const [island, site] of [['mercan', 'bad'], ['mercan', ''], ['zeytin', 'yerlesim-4']] as const) {
+    const bad = foundColony(e, island, now, site)
+    assert.match(bad.error ?? '', /yerleşimi/)
+    assert.equal(bad.empire.cities.length, 1)
+    assert.equal(bad.empire.cities[0].game.resources.wood, e.cities[0].game.resources.wood)
+  }
+  const founded = foundColony(e, 'mercan', now, 'yerlesim-4')
+  assert.equal(founded.error, undefined)
+  const reopened = parseEmpire(JSON.stringify(founded.empire))
+  assert.equal(reopened.cities.find(city => city.islandId === 'mercan')?.coastalSite, 'yerlesim-4')
+  assert.match(foundColony(reopened, 'mercan', now, 'yerlesim-1').error ?? '', /zaten/)
+})

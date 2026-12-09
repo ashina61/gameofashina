@@ -1,13 +1,21 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const { chromium } = require('playwright')
-const { enterGame, qaOrigin, skipGuide } = require('./lib/qa.cjs')
+const { initialEmpire } = require('../lib/game/empire.ts')
+const { enterGame, qaOrigin, seedSave, skipGuide } = require('./lib/qa.cjs')
 
 async function check(browser, width) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' })
   const page = await context.newPage()
   const origin = qaOrigin()
   try {
+    if (width === 390) {
+      const e = initialEmpire(Date.now()), g = e.cities[0].game
+      g.buildings.divan = 4; g.buildings.saray = 1; g.placement.saray = 3
+      g.buildings.liman = 1; g.placement.liman = 25
+      g.resources.gold = 3000; g.resources.wood = 3000; g.army.nakliye = 4
+      await seedSave(page, e)
+    }
     await skipGuide(context)
     await page.goto(origin, { waitUntil: 'domcontentloaded' })
     await enterGame(page)
@@ -47,7 +55,27 @@ async function check(browser, width) {
     const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
     await atlas.getByLabel('Ada seç', { exact: true }).waitFor()
     assert.equal(await atlas.getByLabel('Ada seç', { exact: true }).inputValue(), 'mercan')
+    await atlas.getByText('Mercan yarımadası', { exact: true }).waitFor()
     assert.equal(await cityCount(), before)
+    if (width === 390) {
+      await atlas.getByRole('button', { name: 'Koloni kur', exact: true }).tap()
+      await atlas.waitFor({ state: 'detached' })
+      assert.equal(await cityCount(), before + 1)
+      const savedSite = (tab = page) => tab.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.find(c => c.islandId === 'mercan')?.coastalSite)
+      assert.equal(await savedSite(), 'yerlesim-4')
+      await page.getByRole('button', { name: 'Ada', exact: true }).click()
+      const town = island.locator('.island-city[data-coastal-site="yerlesim-4"]')
+      await town.waitFor()
+      assert.match(await town.getAttribute('style'), /left:\s*44\.3%/)
+      assert.equal(await island.locator('.island-reserved').count(), 3)
+      await page.screenshot({ path: 'visual-review/island-geography/mercan-founded-390.png' })
+      const reopened = await context.newPage()
+      await reopened.goto(origin, { waitUntil: 'domcontentloaded' })
+      await enterGame(reopened)
+      assert.equal(await savedSite(reopened), 'yerlesim-4')
+      await reopened.getByRole('button', { name: 'Ada', exact: true }).click()
+      await reopened.locator('.island-city[data-coastal-site="yerlesim-4"]').waitFor()
+    }
     console.log(`${width}px Mercan: four dry, tappable plots; atlas leaves the save untouched`)
   } finally { await context.close() }
 }

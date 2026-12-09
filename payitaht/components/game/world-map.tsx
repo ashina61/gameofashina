@@ -1,4 +1,5 @@
 'use client'
+import { coastalSettlement } from '@/lib/game/island-geography'
 import { KumSaatiArt } from './resource-art'
 
 /**
@@ -8,7 +9,7 @@ import { KumSaatiArt } from './resource-art'
  * bütün sayfayı kaplar; bir adaya dokununca bilgisi alt çekmecede açılır,
  * harita arkada görünür ve dokunulabilir kalır.
  */
-import { useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Anchor, Crown, Eye, X } from './ui-art'
 import { GameButton } from './game-button'
 import { MapViewport, type MapCamera } from './map-viewport'
@@ -28,15 +29,17 @@ const U = 44 // bir koordinat birimi (px, viewBox içinde)
 const clock = (ms: number) => { const m = Math.round(ms / 60_000); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk` }
 
 
-export type AtlasSelection = { id: IslandId; camera?: MapCamera }
+export type AtlasSelection = { id: IslandId; camera?: MapCamera; coastalSite?: string }
 
 export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColonize, onViewIsland, onOpenActivity }: {
   backRef: Ref<() => boolean>; empire: Empire; now: number; initial?: AtlasSelection | null
   onOpenActivity: (kind: 'cargo' | 'army', cityId?: string) => void
-  onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland: (id: IslandId, camera: MapCamera) => void
+  onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland: (id: IslandId, camera: MapCamera, coastalSite?: string) => void
 }) {
   const here = activeCity(empire)
   const [sel, setSel] = useState<IslandId | null>(initial?.id ?? null)
+  const [coastalSite, setCoastalSite] = useState(initial?.coastalSite)
+  const pickIsland = useCallback((id: IslandId | null) => { setCoastalSite(undefined); setSel(id) }, [])
   const maxX = Math.max(...ISLANDS.map(i => i.x)) + 2.35, maxY = Math.max(...ISLANDS.map(i => i.y)) + 2.25
   const W = maxX * U, H = maxY * U
   const routes = useMemo(() => empire.cities.filter(c => c.id !== here.id).map(c => ISLANDS.find(i => i.id === c.islandId)!), [empire.cities, here.id])
@@ -47,10 +50,10 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const activity = activities.find(a => a.id === activityId)
   useImperativeHandle(backRef, () => () => {
     if (activity) { setActivityId(null); return true }
-    if (sel) { setSel(null); return true }
+    if (sel) { pickIsland(null); return true }
     return false
-  }, [activity, sel])
-  const inspectActivity = (id: string) => { setSel(null); setActivityId(id) }
+  }, [activity, sel, pickIsland])
+  const inspectActivity = (id: string) => { pickIsland(null); setActivityId(id) }
   const scroller = useRef<HTMLDivElement>(null)
   // Önizlemeden dönünce kamera korunur; Ada bayrağından gelince hedefe odaklanır.
   useEffect(() => {
@@ -62,7 +65,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   }, [home, initial])
   const selectIsland = (id: IslandId) => {
     setActivityId(null)
-    setSel(id)
+    pickIsland(id)
     const el = scroller.current
     if (!el) return
     const scale = Number(el.dataset.mapScale ?? 1), point = at(id)
@@ -78,7 +81,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   return <div className="world-map">
     <div className="atlas-map-tools">
       <label htmlFor="atlas-island">Ada seç</label>
-      <select id="atlas-island" value={sel ?? ''} onChange={e => e.target.value ? selectIsland(e.target.value as IslandId) : setSel(null)}>
+      <select id="atlas-island" value={sel ?? ''} onChange={e => e.target.value ? selectIsland(e.target.value as IslandId) : pickIsland(null)}>
         <option value="">{ISLANDS.length} ada · yakından uzağa</option>
         {choices.map(i => <option key={i.id} value={i.id}>
           {i.name} · {i.specialty} · {i.id === home.id ? 'Buradasın' : '~' + clock(i.travel)}{i.owned && i.id !== home.id ? ' · Şehrin' : ''}
@@ -127,7 +130,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
           const rv = RIVALS.filter(r => r.islandId === i.id).length
           const active = i.id === sel
           return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı'} aria-pressed={active}
-            onClick={() => { setActivityId(null); setSel(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); setSel(i.id) } }}>
+            onClick={() => { setActivityId(null); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); pickIsland(i.id) } }}>
             <rect x={cx - 50} y={cy - 45} width="100" height="112" fill="transparent" />
             <ellipse cx={cx} cy={cy} rx="44" ry="44" className="wm-focus-ring" fill="none" aria-hidden="true" />
             {/* Ada, kendi boyalı ada görselinden kırpılmış simgeyle çizilir (tools/art/island-thumbs.py). */}
@@ -169,21 +172,22 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         </div>
       </div>
     </BottomSheet>}
-    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} onClose={() => setSel(null)}
+    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onClose={() => pickIsland(null)}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
         const el = scroller.current
-        onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) })
+        onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) }, coastalSite)
       }} />}
   </div>
 }
 
-export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland, context }: {
+export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland, context, coastalSite }: {
   empire: Empire; now: number; id: IslandId; onClose: () => void
-  onSelectCity: (id: string) => void; onColonize: (id: IslandId) => void; onViewIsland?: (id: IslandId) => void; context?: string
+  onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland?: (id: IslandId) => void; context?: string; coastalSite?: string
 }) {
   const here = activeCity(empire)
   const island = ISLANDS.find(i => i.id === id)!
   const own = empire.cities.find(c => c.islandId === id)
+  const coast = coastalSettlement(id, coastalSite)
   const blockers = own ? [] : colonyBlockers(empire)
   const rivals = RIVALS.filter(r => r.islandId === id)
   const travel = seaTravelMs(here.islandId, id, here.game)
@@ -200,6 +204,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
         <div><dt>Yerleşim</dt><dd>{own ? own.name : rivals.length + ' rakip'}</dd></div>
       </dl>
       {!own && <div className="atlas-colony" id="atlas-colony-requirements">
+        {coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
         <p>Koloni bedeli: <strong>{COLONY_COST.gold} akçe, {COLONY_COST.wood} kereste</strong> (başkentten)</p>
         {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}
@@ -207,7 +212,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
         {onViewIsland && <GameButton variant={own?.id === here.id || blockers.length > 0 ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>}
         {own
           ? (own.id !== here.id || !!context) && <GameButton onClick={() => onSelectCity(own.id)}>Şehre git</GameButton>
-          : <GameButton disabled={blockers.length > 0} aria-describedby="atlas-colony-requirements" onClick={() => onColonize(id)}>Koloni kur</GameButton>}
+          : <GameButton disabled={blockers.length > 0} aria-describedby="atlas-colony-requirements" onClick={() => onColonize(id, coast?.id)}>Koloni kur</GameButton>}
       </div>
       <details className="wm-island-details">
         <summary>Ada ayrıntıları</summary>

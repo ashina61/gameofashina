@@ -147,7 +147,7 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           case "$SUITE" in
-            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs && node tools/island-geography-qa.cjs ;;
+            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs && node --import tsx tools/island-geography-qa.cjs ;;
             layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs ;;
             refund) node tools/refund-qa.cjs && node tools/market-reopen-qa.cjs ;;
             troops) node tools/troops-qa.cjs && node tools/combat-reopen-qa.cjs && node tools/training-reopen-qa.cjs && node tools/naval-retreat-qa.cjs ;;

@@ -19,6 +19,7 @@ function addStock(g: Game, c: Cargo, n: number) { if (isLuxury(c)) g.luxury[c] +
  */
 export { ISLANDS, type IslandId } from './islands'
 import { ISLANDS, type IslandId } from './islands'
+import { coastalSettlement } from './island-geography'
 import { ensureDaily, parseDaily, type Daily } from './daily'
 import { parseMilestones } from './milestones'
 import { advanceWorld, parseWorld, type World } from './rivals'
@@ -30,7 +31,7 @@ const COLONY_SHIPS = 3
 export const MAX_CITIES = 12
 const CITY_NAMES = ['Yeni Sahil', 'Akçaşehir', 'Yeni Liman', 'Yelkenhisar', 'Kervansaray', 'Yeni Hisar', 'Mavikent']
 
-export type CityRecord = { id: string; islandId: IslandId; name: string; game: Game; emblem?: EmblemId }
+export type CityRecord = { id: string; islandId: IslandId; name: string; game: Game; emblem?: EmblemId; coastalSite?: string }
 /** ŞEHİR NİŞANI (Ikariam'daki şehir nişanı): adada şehrin üstünde dalgalanır; Divanhane seviyesiyle açılır. */
 export const EMBLEMS = {
   sancak: { name: 'Al sancak', divan: 1 }, lale: { name: 'Lale', divan: 1 }, zeytin: { name: 'Zeytin dalı', divan: 3 },
@@ -179,6 +180,7 @@ export function parseEmpire(source: string): Empire {
         !ISLANDS.some(island => island.id === city.islandId) ||
         typeof city.name !== 'string' || city.name.length < 1 || city.name.length > 40 ||
         (city.emblem !== undefined && !EMBLEM_IDS.includes(city.emblem)) ||
+        (city.coastalSite !== undefined && (typeof city.coastalSite !== 'string' || !coastalSettlement(city.islandId, city.coastalSite))) ||
         !city.game || typeof city.game !== 'object') throw new Error('Şehir kayıtları okunamadı.')
     ids.add(city.id); islandIds.add(city.islandId)
     // Run the existing save migration and validations for EVERY city.
@@ -354,11 +356,12 @@ export function colonyBlockers(empire: Empire): string[] {
   return missing
 }
 
-export function foundColony(source: Empire, islandId: IslandId, now: number):
+export function foundColony(source: Empire, islandId: IslandId, now: number, coastalSite?: string):
   { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
   const island = ISLANDS.find(i => i.id === islandId)
   if (!island) return { empire, error: 'Bilinmeyen ada.' }
+  if (coastalSite !== undefined && !coastalSettlement(islandId, coastalSite)) return { empire, error: 'Bu kıyı yerleşimi bulunamadı.' }
   if (empire.cities.some(city => city.islandId === islandId)) {
     return { empire, error: 'Bu adada zaten bir şehrin var.' }
   }
@@ -379,7 +382,7 @@ export function foundColony(source: Empire, islandId: IslandId, now: number):
   city.log = [{ text: `${island.name} üzerinde yeni bir yerleşim kuruldu.`, time: now }]
   const id = `city-${empire.nextId++}`
   const name = CITY_NAMES[empire.cities.length - 1] ?? `Yeni Şehir ${empire.cities.length + 1}`
-  empire.cities.push({ id, islandId, name, game: city })
+  empire.cities.push({ id, islandId, name, game: city, ...(coastalSite === undefined ? {} : { coastalSite }) })
   empire.activeCityId = id
   syncShared(empire, now)
   return { empire }
