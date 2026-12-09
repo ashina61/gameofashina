@@ -275,6 +275,9 @@ async function main() {
     process.exitCode = 1
     return
   }
+  execFileSync(process.execPath, [path.join(__dirname, 'bundled-font-qa.cjs')], {
+    env: { ...process.env, BUNDLED_FONT_QA_URL: ORIGIN }, stdio: 'inherit',
+  })
   execFileSync(process.execPath, [path.join(__dirname, 'building-summary-qa.cjs')], {
     env: { ...process.env, BUILDING_SUMMARY_QA_URL: ORIGIN }, stdio: 'inherit',
   })
