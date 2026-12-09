@@ -3,6 +3,7 @@
  */
 const assert = require('node:assert/strict')
 const { chromium } = require('playwright')
+const { checkMainNavigation } = require('./main-navigation-qa.cjs')
 const { skipGuide, enterGame, qaOrigin } = require('./lib/qa.cjs')
 
 async function check(browser, width) {
@@ -52,5 +53,6 @@ async function main() {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try { for (const width of [360, 390, 430]) await check(browser, width) }
   finally { await browser.close() }
+  await checkMainNavigation()
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

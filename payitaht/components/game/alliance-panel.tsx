@@ -2,6 +2,7 @@
 import { DiplomaticScene, RoyalFlagEditor } from './royal-diplomacy-kit'
 import { ApprovedArt, RoyalCrest } from './approved-court-art'
 import { CourtTabs } from './court-kit'
+import { allianceNavigationHelp } from '@/lib/game/main-navigation'
 
 /**
  * İTTİFAK SAYFASI (alt menü) — Ikariam'daki ittifak ekranı.
@@ -269,16 +270,16 @@ function NoAlliance({ empire, run, onEmbassy }: { empire: Empire; run: Run; onEm
   const [tag, setTag] = useState('')
   const [tab, setTab] = useState<'found' | 'join'>('found')
   const prof = profileOf(empire), embassy = Math.max(...empire.cities.map(c => c.game.buildings.elcilik))
-  return <div className="royal-page diplomatic-page alliance-foundation"><DiplomaticScene alliance title="Sancağının altında" subtitle="Bir birlik kur, adalarda yoldaş bul" standard={prof} /><div className="diplomatic-requirements"><ApprovedArt name="city" /><span>En yüksek Elçilik · {embassy}<small>Kendi birliğin için Elçilik; katılmak için seviye 3 ve ortalama 5 ilişki.</small></span></div><CourtTabs label="İttifak seçimi" items={[{id:'found', label:'Birlik kur', Icon: Flag, art:'/images/game/ui/approved-court/seal.webp'},{id:'join',label:'Birliğe katıl',Icon: Handshake,art:'/images/game/ui/approved-court/kurucu.webp'}]} value={tab} onChange={setTab}>
+  return <div className="royal-page diplomatic-page alliance-foundation"><DiplomaticScene alliance title="Sancağının altında" subtitle="Bir birlik kur, adalarda yoldaş bul" standard={prof} /><div className="diplomatic-requirements"><ApprovedArt name="city" /><span><b>{embassy ? `En yüksek Elçilik · Sv. ${embassy}` : allianceNavigationHelp}</b><small>Kendi ittifakını kurmak için Elçilik 1. seviye; hazır bir ittifaka katılmak için 3. seviye ve ortalama 5 ilişki gerekir.</small></span></div><CourtTabs label="İttifak seçimi" items={[{id:'found', label:'Birlik kur', Icon: Flag, art:'/images/game/ui/approved-court/seal.webp'},{id:'join',label:'Birliğe katıl',Icon: Handshake,art:'/images/game/ui/approved-court/kurucu.webp'}]} value={tab} onChange={setTab}>
     {tab === 'found' && <section className="empire-section">
       <h3><ApprovedArt name="seal" /> Kendi ittifakını kur</h3>
       <p className="fine-print">Elçiliği olan her hükümdar ittifak kurabilir. Lider sen olursun; yapay rakipleri davet eder, rütbe dağıtır, genelge yazarsın.</p>
-      {!embassy && <GameButton onClick={onEmbassy}>Elçiliği kur</GameButton>}
+      {!embassy ? <GameButton onClick={onEmbassy}>Elçiliği kur</GameButton> : <>
       <label htmlFor="pact-name" className="profile-label">İttifak adı</label>
       <input id="pact-name" className="text-input" value={name} maxLength={30} placeholder="Ay Yıldız Birliği" onChange={e => setName(e.target.value)} />
       <label htmlFor="pact-tag" className="profile-label">Kısaltma</label>
       <input id="pact-tag" className="text-input" value={tag} maxLength={5} placeholder="AYB" onChange={e => setTag(e.target.value)} />
-      <GameButton disabled={!embassy || name.trim().length < 3 || tag.trim().length < 2} onClick={() => run((e, x) => foundPact(e, name, tag, x), 'İttifak kuruldu!')}><ApprovedArt name="seal" />İttifakı kur</GameButton>
+      <GameButton disabled={!embassy || name.trim().length < 3 || tag.trim().length < 2} onClick={() => run((e, x) => foundPact(e, name, tag, x), 'İttifak kuruldu!')}><ApprovedArt name="seal" />İttifakı kur</GameButton></>}
     </section>}
     {tab === 'join' && <section className="empire-section">
       <h3><ApprovedArt name="trade" /> Ya da bir ittifaka katıl</h3>
