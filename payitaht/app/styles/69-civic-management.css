@@ -187,3 +187,5 @@
 .game-shell.has-page .bp.bp-population .court-progress > [role='progressbar'] { height: 12px; border: 1px solid var(--c-gold-deep); background: var(--academy-track) center / cover; }
 .game-shell.has-page .bp.bp-population .court-progress > [role='progressbar'] > i { background: var(--academy-fill) center / cover; }
 .game-shell.has-page .bp.bp-population :is(button,input,select,summary):focus-visible { outline: 2px solid var(--c-gold-deep); outline-offset: 3px; }
+
+#cargo-preview > span { display: block; }

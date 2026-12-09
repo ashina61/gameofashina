@@ -1,5 +1,6 @@
 'use client'
 
+import { Landmark } from './ui-art'
 import { useEffect, useRef, useState } from 'react'
 import { play } from '@/lib/sfx'
 import type { ParcelCityScene } from './phaser-parcel-city'
@@ -12,6 +13,7 @@ import { liteMode, onLiteChange } from '@/lib/motion'
 import { PEACEFUL_CITY, type SiegeAppearance } from '@/lib/game/siege-appearance'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import type { HarbourCue } from '@/lib/game/harbour-cues'
+import type { CityBootStage } from './city/shared'
 
 /*
  * TUVAL KÖPRÜSÜ.
@@ -55,7 +57,8 @@ type Props = {
 const toLook = (b?: BannerLook): FlagLook | undefined => b && { color: parseInt(b.color.slice(1), 16), shape: b.shape, crest: b.crest }
 
 export function CityCanvas({ game, fleet=EMPTY_LIFE_FLEET, showLabels, placing, buildTarget, chosenPlot, controls, onBuilding, onPlot, onRoad, moving, movePlot, onMovePlot, onMine, banner, siege = PEACEFUL_CITY, paused = false, raid = false }: Props) {
-  const [bootState, setBootState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [bootState, setBootState] = useState<'engine' | 'assets' | 'drawing' | 'ready' | 'error'>('engine')
+  const [bootAttempt, setBootAttempt] = useState(0)
   const holder = useRef<HTMLDivElement>(null)
   const phaser = useRef<import('phaser').Game | null>(null)
   const scene = useRef<ParcelCityScene | null>(null)
@@ -144,6 +147,15 @@ export function CityCanvas({ game, fleet=EMPTY_LIFE_FLEET, showLabels, placing, 
         siege: latest.current.siege,
         look: firstLook.current,
         events: {
+          onBootStage: (stage: CityBootStage) => {
+            if (disposed) return
+            setBootState(stage)
+            if (stage === 'error' && instance) {
+              instance.events.once(Phaser.Core.Events.POST_RENDER, () => {
+                if (!disposed) instance?.loop.sleep()
+              })
+            }
+          },
           onReady: () => {
             if (disposed) return
             const p = latest.current
@@ -190,9 +202,8 @@ export function CityCanvas({ game, fleet=EMPTY_LIFE_FLEET, showLabels, placing, 
         if (instance.loop.started && !instance.loop.running) instance.loop.wake(true)
       }
     }
-    // Phaser oyunu yalnız bir kez kurulur; `controls` sabit bir ref nesnesidir.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+    // Each retry recreates only the scene in a fresh host.
+  }, [bootAttempt, controls])
 
   /*
    * ORTULU SEHIR UYUR (V2 Faz 2.5 ölçümü): bina sayfası, panel ya da ada
@@ -266,12 +277,25 @@ export function CityCanvas({ game, fleet=EMPTY_LIFE_FLEET, showLabels, placing, 
 
   const lookKey = banner ? `${banner.color}-${banner.shape}-${banner.crest}` : ''
   useEffect(() => { const l = toLook(banner); if (l) { firstLook.current = l; scene.current?.setBanner(l) } }, [lookKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const bootText = {
+    engine: 'Şehir motoru başlatılıyor.',
+    assets: 'Arazi, yollar ve binalar yükleniyor.',
+    drawing: 'Şehir haritası çiziliyor.',
+    error: 'Şehir görselleri yüklenemedi. Oyun kaydın duruyor.',
+    ready: '',
+  }[bootState]
   return <>
-    <div ref={holder} className="city-canvas" aria-hidden="true" />
-    {bootState !== 'ready' && <div className="city-boot" role="status" aria-live="polite">
-      <strong>{bootState === 'error' ? 'Şehir açılamadı' : 'Şehrin hazırlanıyor'}</strong>
-      <p>{bootState === 'error' ? 'Sayfayı yeniden açarak tekrar deneyebilirsin.' : 'Binalar ve yollar yükleniyor…'}</p>
-      {bootState === 'error' && <button type="button" onClick={() => window.location.reload()}>Yeniden dene</button>}
+    <div key={bootAttempt} ref={holder} className="city-canvas" aria-hidden="true" />
+    {bootState !== 'ready' && <div className="city-boot" data-stage={bootState}>
+      <div role="status" aria-live="polite" aria-atomic="true">
+        <span className="city-boot-mark" aria-hidden="true"><Landmark size={25} /></span>
+        <strong>{bootState === 'error' ? 'Şehir açılamadı' : 'Şehrin hazırlanıyor'}</strong>
+        <p>{bootText}</p>
+      </div>
+      {bootState === 'error' && <button type="button" onClick={() => {
+        setBootState('engine')
+        setBootAttempt(attempt => attempt + 1)
+      }}>Yeniden dene</button>}
     </div>}
   </>
 }

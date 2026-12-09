@@ -44,3 +44,22 @@ yalnızca kozmetik gemi hareketini durdurur.
 
 Motor: `node --import tsx --test lib/game/harbour-cues.test.ts`.
 Derlenmiş oyunda: `node tools/harbour-cues-qa.cjs` (360, 390, 430 px).
+
+
+## Şehir açılışı ve yük hesabı
+
+Şehir kartı, motor başlangıcı, ana görsellerin yüklenmesi ve ilk harita
+çizimini ayrı tanımlar. Hazır durumu Phaser ilk kareyi verdiğinde gelir;
+yüzde gösterilmez. Arazi veya Divanhane görseli eksikse bozuk harita yerine
+yeniden deneme görünür. Düğme yalnız şehir tuvalini kurar; aynı sayfada
+ve aynı kayıtla kalınır. Az Hareket veya cihazın azaltılmış hareket ayarı
+kartın parlamasını durdurur; kart için yeni varlık indirilmez.
+
+Nakliye emrinden önce gösterilen tahmini yükleme ve deniz yolculuğu,
+oyunun aynı varış hesabından gelir; yük, teslim ve dolu ambar davranışı
+değişmez. Eski seferlerde olmayan bir yükleme aşaması ya da hareket yüzdesi
+gösterilmez. Ambar doluyken mevcut bekleme mesajı korunur.
+
+Yerel: `node tools/city-boot-qa.cjs`, `node tools/cargo-qa.cjs` ve
+`node tools/offline-qa.cjs`. Şehir açılışı senaryosu CI'da kayıt dönüşüyle,
+yük hesabı da nakliye senaryolarıyla birlikte koşar.

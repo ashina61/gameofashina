@@ -1,6 +1,7 @@
 /* Two distinct upgrades survive tab closure. Only the initial save is injected. */
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
+const { checkCityBoot } = require('./city-boot-qa.cjs')
 const { chromium } = require('playwright')
 require('tsx/cjs')
 const { SAVE_KEY, enterGame, skipGuide, seedSave, qaOrigin } = require('./lib/qa.cjs')
@@ -173,5 +174,6 @@ async function main() {
     await fs.writeFile('visual-review/construction-reopen/report.json', JSON.stringify(result, null, 2) + '\n')
     console.log(JSON.stringify(result))
   } finally { await browser.close() }
+  await checkCityBoot()
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

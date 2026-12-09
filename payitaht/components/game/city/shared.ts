@@ -18,7 +18,10 @@ export const FLAG_POLE_BUILDINGS = new Set<BuildingId>(['divan', 'saray', 'valil
 export type Walker = { body: Phaser.GameObjects.Graphics; edge: RoadEdge; forward: boolean; t: number; speed: number; side: number }
 export type RoadEdge = { key: string; from: string; to: string; curve: Phaser.Curves.QuadraticBezier; length: number }
 
+export type CityBootStage = 'assets' | 'drawing' | 'error'
+
 export type CityEvents = {
+  onBootStage?: (stage: CityBootStage) => void
   onReady?: () => void
   onBuilding: (id: BuildingId) => void
   onPlot: (index: number) => void

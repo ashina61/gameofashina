@@ -31,6 +31,7 @@ export class ParcelCityScene extends CityScene {
   private buildTarget:BuildingId|null=null
   private chosenPlot:number|null=null
   preload(){
+    this.events$.onBootStage?.('assets')
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
     for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
     this.load.image('parcel-citizen',asset('/images/game/ui/people/citizen-figure.webp'))
@@ -65,6 +66,15 @@ export class ParcelCityScene extends CityScene {
     if(!this.load.isLoading())this.load.start()
   }
   create(){
+    // A missing optional figure may use the existing fallback; a missing
+    // terrain tile or the seat of the town must not open a broken city.
+    const hallArt=cityBuildingArt(parcelBuildingName('divan',this.state.placement.divan),this.state.buildings.divan,undefined,cityArtSize())
+    if(terrainTiles.some(tile=>!this.textures.exists(`parcel-terrain-${tile.id}`)) ||
+      (this.state.buildings.divan>0&&!this.textures.exists(hallArt.key))){
+      this.events$.onBootStage?.('error')
+      return
+    }
+    this.events$.onBootStage?.('drawing')
     this.cameras.main.setBackgroundColor('#969b60')
     for(const tile of terrainTiles)this.add.image(tile.left,tile.top,`parcel-terrain-${tile.id}`).setOrigin(0).setDisplaySize(tile.width,tile.height).setDepth(-1000)
     this.flagField=new FlagField(this);this.flagField.setLook(this.sceneBanner())
@@ -510,6 +520,7 @@ export class ParcelCityScene extends CityScene {
     this.tweens.chain({targets:figure,tweens:road.slice(0,5).reverse().map(p=>({x:p.x,y:p.y,duration:700+i*20})),onComplete:()=>figure.destroy()})
   }}
   update(time:number,delta:number){
+    if(!this.built)return
     super.update(time,delta)
     this.stepSailing()
     this.life?.update(Math.min(delta,100)/1000)
