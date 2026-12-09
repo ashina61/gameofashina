@@ -1,7 +1,7 @@
 import { asset, buildingArtKey, buildingImage, buildingStage, type ArtSize, type CoastFacing } from '@/lib/asset'
 import { buildingVisualMilestone } from './building-visual-milestones'
 import bounds from './parcel-art-bounds.json'
-import growthBounds from './divan-growth-bounds.json'
+import divanGrowthArt from './divan-kosku-growth-art.json'
 import medreseGrowthArt from './medrese-growth-art.json'
 import ambarGrowthArt from './ambar-growth-art.json'
 import konutGrowthArt from './konut-growth-art.json'
@@ -35,6 +35,7 @@ export const divanStage = buildingVisualMilestone
 export const medreseStage = buildingVisualMilestone
 type GrowthArt={bounds:Record<ArtSize,number[][]>;ground:number[][];contact?:number[][];files?:Record<ArtSize,string>}
 const growthArtByBuilding: ReadonlyMap<string,Record<string,GrowthArt>> = new Map<string,Record<string,GrowthArt>>([
+ ['divan',divanGrowthArt],
  ['medrese',medreseGrowthArt],
  ['ambar',ambarGrowthArt],
  ['konut',konutGrowthArt],
@@ -88,7 +89,6 @@ export function cityBuildingTextureKey(id:string,level=1,facing?:CoastFacing){
  return buildingArtKey(id,level,facing)
 }
 export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:ArtSize='sm'){
- if(id==='divan'&&divanStage(level)<20)return asset(`/images/game/buildings/parcel-growth/divan-${divanStage(level)}${size==='sm'?'-sm':''}.webp`)
  const growth=growthArt(id,level)
  if(growth?.files)return asset(`/images/game/buildings/${growth.files[size]}`)
  if(growth)return asset(`/images/game/buildings/parcel-growth/${id}-${buildingVisualMilestone(level)}${size==='sm'?'-sm':''}.webp`)
@@ -100,7 +100,7 @@ export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:Art
  if(name==='ambar'||name==='kereste')return asset(`/images/game/buildings/parcel-v8/${name}${size==='sm'?'-sm':''}.webp`)
  if(cityGroundedArt.has(name))return asset(`/images/game/buildings/parcel-v7/${name}${size==='sm'?'-sm':''}.webp`)
  if(waterfrontArt.has(name))return asset(`/images/game/buildings/parcel-v6/${name}${size==='sm'?'-sm':''}.webp`)
- if(['divan','medrese','carsi','depo','bagci','elcilik'].includes(id))return asset(`/images/game/buildings/parcel-v5/${id}${size==='sm'?'-sm':''}.webp`)
+ if(['medrese','carsi','depo','bagci','elcilik'].includes(id))return asset(`/images/game/buildings/parcel-v5/${id}${size==='sm'?'-sm':''}.webp`)
  if(id==='kisla')return asset(`/images/game/buildings/parcel-v4/kisla${size==='sm'?'-sm':''}.webp`)
  if(repainted.has(id))return asset(`/images/game/buildings/parcel-v2/${name}${size==='sm'?'-sm':''}.webp`)
  return buildingImage(id,level,facing,size)
@@ -108,10 +108,6 @@ export function cityBuildingImage(id:string,level=1,facing?:CoastFacing,size:Art
 export function cityArtOutline(id:string,level:number,size:ArtSize){
  const coastal=coastGrowth(id,level)
  if(coastal)return coastal.bounds[size].map(([x,y])=>({x,y}))
- if(id==='divan'&&divanStage(level)<20){
-  const record=growthBounds as Record<string,Record<ArtSize,number[][]>>
-  return record[divanStage(level)][size].map(([x,y])=>({x,y}))
- }
  const growth=growthArt(id,level)
  if(growth)return growth.bounds[size].map(([x,y])=>({x,y}))
  if(hasStreetArt(id))return streetTextures[id].bounds[size].map(([x,y])=>({x,y}))
