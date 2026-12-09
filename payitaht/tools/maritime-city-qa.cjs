@@ -24,7 +24,7 @@ async function main(){
    const e=structuredClone(seed),g=e.cities[0].game,shipyard=port===25?26:port===26?27:25
    g.placement.liman=port;g.placement.tersane=shipyard;g.coastFacing.liman=facing;g.coastFacing.tersane=facing
    const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'})
-   await skipGuide(context);await seedSave(context,e);await context.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
+   await skipGuide(context);await seedSave(context,e);await context.addInitScript(()=>{localStorage.setItem('payitaht-qa','1');localStorage.setItem('payitaht-hafif','kapali')})
    const page=await context.newPage(),loaded=[]
    page.on('pageerror',error=>errors.push(error.message));page.on('response',response=>{loaded.push(response.url());if(response.status()>=400)missing.push(response.url())})
    await page.clock.install({time:now});await page.goto(qaOrigin('MARITIME_CITY_QA_URL'));await enterGame(page)
@@ -62,7 +62,7 @@ async function main(){
   if(!baseline){
    // Rotate both kinds through left -> straight -> right -> left without reloading.
    const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,serviceWorkers:'block'})
-   await skipGuide(context);await seedSave(context,seed);await context.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
+   await skipGuide(context);await seedSave(context,seed);await context.addInitScript(()=>{localStorage.setItem('payitaht-qa','1');localStorage.setItem('payitaht-hafif','kapali')})
    const page=await context.newPage(),loaded=[];page.on('pageerror',error=>errors.push(error.message))
    page.on('response',response=>{loaded.push(response.url());if(response.status()>=400)missing.push(response.url())})
    await page.clock.install({time:now});await page.goto(qaOrigin('MARITIME_CITY_QA_URL'));await enterGame(page);await page.clock.runFor(900)
@@ -87,7 +87,7 @@ async function main(){
   g.coastFacing.liman='straight';g.coastFacing.tersane='right'
   const pair=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'})
   try{
-   await skipGuide(pair);await seedSave(pair,mixed);await pair.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
+   await skipGuide(pair);await seedSave(pair,mixed);await pair.addInitScript(()=>{localStorage.setItem('payitaht-qa','1');localStorage.setItem('payitaht-hafif','kapali')})
    const page=await pair.newPage()
    page.on('pageerror',error=>errors.push(error.message))
    await page.clock.install({time:now});await page.goto(qaOrigin('MARITIME_CITY_QA_URL'));await enterGame(page)

@@ -466,12 +466,22 @@ export function shipmentReason(empire: Empire, to: string, resource: Cargo, amou
   if (amount > stock(from.game, resource)) return 'Bu kadar kaynak bulunmuyor.'
 }
 
-export function shipmentDuration(empire: Empire, to: string, amount: number): number {
+/** Estimates for the form, using exactly the existing arrival calculation. */
+export function shipmentTiming(empire: Empire, to: string, amount: number) {
   const from = activeCity(empire), destination = empire.cities.find(city => city.id === to)
-  if (!destination) return 0
+  if (!destination || !Number.isFinite(amount) || amount <= 0) return { loadingMs: 0, sailingMs: 0, totalMs: 0 }
   const a = islandOf(from), b = islandOf(destination)
-  const minutes = 1 + Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) / 4) + amount / loadingSpeed(from.game)
-  return Math.round(minutes * 60_000 * (from.game.research.includes('haritacilik') ? .85 : 1) * travelFactor(from.game))
+  const seaMinutes = 1 + Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) / 4)
+  const loadMinutes = amount / loadingSpeed(from.game)
+  const research = from.game.research.includes('haritacilik') ? .85 : 1
+  const travel = travelFactor(from.game)
+  const totalMs = Math.round((seaMinutes + loadMinutes) * 60_000 * research * travel)
+  const loadingMs = Math.round(loadMinutes * 60_000 * research * travel)
+  return { loadingMs, sailingMs: totalMs - loadingMs, totalMs }
+}
+
+export function shipmentDuration(empire: Empire, to: string, amount: number): number {
+  return shipmentTiming(empire, to, amount).totalMs
 }
 
 export function shipResources(source: Empire, to: string, resource: Cargo, amount: number, now: number):

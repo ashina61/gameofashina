@@ -1,8 +1,8 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Sun, Sunset, Moon, Flag, Move, Anchor, Landmark, Settings } from './ui-art'
-import { skyTint } from '@/lib/game/sky'
+import { dayNightEnabled, onDayNightChange, skyTint } from '@/lib/game/sky'
 import type { BannerLook } from '@/lib/game/banner'
 import { BUILDINGS, BUILDING_IDS, freePlotsFor, type Game, type BuildingId } from '@/lib/game/engine'
 import { PEACEFUL_CITY, type SiegeAppearance } from '@/lib/game/siege-appearance'
@@ -104,7 +104,13 @@ function CityList({ game, onBuilding }: { game: Game; onBuilding: (id: BuildingI
 
 /** Günün saatine göre güneş, akşam ya da ay (şehir sahnesindeki ışıkla aynı saat). */
 function Weather({ time }: { time: number }) {
-  const t = skyTint(new Date(time))
-  const [Icon, label] = t.night >= 0.8 ? [Moon, 'Gece: pencerelerde kandiller yanıyor'] : t.alpha > 0 ? [Sunset, 'Akşamüstü'] : [Sun, 'Şehirde güneşli bir gün']
+  const enabled = useSyncExternalStore(onDayNightChange, dayNightEnabled, () => true)
+  const { phase } = skyTint(new Date(time), enabled)
+  const [Icon, label] = ({
+    dawn: [Sunset, 'Şafak'],
+    day: [Sun, enabled ? 'Şehirde güneşli bir gün' : 'Gece ve gündüz kapalı'],
+    dusk: [Sunset, 'Akşamüstü'],
+    night: [Moon, 'Gece: pencerelerde kandiller yanıyor'],
+  } as const)[phase]
   return <span className="weather" title={label}><Icon aria-hidden="true" /></span>
 }

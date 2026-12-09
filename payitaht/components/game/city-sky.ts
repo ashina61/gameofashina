@@ -1,5 +1,6 @@
 import * as Phaser from 'phaser'
-import { skyTint } from '@/lib/game/sky'
+import { onDayNightChange, skyTint } from '@/lib/game/sky'
+import { liteMode, lowMotion } from '@/lib/motion'
 
 /**
  * GÖKYÜZÜ KATMANI — şehir sahnesine atmosfer.
@@ -18,8 +19,11 @@ export class SkyLayer {
   private clouds: Cloud[] = []
   private lights: Light[] = []
   private clock = 0
-  private night = 0
+  private tint = skyTint(new Date())
   private sampled = -1
+  private still = false
+  private readonly review = typeof localStorage !== 'undefined' && localStorage.getItem('payitaht-qa') === '1'
+  private readonly fitOnResize = () => this.fit()
   constructor(private scene: Phaser.Scene, private bounds: { x: number; y: number; w: number; h: number }) {
     if (!scene.textures.exists('sky-cloud')) {
       const g = scene.add.graphics()
@@ -50,7 +54,14 @@ export class SkyLayer {
     this.shade = scene.add.rectangle(0, 0, 10, 10, 0xffffff, 0).setOrigin(0).setScrollFactor(0).setDepth(3e5)
       .setBlendMode(Phaser.BlendModes.MULTIPLY)
     this.fit()
-    scene.scale.on('resize', () => this.fit())
+    scene.scale.on('resize', this.fitOnResize)
+    const unsubscribe = onDayNightChange(() => this.sample())
+    scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      scene.scale.off('resize', this.fitOnResize)
+      unsubscribe()
+      if (this.review) delete document.documentElement.dataset.skyReview
+    })
+    this.sample()
   }
 
   private fit() {
@@ -63,7 +74,7 @@ export class SkyLayer {
 
   addLight(x: number, y: number, group: string, size = 2) {
     // Işık gece örtüsünün de üstünde: karanlıkta parlar.
-    const img = this.scene.add.image(x, y, 'sky-glow').setDepth(3e5 + 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setScale(size)
+    const img = this.scene.add.image(x, y, 'sky-glow').setDepth(3e5 + 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(this.tint.night * 0.75).setScale(size)
     this.lights.push({ img, group, ph: Math.random() * 10 })
   }
 
@@ -79,8 +90,8 @@ export class SkyLayer {
     g.fillStyle(0x3a3128, 1); g.fillRect(x - 5 * s, y - 44 * s, 10 * s, 11 * s)
     g.fillStyle(0xf4d38a, 1); g.fillRect(x - 3.4 * s, y - 42.5 * s, 6.8 * s, 8 * s)
     g.fillStyle(0x2c2620, 1); g.fillTriangle(x - 6.5 * s, y - 44 * s, x + 6.5 * s, y - 44 * s, x, y - 50 * s)
-    const pool = this.scene.add.image(x, y, 'sky-pool').setDepth(3e5 + 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setScale(1.6 * s)
-    const glow = this.scene.add.image(x, y - 38 * s, 'sky-glow').setDepth(3e5 + 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(0).setScale(1.4 * s)
+    const pool = this.scene.add.image(x, y, 'sky-pool').setDepth(3e5 + 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(this.tint.night * 0.85).setScale(1.6 * s)
+    const glow = this.scene.add.image(x, y - 38 * s, 'sky-glow').setDepth(3e5 + 1).setBlendMode(Phaser.BlendModes.ADD).setAlpha(this.tint.night * 0.75).setScale(1.4 * s)
     this.lights.push({ img: pool, group, ph: x * 0.01, pool: true }, { img: glow, group, ph: x * 0.01 })
     return g
   }
@@ -90,23 +101,44 @@ export class SkyLayer {
     this.lights = this.lights.filter(l => l.group !== group)
   }
 
+  private sample() {
+    this.sampled = this.clock
+    this.tint = skyTint(new Date())
+    const { color, alpha, night } = this.tint
+    this.shade.setFillStyle(color, alpha)
+    const cloudAlpha = 0.9 * (1 - night)
+    for (const c of this.clouds) c.img.setAlpha(cloudAlpha).setVisible(cloudAlpha > 0)
+    this.paintLights()
+  }
+
+  private paintLights() {
+    for (const l of this.lights) {
+      const steady = l.pool ? 0.85 : 0.75
+      const wave = this.still ? 0 : (l.pool ? 0.1 : 0.25) * Math.sin(this.clock * (l.pool ? 2 : 3) + l.ph)
+      l.img.setAlpha(this.tint.night * (steady + wave))
+    }
+  }
+
   update(dt: number) {
     this.clock += dt
+    const still = lowMotion() || liteMode()
+    const changed = still !== this.still
+    this.still = still
     const { x, y, w, h } = this.bounds
-    for (const c of this.clouds) {
+    if (!still) for (const c of this.clouds) {
+      if (!c.img.visible) continue
       c.img.x += c.vx * dt
       c.img.y += c.vx * 0.25 * dt
       if (c.img.x - 400 > x + w) { c.img.x = x - 500; c.img.y = y + Math.random() * h }
       if (c.img.y - 200 > y + h) c.img.y = y - 200
     }
-    // Gün ışığı saniyede bir örneklenir.
-    if (this.clock - this.sampled >= 1) {
-      this.sampled = this.clock
-      const t = skyTint(new Date())
-      this.shade.setFillStyle(t.color, t.alpha)
-      this.night = t.night
-      for (const c of this.clouds) c.img.setVisible(t.night < 0.8)
+    if (this.clock - this.sampled >= 1) this.sample()
+    else if (changed || (!still && this.tint.night > 0)) this.paintLights()
+    if (this.review) {
+      const c = this.clouds[0].img, l = this.lights[0]?.img
+      document.documentElement.dataset.skyReview = JSON.stringify({
+        ...this.tint, still, cloudX: c.x, cloudAlpha: c.alpha, lightAlpha: l?.alpha ?? 0,
+      })
     }
-    for (const l of this.lights) l.img.setAlpha(this.night * (l.pool ? 0.85 + 0.1 * Math.sin(this.clock * 2 + l.ph) : 0.75 + 0.25 * Math.sin(this.clock * 3 + l.ph)))
   }
 }

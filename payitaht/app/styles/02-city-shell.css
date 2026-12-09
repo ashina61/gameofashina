@@ -482,3 +482,17 @@
 .city-boot strong { font-size: 20px; }
 .city-boot p { font-size: 16px; margin: 8px 0 16px; }
 .city-boot button { min-height: 44px; padding: 10px 20px; background: var(--c-ink); color: var(--c-parch); border-radius: 8px; pointer-events: auto; }
+
+/* The city boot card shows real stages, never an artificial progress meter. */
+.city-boot-mark {
+  display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto 10px;
+  color: var(--c-ink); background: #b1803020; border: 1px solid #b1803066; border-radius: 50%;
+}
+.city-boot[data-stage="assets"] .city-boot-mark, .city-boot[data-stage="drawing"] .city-boot-mark {
+  animation: city-boot-glow 1.8s ease-in-out infinite alternate;
+}
+@keyframes city-boot-glow { to { background-color: #b1803040; } }
+@media (prefers-reduced-motion: reduce) {
+  .city-boot[data-stage] .city-boot-mark { animation: none; }
+}
+html[data-motion="az"] .city-boot[data-stage] .city-boot-mark { animation: none; }

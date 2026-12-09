@@ -24,7 +24,7 @@ async function main(){
   g.placement.liman=port;g.placement.tersane=port===26?25:26;g.coastFacing.liman=facing;g.coastFacing.tersane=facing;g.buildings.surlar=wallLevel
   const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true,serviceWorkers:'block'})
   await skipGuide(context);await seedSave(context,e)
-  await context.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
+  await context.addInitScript(()=>{localStorage.setItem('payitaht-qa','1');localStorage.setItem('payitaht-hafif','kapali')})
   const page=await context.newPage(),loaded=[]
   page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{loaded.push(r.url());if(r.status()>=400)missing.push(r.url())})
   await page.clock.install({time:now});await page.goto(qaOrigin('ECONOMY_CITY_QA_URL'));await enterGame(page)
