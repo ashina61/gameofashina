@@ -14,7 +14,7 @@ const approved = Object.fromEntries(provenance.assets.map(asset => [asset.file.s
 if (process.env.PLAZA_QA_EXPECT_TILE) approved['1-1.webp'] = process.env.PLAZA_QA_EXPECT_TILE
 assert.equal(Object.keys(approved).length, 9)
 
-async function focus(page, detail) {
+async function setLandscapeCamera(page, detail) {
   const rev = await page.evaluate(params => {
     const r = Number(document.documentElement.dataset.cityReady)
     document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: params }))
@@ -35,7 +35,7 @@ function saveIdentity(page) {
   }, SAVE_KEY)
 }
 
-async function open(context, errors, fixture) {
+async function openSavedCity(context, errors, fixture) {
   const page = await context.newPage()
   page.on('pageerror', error => errors.push(error.message))
   const hashes = new Map(), imageRequests = new Set()
@@ -70,22 +70,22 @@ async function scenario(browser, width, height, wide = false) {
     e.cities[0].name = 'Sarnıçhisar'
     const g = e.cities[0].game
     g.buildings.divan = 10; g.claimed = OBJECTIVES.map(o => o.id); g.buildings.medrese = 5; g.placement.medrese = 3
-    const first = await open(context, errors, e)
+    const first = await openSavedCity(context, errors, e)
     const before = await saveIdentity(first)
     assert.deepEqual(before.cities.map(c => [c.name, c.divan, c.medrese, c.plot]), [['Sarnıçhisar', 10, 5, 3]])
     const view = wide ? { x: 1820, y: 960, zoom: .44 } : { x: 2188, y: 828, zoom: 1.2 }
     const frame = async (page, phase) => {
-      await focus(page, view)
+      await setLandscapeCamera(page, view)
       await page.screenshot({ path: out + '/' + (wide ? 'city-' : 'bridge-') + width + '-' + phase + '.png' })
     }
     await frame(first, 'open')
     await first.close()
-    const again = await open(context, errors) // No seed in the new tab.
+    const again = await openSavedCity(context, errors) // No seed in the new tab.
     assert.deepEqual(await saveIdentity(again), before)
     await frame(again, 'reopened')
     if (!wide) {
       const plot = PARCEL_PLOTS[3]
-      await focus(again, { ...plot.center, zoom: 1.2 })
+      await setLandscapeCamera(again, { ...plot.center, zoom: 1.2 })
       await tapCityWorldPoint(again, plot.center)
       await again.locator('.building-inspector[data-building="medrese"]').waitFor()
       const roads = await again.evaluate(() => JSON.parse(document.documentElement.dataset.entranceReview ?? '[]'))
