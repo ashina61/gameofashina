@@ -8,17 +8,17 @@ type Site = { id: string; at: Point; name?: string }
 // the viewport. Resources, NPC mechanics and city-map plots stay independent.
 const coastalSites: Partial<Record<IslandId, Site[]>> = {
   mercan: [
-    { id: 'yerlesim-1', at: [0.195, 0.278], name: 'Kuzeybatı koyu' },
-    { id: 'yerlesim-2', at: [0.161, 0.574], name: 'Batı burnu' },
-    { id: 'yerlesim-3', at: [0.819, 0.366], name: 'Doğu terası' },
-    { id: 'yerlesim-4', at: [0.405, 0.804], name: 'Mercan yarımadası' },
+    { id: 'yerlesim-1', at: [0.320, 0.274], name: 'Kuzeybatı koyu' },
+    { id: 'yerlesim-2', at: [0.153, 0.718], name: 'Batı burnu' },
+    { id: 'yerlesim-3', at: [0.889, 0.594], name: 'Doğu terası' },
+    { id: 'yerlesim-4', at: [0.269, 0.852], name: 'Mercan yarımadası' },
   ],
 }
 const landmarkOverrides: Partial<Record<IslandId, Record<string, Point>>> = {
   mercan: {
-    mine: [0.285, 0.416], forest: [0.627, 0.396], kale: [0.455, 0.225],
-    koy: [0.325, 0.510], korsan: [0.659, 0.534],
-    rakip1: [0.790, 0.799], rakip2: [0.676, 0.640],
+    mine: [0.248, 0.485], forest: [0.778, 0.450], kale: [0.168, 0.129],
+    koy: [0.524, 0.292], korsan: [0.734, 0.614],
+    rakip1: [0.826, 0.766], rakip2: [0.461, 0.377],
   },
 }
 const defaults = layout.reserved.map(site => ({ id: site.id, at: site.at as Point }))

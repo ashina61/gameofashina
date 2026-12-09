@@ -26,16 +26,14 @@ async function check(browser, width) {
     await page.getByRole('region', { name: 'Sahil Adası ada görünümü', exact: true }).getByLabel('Ada seç').selectOption('mercan')
     const island = page.getByRole('region', { name: 'Mercan Adası ada görünümü', exact: true })
     await island.waitFor()
-    await island.locator('img.island-bg').evaluate(img => img.decode())
-    const pointImages = await island.locator('.island-spot > img').evaluateAll(async images => {
-      await Promise.all(images.map(im => im.decode()))
-      return images.map(im => ({ src: im.currentSrc, w: im.naturalWidth, h: im.naturalHeight }))
+    const artSize = await island.locator('img.island-bg').evaluate(async img => {
+      await img.decode()
+      return [img.naturalWidth, img.naturalHeight]
     })
-    assert.equal(pointImages.length, 6)
-    const localArt = pointImages.filter(im => im.src.includes('/mercan-points/'))
-    assert.deepEqual(localArt.map(im => new URL(im.src).pathname.split('/').pop()).sort(),
-      ['forest.webp', 'kale.webp', 'korsan.webp', 'koy.webp', 'mine.webp'])
-    assert.ok(localArt.every(im => im.w >= 100 && im.w <= 220 && im.h >= 70 && im.h <= 175))
+    assert.ok(artSize[0] >= 600 && artSize[0] === artSize[1], JSON.stringify(artSize))
+    const painted = await island.locator('[data-painted-landmark]').evaluateAll(nodes => nodes.map(n => n.dataset.paintedLandmark).sort())
+    assert.deepEqual(painted, ['forest', 'kale', 'korsan', 'koy', 'mine'])
+    assert.equal(await island.locator('[data-painted-landmark] > img').count(), 0)
     assert.match(await island.locator('.island-rival img').getAttribute('src'), /\/buildings\/.*divan.*\.webp$/)
     const marks = await island.evaluate(el => {
       const art = el.querySelector('.island-bg')
@@ -72,8 +70,8 @@ async function check(browser, width) {
           const [r, g, b, a] = rgba.subarray(i, i + 4)
           if (a > 230 && (r > b + 8 || g > b + 16) && r > b * 0.9) dry++
         }
-        const sprite = node.querySelector('img').getBoundingClientRect()
         const box = node.getBoundingClientRect()
+        const sprite = node.querySelector('img')?.getBoundingClientRect() ?? box
         return { name: node.getAttribute('aria-label'), onLand: dry / 169,
           distance: Math.abs(sprite.bottom - (rect.top + rect.height * y)),
           width: box.width, height: box.height,
@@ -82,17 +80,6 @@ async function check(browser, width) {
     })
     assert.ok(structures.length >= 6, JSON.stringify(structures))
     assert.ok(structures.every(s => s.onLand > 0.70 && s.distance < 3 && s.width >= 44 && s.height >= 44 && s.hits), JSON.stringify(structures))
-    const works = await island.evaluate(el => {
-      const spots = ['mine', 'forest'].map(kind => el.querySelector('.island-' + kind))
-      return spots.map(node => {
-        const image = node.querySelector('img')
-        const box = image.getBoundingClientRect()
-        return { ratio: image.naturalWidth / image.naturalHeight, width: box.width, height: box.height }
-      })
-    })
-    const [coffee, timber] = works
-    assert.ok(coffee.ratio > timber.ratio + 0.15 && coffee.width >= 76 &&
-      timber.height >= coffee.height + 10, JSON.stringify(works))
     for (const [kind, title, product] of [['mine', 'Kahve yatağı', 'Kahve'], ['forest', 'Ada ormanı', 'Kereste']]) {
       await island.locator('.island-' + kind).tap()
       const sheet = page.getByRole('dialog', { name: title, exact: false })
@@ -130,7 +117,7 @@ async function check(browser, width) {
       await town.waitFor()
       const municipality = await town.locator('img').getAttribute('src')
       assert.ok(municipality.endsWith(cityBuildingImage('divan', 1)), municipality)
-      assert.match(await town.getAttribute('style'), /left:\s*40\.5%/)
+      assert.ok(Math.abs(await town.evaluate(el => parseFloat(el.style.left)) - 26.9) < 0.1)
       assert.equal(await island.locator('.island-reserved').count(), 3)
       const cityLabel = await town.locator('.island-label').boundingBox()
       const rivalLabel = await island.locator('.island-rival .rival-label').first().boundingBox()

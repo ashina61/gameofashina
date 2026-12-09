@@ -164,3 +164,25 @@
 .island-view[data-island="mercan"] .island-spot.island-city { --merc-marker-height: 65px; }
 .island-view[data-island="mercan"] .island-city .island-label { border-color: #f4d58b; background: #482e14; }
 .island-view[data-island="mercan"] .island-rival .island-label { background: #192d3b; }
+
+/* Mercan’s permanent landmarks live inside the island painting. These are
+   selectable footprints, not a second layer of scenery. */
+.island-view[data-island="mercan"] [data-painted-landmark] > .island-label {
+  padding: 2px 6px;
+  border-color: #d2b87e80;
+  background: #262c23e8;
+  box-shadow: 0 1px 3px #10221d99;
+}
+.island-view[data-island="mercan"] [data-painted-landmark]:is(:hover,:focus-visible) > .island-label { background: #3d3c26; }
+.island-view[data-island="mercan"] [data-painted-landmark="forest"] { --merc-marker-height: 48px; }
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) > img {
+  filter: drop-shadow(0 2px 1px #30302170);
+}
+
+/* Wide Mercan has more sea above and below it on tall phones. Auto margins
+   keep that space balanced; they collapse naturally if the map is zoomed. */
+.island-view[data-island="mercan"] .map-viewport {
+  display: flex;
+  flex-direction: column;
+}
+.island-view[data-island="mercan"] .map-viewport-space { flex: none; margin-block: auto; }
