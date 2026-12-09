@@ -25,7 +25,9 @@ const { chromium } = require('playwright')
 const { START_BUTTON, qaOrigin } = require('./lib/qa.cjs')
 
 const ORIGIN = qaOrigin('LAYOUT_QA_URL')
-const VIEWPORTS = [{ width: 360, height: 740 }, { width: 360, height: 740, zoom: 1.3 }]
+const VIEWPORTS = [{ width: 360, height: 740 }, { width: 360, height: 740, zoom: 1.5 },
+  { width: 390, height: 844 }, { width: 390, height: 844, zoom: 1.5 },
+  { width: 430, height: 932 }, { width: 430, height: 932, zoom: 1.5 }]
 const PANELS = ['economy', 'advisor-city', 'reports', 'research', 'diplomacy', 'build', 'army', 'people', 'cities', 'map', 'overview',
   'alliance', 'objectives', 'journal', 'profile', 'settings', 'changelog', 'island', 'forest']
 
