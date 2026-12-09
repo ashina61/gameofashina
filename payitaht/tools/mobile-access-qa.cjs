@@ -7,16 +7,13 @@ async function checkMobileAccess(page) {
   const profile = page.locator('.bp-profile')
   await profile.waitFor()
   await page.waitForFunction(() => document.activeElement?.matches('.bp-profile'))
-  assert.equal(await profile.getAttribute('aria-modal'), 'true')
+  assert.notEqual(await profile.getAttribute('aria-modal'), 'true', 'the persistent HUD and menu are not modal background')
   await page.keyboard.press('Tab')
   assert.equal(await page.evaluate(() => document.activeElement?.matches('.bp-profile .bp-bar > .bp-back:first-child')), true, 'Tab starts at the visible back button')
-  await page.keyboard.press('Shift+Tab')
-  assert.equal(await page.evaluate(() => {
-    const el = document.activeElement
-    return !!el?.closest('.bp-profile') && !el.matches('.bp-profile, .bp-bar > .bp-back:first-child')
-  }), true, 'Shift+Tab wraps within the page')
-  await page.keyboard.press('Tab')
-  assert.equal(await page.evaluate(() => document.activeElement?.matches('.bp-profile .bp-bar > .bp-back:first-child')), true, 'Tab wraps to the visible back button')
+  await page.keyboard.press('Shift+Tab') // From Back to the section entry.
+  await page.keyboard.press('Shift+Tab') // Backward traversal can reach the persistent menu.
+  assert.equal(await page.evaluate(() => document.activeElement?.matches('.ika-nav [data-nav]')), true, 'the menu is reachable with the page open')
+  await profile.locator('.bp-bar > .bp-back').first().focus()
   await page.keyboard.press('Escape')
   await profile.waitFor({ state: 'detached' })
   await page.waitForFunction(() => document.activeElement?.matches('.ika-crest'))
@@ -52,6 +49,6 @@ async function checkMobileAccess(page) {
   assert.deepEqual(await readPulses(), previous, 'touch stays quiet when vibration is disabled')
   await page.keyboard.press('Escape')
   await tasks.waitFor({ state: 'detached' })
-  console.log('Mobile access: initial, wrapped and restored focus; keyboard/touch and persistent vibration opt-out passed')
+  console.log('Mobile access: initial and restored focus, menu keyboard access; keyboard/touch and persistent vibration opt-out passed')
 }
 module.exports = { checkMobileAccess }

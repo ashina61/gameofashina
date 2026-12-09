@@ -248,16 +248,6 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
  * görseli ve parşömen kaydırma alanı. Bina sayfaları ve bütün danışman
  * panelleri (Kışla, Araştırma, Dünya...) bu çerçeveyi kullanır.
  */
-const PAGE_TAB_STOPS = 'button, a[href], input:not([type="hidden"]), select, textarea, summary, [tabindex], [contenteditable="true"]'
-
-function pageTabStops(page: HTMLElement) {
-  return Array.from(page.querySelectorAll<HTMLElement>(PAGE_TAB_STOPS)).filter(el =>
-    el instanceof HTMLElement && (el.tabIndex >= 0 || (el.matches('details > summary:first-of-type') && !el.hasAttribute('tabindex'))) &&
-    !el.matches(':disabled') && !el.closest('[inert], [aria-hidden="true"]') &&
-    !Array.from(el.parentElement?.closest('details:not([open])')?.children ?? []).some(child => !child.matches('summary') && child.contains(el)) &&
-    el.getClientRects().length > 0 && getComputedStyle(el).visibility === 'visible')
-}
-
 export function IkaPage({ title, subtitle, badge, hero, onClose, children, label, sheet, footer, className, toolbar }: {
   title: string; subtitle?: string; badge?: ReactNode; hero?: string | null; onClose: () => void; children: ReactNode; label?: string
   /** Sayfanın altında sabit kalan alan (bina sayfasında Yükselt doku). */
@@ -287,20 +277,13 @@ export function IkaPage({ title, subtitle, badge, hero, onClose, children, label
   useLayoutEffect(() => {
     if (!sheet) pageRef.current?.focus({ preventScroll: true })
   }, [sheet, pageName])
+  // The city HUD and main navigation intentionally stay interactive.
   const pageKey = (e: ReactKeyEvent<HTMLDivElement>) => {
     if (e.defaultPrevented || !(e.target instanceof Element) || e.target.closest('[role="dialog"]') !== e.currentTarget) return
     if (e.key === 'Escape') {
       e.preventDefault()
       e.stopPropagation()
       onClose()
-    } else if (e.key === 'Tab' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-      const stops = pageTabStops(e.currentTarget)
-      const current = stops.indexOf(document.activeElement as HTMLElement)
-      if (current < 0 || (e.shiftKey ? current === 0 : current === stops.length - 1)) {
-        e.preventDefault()
-        const next = stops[e.shiftKey ? stops.length - 1 : 0] ?? e.currentTarget
-        next.focus()
-      }
     }
   }
   if (sheet) return <BottomSheet label={label ?? title} onClose={onClose}>
@@ -311,7 +294,7 @@ export function IkaPage({ title, subtitle, badge, hero, onClose, children, label
     </header>
     <div className="bp-scroll">{children}</div>
   </BottomSheet>
-  return <div ref={pageRef} className={className ? `bp ${className}` : 'bp'} tabIndex={-1} onKeyDown={pageKey} role="dialog" aria-modal="true" aria-label={pageName}>
+  return <div ref={pageRef} className={className ? `bp ${className}` : 'bp'} tabIndex={-1} onKeyDown={pageKey} role="dialog" aria-label={pageName}>
     <header className="bp-bar">
       <button type="button" className="bp-back" onClick={onClose} aria-label={t.action.back}><ArrowLeft /></button>
       <div className="bp-title"><h1>{title}</h1>{subtitle && <small>{subtitle}</small>}</div>
