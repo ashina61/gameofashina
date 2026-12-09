@@ -31,7 +31,7 @@ import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { BuildingVisualProgress } from './building-visual-progress'
 import {
   BUILDINGS, BUILDING_EFFECTS, LUXURY_IDS, LUXURY_NAMES, MAX_LEVEL, RESEARCH, RESOURCE_IDS, RESOURCE_NAMES,
-  actionPoints, activeJob, armyUpkeep, buildReason, capacity, contentment, corruption, cost, duration,
+  actionPoints, activeJob, armyUpkeep, buildReason, capacity, contentment, corruption, cost, duration, GOOD_NAMES, goodAmount,
   growthRate, housing, idleWorkers, luxuryCost, maxPopulation, population, rates,
   scientistUpkeepPerMinute, soldiers, takesPlot, tavernLevel,
   wineServed, workerCapacity, type BuildingId, type Command, type Game, type Luxury, type Resource, type UnitId, type WorkerId, formatRate,
@@ -40,7 +40,6 @@ import { activeCity, type Empire } from '@/lib/game/empire'
 import { MuseumPanel } from './culture-panels'
 import { luxuryIcons, resourceIcons, JobProgress } from './game-widgets'
 import { ResearchEmblem } from './research-art'
-import { PersonArt } from './workforce'
 import type { ResearchId } from '@/lib/game/engine'
 import { ArmyPanel, BuildingEffects } from './game-panels'
 import { DemolishConfirm, type Run } from './world-panels'
@@ -112,23 +111,34 @@ export function UpgradeDock({ game, id, onBuild, part = 'all' }: { game: Game; i
 
 type SummaryBuilding = (typeof SUMMARY_BUILDINGS)[number]
 
-function BuildingSummary({ game, id, onBuild }: { game: Game; id: SummaryBuilding; onBuild: () => void }) {
+function BuildingSummary({ game, id, onBuild, onResearch }: { game: Game; id: SummaryBuilding; onBuild: () => void; onResearch?: () => void }) {
   const level = game.buildings[id]
   const flow = id === 'kereste' || id === 'medrese' ? rates(game) : null
-  const status: Record<SummaryBuilding, string> = {
-    divan: `Şehir yönetimi · ${num(population(game))} / ${num(maxPopulation(game))} kişi`,
-    ambar: `Şehirde her mal için kapasite: ${num(capacity(game))}`,
-    kereste: `Şehrin kereste üretimi: ${formatRate(flow?.wood ?? 0)} / dk`,
-    medrese: `Şehrin ilim üretimi: ${formatRate(flow?.knowledge ?? 0)} / dk`,
-    konut: `Şehrin barınma kapasitesi: ${num(housing(game))} kişi`,
+  const storage = capacity(game)
+  const mostFilled = [...RESOURCE_IDS, ...LUXURY_IDS].reduce<Resource | Luxury>((highest, good) => goodAmount(game, good) > goodAmount(game, highest) ? good : highest, RESOURCE_IDS[0])
+  const heads: Record<SummaryBuilding, [string, string]> = {
+    divan: ['Nüfus', `${num(population(game))} / ${num(maxPopulation(game))} kişi`],
+    ambar: [`${GOOD_NAMES[mostFilled]} · en dolu stok`, `${num(goodAmount(game, mostFilled))} / ${num(storage)}`],
+    kereste: ['Kereste üretimi', `${formatRate(flow?.wood ?? 0)} / dk`],
+    medrese: ['İlim üretimi', `${formatRate(flow?.knowledge ?? 0)} / dk`],
+    konut: ['Boş barınma', `${num(Math.max(0, housing(game) - population(game)))} yer`],
   }
+  const [metricLabel, metricValue] = heads[id]
+  const study = game.study
   const forecast = upgradeReturn(game, id)
   const gain = forecast?.metrics[0]
   return <section className="bp-summary" aria-label="Bina özeti">
     <header>
       <b>{level > 0 ? `Seviye ${level}` : 'Henüz kurulmadı'}</b>
-      <p>{level > 0 ? status[id] : BUILDINGS[id].description}</p>
+      {level > 0 ? <p className="bp-first-metric"><span>{metricLabel}</span><strong>{metricValue}</strong></p> : <p>{BUILDINGS[id].description}</p>}
     </header>
+    {level > 0 && id === 'medrese' && onResearch && <div className="bp-research-glance">
+      {study ? <div className="bp-study">
+        <ResearchEmblem id={study.id as ResearchId} size={28} state="active" />
+        <div><strong>{RESEARCH[study.id as ResearchId].name}</strong><JobProgress job={study} now={game.updatedAt} /></div>
+      </div> : <p>Süren araştırma yok</p>}
+      <div className="academy-research-link"><GameButton size="sm" variant="outline" onClick={onResearch}>Araştırmalara git<ChevronRight data-icon="inline-end" /></GameButton></div>
+    </div>}
     {gain && <div className="bp-return" aria-label="Sonraki seviye getirisi">
       <span>{gain.label}</span><b>{formatUpgradeValue(gain.now, '')} → {formatUpgradeValue(gain.next, gain.unit)}</b>
       {forecast?.note && <small>{forecast.note}</small>}
@@ -206,7 +216,6 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
       </>
     }
     case 'medrese': {
-      const study = game.study
       return <>
         <Box title="Âlimler">
           <Workers game={game} id="medrese" unit="Âlim" perWorker="Her âlim saatte 9 akçe maaş alır." onCommand={onCommand} />
@@ -215,15 +224,6 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
             ['Âlim maaşı', `${num(scientistUpkeepPerMinute(game) * 60)} akçe/saat`],
             ['Tamamlanan araştırma', `${game.research.length}`],
           ]} /></details>
-        </Box>
-        <Box title="Araştırma">
-          <div className="academy-research-link"><GameButton size="sm" onClick={() => onNav('research')}>Araştırmalara git<ChevronRight data-icon="inline-end" /></GameButton></div>
-          {study ? <div className="bp-study">
-            <ResearchEmblem id={study.id as ResearchId} size={76} state="active" />
-            <div><span className="eyebrow">ŞU AN ARAŞTIRILIYOR</span><strong>{RESEARCH[study.id as ResearchId].name}</strong>
-              <JobProgress job={study} now={game.updatedAt} /></div>
-          </div>
-            : <div className="bp-study is-idle"><PersonArt kind="alim" size={52} /><p className="bp-note">Şu an araştırma yok. Âlimler yeni bir konu bekliyor.</p></div>}
         </Box>
       </>
     }
@@ -367,7 +367,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
         <button type="button" role="tab" aria-selected={showTab === 'gelisim'} onClick={() => setTab('gelisim')}>{royalWork && <img className="barracks-development-icon" src={asset('/images/game/ui/barracks/development-icon.webp')} alt="" width={32} height={32} />}Gelişim</button>
       </div>}
       <div ref={workRef} className="bp-tabpanel" hidden={showTab !== 'yapi'}>
-        {showTab === 'yapi' && isSummaryBuilding(id) && <BuildingSummary game={game} id={id} onBuild={onBuild} />}
+        {showTab === 'yapi' && isSummaryBuilding(id) && <BuildingSummary game={game} id={id} onBuild={onBuild} onResearch={id === 'medrese' ? () => onNav('research') : undefined} />}
         <BuildingView game={game} empire={empire} id={id} onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />
         {children}
       </div>

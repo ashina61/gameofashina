@@ -5,7 +5,7 @@ const path = require('node:path')
 require('tsx/cjs')
 const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
-const { BUILDINGS, MAX_LEVEL, OBJECTIVES, RESOURCE_NAMES, LUXURY_NAMES, cost, luxuryCost, duration, freePlotsFor, buildReason } = require('../lib/game/engine.ts')
+const { BUILDINGS, MAX_LEVEL, OBJECTIVES, RESOURCE_NAMES, LUXURY_NAMES, RESEARCH, capacity, housing, population, cost, luxuryCost, duration, freePlotsFor, buildReason } = require('../lib/game/engine.ts')
 const { formatUpgradeValue, upgradeReturn } = require('../lib/game/building-info.ts')
 const { skipGuide, seedSave, enterGame, qaOrigin, SAVE_KEY } = require('./lib/qa.cjs')
 
@@ -28,7 +28,7 @@ async function main() {
   const results = [], errors = []
   try {
     for (const width of (baseline ? [390] : [360,390,430])) {
-      const c = await browser.newContext({ viewport:{width,height:844}, deviceScaleFactor:1, isMobile:true, hasTouch:true, serviceWorkers:'block' })
+      const c = await browser.newContext({ viewport:{width,height:width===360?740:844}, deviceScaleFactor:1, isMobile:true, hasTouch:true, serviceWorkers:'block' })
       await skipGuide(c); await seedSave(c, seed); await c.addInitScript(() => localStorage.setItem('payitaht-qa','1'))
       const page = await c.newPage()
       page.on('pageerror', e => errors.push(e.message))
@@ -48,6 +48,30 @@ async function main() {
           const button = footer.locator('.bp-upgrade-button')
           assert.equal(await panel.locator('.bp-upgrade-button:visible').count(),1)
           const current = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game, SAVE_KEY)
+          const metric = summary.locator('.bp-first-metric')
+          const metricLabels = { divan:'Nüfus', ambar:'en dolu stok', kereste:'Kereste üretimi', medrese:'İlim üretimi', konut:'Boş barınma' }
+          assert.ok((await metric.innerText()).includes(metricLabels[id]), id+' concrete city status missing')
+          const number = n => Math.floor(n).toLocaleString('tr-TR')
+          if (id === 'ambar') assert.equal(await metric.locator('strong').innerText(), number(current.resources.gold)+' / '+number(capacity(current)))
+          if (id === 'konut') assert.equal(await metric.locator('strong').innerText(), number(Math.max(0,housing(current)-population(current)))+' yer')
+          const inFirstView = locator => locator.evaluate(el => {
+            const r=el.getBoundingClientRect(), s=el.closest('.bp-scroll').getBoundingClientRect()
+            return r.top>=s.top-1 && r.bottom<=s.bottom+1 && r.left>=-1 && r.right<=innerWidth+1
+          })
+          assert.ok(await inFirstView(metric), id+' key metric below the fold')
+          if (id==='medrese') {
+            const shortcut=panel.getByRole('button',{name:'Araştırmalara git',exact:true})
+            assert.equal(await shortcut.count(),1)
+            assert.match(await summary.innerText(),/Süren araştırma yok/)
+            assert.ok(await inFirstView(shortcut),'Medrese research link below the fold')
+            if (width!==390) {
+              await shortcut.click(); await page.clock.runFor(350)
+              await page.locator('.bp-research').waitFor()
+              await page.evaluate(()=>window.__payitahtQa.building('medrese')); await page.clock.runFor(200)
+              if(await page.locator('.building-inspector-details').isVisible()) await page.locator('.building-inspector-details').click()
+              await panel.waitFor()
+            }
+          }
           const preview = upgradeReturn(current,id), gain = preview.metrics[0]
           await summary.locator('.bp-return').waitFor()
           assert.equal(await summary.locator('.bp-return > span').innerText(), gain.label)
@@ -96,6 +120,7 @@ async function main() {
           })
           m=await measure()
           assert.ok(m.visible && m.hit && !m.overflow && m.height>=44, JSON.stringify({id,width,largeText:true,...m}))
+          if (id==='medrese') assert.ok(await inFirstView(panel.getByRole('button',{name:'Araştırmalara git',exact:true})), 'research link clipped at 200%')
           const scroll = panel.locator('.bp-scroll')
           const y = (await button.boundingBox()).y
           await scroll.evaluate(el => { el.scrollTop = el.scrollHeight })
@@ -128,11 +153,12 @@ async function main() {
       await c.close()
     }
     if (!baseline) {
-      for (const state of ['short','full','max']) {
+      for (const state of ['short','full','max','active-study']) {
         const fixture=structuredClone(seed), testGame=fixture.cities[0].game
         if(state==='short') Object.assign(testGame.resources,{gold:0,wood:0})
         if(state==='full') testGame.queue=['divan','konut','kereste'].map((id,i)=>({id,kind:'build',start:now+i*60000,end:now+(i+1)*60000}))
         if(state==='max') testGame.buildings.medrese=MAX_LEVEL.medrese
+        if(state==='active-study') testGame.study={id:'tools',kind:'research',start:now-60000,end:now+600000}
         const c=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,serviceWorkers:'block'})
         await skipGuide(c); await seedSave(c,fixture); await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
         const page=await c.newPage()
@@ -148,6 +174,10 @@ async function main() {
         if(state==='max') {
           assert.equal(await button.count(),0)
           assert.match(await footer.innerText(),/En yüksek seviyeye/)
+        } else if (state==='active-study') {
+          const study=panel.locator('.bp-research-glance .bp-study')
+          assert.equal(await study.locator('strong').first().innerText(),RESEARCH.tools.name)
+          assert.equal(await panel.getByRole('button',{name:'Araştırmalara git',exact:true}).count(),1)
         } else {
           assert.equal(await button.isDisabled(),true)
           assert.match(await panel.getByRole('region',{name:'Bina özeti'}).locator('.bp-warn').innerText(),state==='full'?/İnşaat sırası dolu/:/Yeterli kaynak yok/)
