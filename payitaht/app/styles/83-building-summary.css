@@ -16,6 +16,13 @@
 }
 .game-shell.has-page .bp .bp-dock:has(.bp-warn) .bp-warn { overflow-wrap: anywhere; }
 .game-shell.has-page .bp .bp-summary .bp-warn { display: block; overflow: visible; -webkit-line-clamp: unset; }
+/* A vertically translated panel would move its footer under the fixed game nav.
+ * Fade this variant in place so the action is reachable from the first frame. */
+@media (prefers-reduced-motion: no-preference) {
+  .game-shell.has-page .bp:has(> .bp-action-footer) { animation-name: bp-action-appear; }
+  @keyframes bp-action-appear { from { opacity: .4; } to { opacity: 1; } }
+}
+
 /* Real flex sibling of the scroll body: no overlay or hardcoded scroll padding. */
 .game-shell.has-page .bp > .bp-action-footer {
   flex: 0 0 auto; min-width: 0; padding: 4px 12px;

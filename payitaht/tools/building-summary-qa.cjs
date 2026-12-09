@@ -63,17 +63,39 @@ async function main() {
           const measure = () => summary.evaluate(el => {
             const bp = el.closest('.bp'), scroll = bp.querySelector('.bp-scroll'), r = el.getBoundingClientRect(), s = scroll.getBoundingClientRect()
             const button = bp.querySelector('.bp-action-footer button').getBoundingClientRect(), bottom = document.querySelector('.ika-nav').getBoundingClientRect()
-            return { visible:r.top>=s.top-1 && button.top>=s.bottom-1 && button.bottom<=bottom.top+1, width:r.width,height:button.height, overflow:scroll.scrollWidth>scroll.clientWidth+1 }
+            const control=bp.querySelector('.bp-action-footer button')
+            const hit=document.elementFromPoint(button.x+button.width/2,button.y+button.height/2)
+            return { visible:r.top>=s.top-1 && button.top>=s.bottom-1 && button.bottom<=bottom.top+1, hit:control.disabled || control.contains(hit), summaryWidth:r.width,height:button.height, overflow:scroll.scrollWidth>scroll.clientWidth+1,
+              summaryTop:r.top, scrollTop:s.top, scrollBottom:s.bottom, buttonTop:button.top, buttonBottom:button.bottom, navTop:bottom.top, transform:getComputedStyle(bp).transform }
           })
+          if (id==='ambar') {
+            const entry = await panel.evaluate(el => {
+              const animation = getComputedStyle(el).animationName
+              if (animation==='none') return { stationary:true, opacityOnly:matchMedia('(prefers-reduced-motion: reduce)').matches }
+              // Restart the actual CSS rule paused at its first frame, then
+              // measure geometry; the mocked game clock does not drive the compositor.
+              el.style.animationName='none'
+              getComputedStyle(el).animationName
+              el.style.animationPlayState='paused'
+              el.style.removeProperty('animation-name')
+              const own=el.getAnimations().find(a=>a.animationName===animation)
+              if (own) own.currentTime=0
+              const result={stationary:!!own && getComputedStyle(el).transform==='none',opacityOnly:animation==='bp-action-appear'}
+              el.style.removeProperty('animation-play-state')
+              if (own) own.finish()
+              return result
+            })
+            assert.equal(entry.opacityOnly && entry.stationary,true,'the fixed action must not move under the nav during panel entry')
+          }
           let m=await measure()
-          assert.ok(m.visible && !m.overflow && m.height>=44, JSON.stringify({id,width,...m}))
+          assert.ok(m.visible && m.hit && !m.overflow && m.height>=44, JSON.stringify({id,width,...m}))
           if (width===390) await page.screenshot({animations:'disabled',path:path.join(out,id+'-390.png')})
           await summary.evaluate(el => {
             const footer=el.closest('.bp').querySelector('.bp-action-footer'),els=[el,...el.querySelectorAll('*'),footer,...footer.querySelectorAll('*')], sizes=els.map(x=>parseFloat(getComputedStyle(x).fontSize))
             els.forEach((node,i)=>node.style.setProperty('font-size',sizes[i]*2+'px','important'))
           })
           m=await measure()
-          assert.ok(m.visible && !m.overflow && m.height>=44, JSON.stringify({id,width,largeText:true,...m}))
+          assert.ok(m.visible && m.hit && !m.overflow && m.height>=44, JSON.stringify({id,width,largeText:true,...m}))
           const scroll = panel.locator('.bp-scroll')
           const y = (await button.boundingBox()).y
           await scroll.evaluate(el => { el.scrollTop = el.scrollHeight })
