@@ -175,3 +175,16 @@ test('Mercan keeps the chosen coastal settlement across save and rejects unrelat
   assert.equal(reopened.cities.find(city => city.islandId === 'mercan')?.coastalSite, 'yerlesim-4')
   assert.match(foundColony(reopened, 'mercan', now, 'yerlesim-1').error ?? '', /zaten/)
 })
+
+
+test('all eight Mercan coastal plots are real founding choices, not additional city capacity', () => {
+  for (let index = 1; index <= 8; index++) {
+    const site = `yerlesim-${index}`
+    const result = foundColony(preparedEmpire(), 'mercan', now, site)
+    assert.equal(result.error, undefined, site)
+    const reopened = parseEmpire(JSON.stringify(result.empire))
+    assert.equal(reopened.cities.find(city => city.islandId === 'mercan')?.coastalSite, site)
+    assert.match(foundColony(reopened, 'mercan', now, 'yerlesim-1').error ?? '', /zaten/)
+  }
+  assert.match(foundColony(preparedEmpire(), 'mercan', now, 'yerlesim-9').error ?? '', /yerleşimi/)
+})

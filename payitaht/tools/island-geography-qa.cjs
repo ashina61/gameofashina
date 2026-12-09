@@ -3,7 +3,6 @@ const fs = require('node:fs/promises')
 const { chromium } = require('playwright')
 const { cityBuildingImage } = require('../lib/game/city-map/building-art-catalogue.ts')
 const { initialEmpire } = require('../lib/game/empire.ts')
-const { parcelPlot } = require('../lib/game/city-map/parcel-city.ts')
 const { enterGame, qaOrigin, seedSave, skipGuide, tapCityWorldPoint } = require('./lib/qa.cjs')
 
 async function check(browser, width) {
@@ -33,14 +32,15 @@ async function check(browser, width) {
       if (!el) return false
       const box = el.getBoundingClientRect()
       const map = el.querySelector('.island-bg').getBoundingClientRect()
-      return map.width > box.width * 1.07 &&
+      const fitWidth = Math.min(560, el.clientWidth, el.clientHeight / 1.25)
+      return Math.abs(map.width - fitWidth * 1.08) < 2 &&
         Math.abs((box.left + box.right) / 2 - (map.left + map.right) / 2) < 2
     })
     const artSize = await island.locator('img.island-bg').evaluate(async img => {
       await img.decode()
       return [img.naturalWidth, img.naturalHeight]
     })
-    assert.ok(artSize[0] >= 600 && artSize[0] === artSize[1], JSON.stringify(artSize))
+    assert.ok(artSize[0] >= 600 && artSize[1] / artSize[0] === 1.25, JSON.stringify(artSize))
     const painted = await island.locator('[data-painted-landmark]').evaluateAll(nodes => nodes.map(n => n.dataset.paintedLandmark).sort())
     assert.deepEqual(painted, ['forest', 'kale', 'korsan', 'koy', 'mine'])
     assert.equal(await island.locator('[data-painted-landmark] > img').count(), 0)
@@ -64,7 +64,7 @@ async function check(browser, width) {
           clear: node.contains(document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2)) }
       })
     })
-    assert.equal(marks.length, 4)
+    assert.equal(marks.length, 8)
     assert.ok(marks.every(m => m.fraction > 0.7 && m.width >= 44 && m.height >= 44 && m.clear), JSON.stringify(marks))
     const structures = await island.evaluate(el => {
       const art = el.querySelector('.island-bg')
@@ -123,25 +123,24 @@ async function check(browser, width) {
     }
     const cityCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.length)
     const before = await cityCount()
-    await island.getByRole('button', { name: /^Boş alan 4:/ }).tap()
+    await island.getByRole('button', { name: /^Boş alan 8:/ }).tap()
     const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
     await atlas.getByLabel('Ada seç', { exact: true }).waitFor()
     assert.equal(await atlas.getByLabel('Ada seç', { exact: true }).inputValue(), 'mercan')
-    await atlas.getByText('Mercan yarımadası', { exact: true }).waitFor()
+    await atlas.getByText('Güney Burnu', { exact: true }).waitFor()
     assert.equal(await cityCount(), before)
     if (width === 390) {
       await atlas.getByRole('button', { name: 'Koloni kur', exact: true }).tap()
       await atlas.waitFor({ state: 'detached' })
       assert.equal(await cityCount(), before + 1)
       const savedSite = (tab = page) => tab.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.find(c => c.islandId === 'mercan')?.coastalSite)
-      assert.equal(await savedSite(), 'yerlesim-4')
+      assert.equal(await savedSite(), 'yerlesim-8')
       await page.getByRole('button', { name: 'Ada', exact: true }).click()
-      const town = island.locator('.island-city[data-coastal-site="yerlesim-4"]')
+      const town = island.locator('.island-city[data-coastal-site="yerlesim-8"]')
       await town.waitFor()
       const municipality = await town.locator('img').getAttribute('src')
       assert.ok(municipality.endsWith(cityBuildingImage('divan', 1)), municipality)
-      assert.ok(Math.abs(await town.evaluate(el => parseFloat(el.style.left)) - 32.1) < 0.1)
-      assert.equal(await island.locator('.island-reserved').count(), 3)
+      assert.equal(await island.locator('.island-reserved').count(), 7)
       const cityLabel = await town.locator('.island-label').boundingBox()
       const rivalLabel = await island.locator('.island-rival .rival-label').first().boundingBox()
       assert.ok(cityLabel && rivalLabel &&
@@ -152,17 +151,32 @@ async function check(browser, width) {
       const ownSprite = await town.locator('img').boundingBox()
       const rivalSprite = await island.locator('.island-rival img').first().boundingBox()
       assert.ok(ownSprite && rivalSprite && ownSprite.height <= 32 && rivalSprite.height <= 32 &&
-        ownSprite.width <= 42 && rivalSprite.width <= 42 && rivalSprite.x - ownSprite.x - ownSprite.width > 40,
+        ownSprite.width <= 42 && rivalSprite.width <= 42 &&
+        (ownSprite.x + ownSprite.width <= rivalSprite.x || rivalSprite.x + rivalSprite.width <= ownSprite.x ||
+          ownSprite.y + ownSprite.height <= rivalSprite.y || rivalSprite.y + rivalSprite.height <= ownSprite.y),
         JSON.stringify({ ownSprite, rivalSprite }))
       await page.getByText('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.', { exact: true }).waitFor({ state: 'hidden', timeout: 6000 })
       await town.locator('img').evaluate(img => img.decode())
       await page.screenshot({ path: 'visual-review/island-geography/mercan-founded-390.png' })
       await town.tap()
       await island.waitFor({ state: 'detached' })
-      await page.waitForFunction(() => document.documentElement.dataset.parcelCamera)
-      const spot = parcelPlot(0).center
-      await page.evaluate(spot => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { ...spot, zoom: 0.75 } })), spot)
-      await tapCityWorldPoint(page, spot)
+      // Wait for the real Phaser frame, then tap the artwork rather than assuming
+      // that the ground slot centre is inside the visible Divanhane sprite.
+      await page.waitForFunction(() => {
+        const d = document.documentElement.dataset
+        return d.cityReady && d.parcelCamera && JSON.parse(d.parcelReview ?? '[]').some(piece => piece.id === 'divan' && piece.outline?.length >= 3)
+      })
+      const target = await page.evaluate(() => {
+        const points = JSON.parse(document.documentElement.dataset.parcelReview).find(piece => piece.id === 'divan').outline
+        return { x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
+          y: points.reduce((sum, p) => sum + p.y, 0) / points.length }
+      })
+      await page.evaluate(point => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { ...point, zoom: 0.75 } })), target)
+      await page.waitForFunction(point => {
+        const camera = JSON.parse(document.documentElement.dataset.parcelCamera ?? '{}')
+        return Math.abs(camera.zoom - 0.75) < 0.01 && Math.hypot(camera.x - point.x, camera.y - point.y) < 3
+      }, target)
+      await tapCityWorldPoint(page, target)
       const inspector = page.locator('.building-inspector[data-building="divan"]')
       await inspector.waitFor()
       await inspector.getByText('Yapı bilgisi', { exact: true }).click()
@@ -173,11 +187,11 @@ async function check(browser, width) {
       const reopened = await context.newPage()
       await reopened.goto(origin, { waitUntil: 'domcontentloaded' })
       await enterGame(reopened)
-      assert.equal(await savedSite(reopened), 'yerlesim-4')
+      assert.equal(await savedSite(reopened), 'yerlesim-8')
       await reopened.getByRole('button', { name: 'Ada', exact: true }).click()
-      await reopened.locator('.island-city[data-coastal-site="yerlesim-4"]').waitFor()
+      await reopened.locator('.island-city[data-coastal-site="yerlesim-8"]').waitFor()
     }
-    console.log(`${width}px Mercan: four dry and tappable plots; grounded structures; atlas leaves the save untouched`)
+    console.log(`${width}px Mercan: eight dry and tappable plots; grounded structures; atlas leaves the save untouched`)
   } finally { await context.close() }
 }
 

@@ -57,7 +57,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
   const active = activeCity(empire)
   const island = ISLANDS.find(i => i.id === islandId)!
   const paintedLandmarks = island.id === 'mercan'
-  const mapHeight = paintedLandmarks ? layout.size[0] : layout.size[1]
+  const mapHeight = paintedLandmarks ? 1125 : layout.size[1]
   const home = island.id === active.islandId
   const depositName = islandDepositName(island.id, LUXURY_NAMES[island.luxury])
   // Bu adadaki kendi şehrin (varsa); yoksa ada yalnızca hedeflerle görünür.
