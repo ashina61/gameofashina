@@ -140,7 +140,7 @@
   overflow: visible;
 }
 .island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) { --merc-marker-height: 55px; }
-.island-view[data-island="mercan"] .island-spot > img { height: var(--merc-marker-height); min-width: 0; flex-shrink: 0; }
+.island-view[data-island="mercan"] .island-spot > img { height: var(--merc-marker-height); min-width: 0; flex-shrink: 0; filter: none; }
 .island-view[data-island="mercan"] .island-spot .island-label {
   position: absolute; inset: 100% auto auto 50%; transform: translateX(-50%);
   margin: 0; min-height: 0; max-width: 93px; padding: 2px 5px;

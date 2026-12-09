@@ -1,6 +1,7 @@
 'use client'
 
 import { capacity, forestCapacity, forestProduction, formatRate, LUXURY_NAMES, luxuryProduction, mineCapacity } from '@/lib/game/engine'
+import { islandDepositName } from '@/lib/game/island-point-art'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import type { Empire } from '@/lib/game/empire'
 import { t } from '@/lib/i18n/tr'
@@ -15,7 +16,7 @@ export function IslandResourceSheet({ empire, islandId, resource, onClose, onMan
   const island = ISLANDS.find(i => i.id === islandId)!
   const city = empire.cities.find(c => c.islandId === islandId)
   const mine = resource === 'mine'
-  const name = mine ? `${LUXURY_NAMES[island.luxury]} madeni` : 'Ada ormanı'
+  const name = mine ? islandDepositName(islandId, LUXURY_NAMES[island.luxury]) : 'Ada ormanı'
   const game = city?.game
   const stock = game ? mine ? game.luxury[game.mine.specialty] : game.resources.wood : 0
   return <BottomSheet label={name} onClose={onClose} modeless className="bp-atlas bp-royal map-inspection">

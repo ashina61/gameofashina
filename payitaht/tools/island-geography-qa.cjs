@@ -24,6 +24,14 @@ async function check(browser, width) {
     const island = page.getByRole('region', { name: 'Mercan Adası ada görünümü', exact: true })
     await island.waitFor()
     await island.locator('img.island-bg').evaluate(img => img.decode())
+    const pointImages = await island.locator('.island-spot > img').evaluateAll(async images => {
+      await Promise.all(images.map(im => im.decode()))
+      return images.map(im => ({ src: im.currentSrc, w: im.naturalWidth, h: im.naturalHeight }))
+    })
+    assert.equal(pointImages.length, 6)
+    assert.deepEqual(pointImages.map(im => new URL(im.src).pathname.split('/').pop()).sort(),
+      ['forest.webp', 'kale.webp', 'korsan.webp', 'koy.webp', 'mine.webp', 'rival.webp'])
+    assert.ok(pointImages.every(im => im.src.includes('/mercan-points/') && im.w >= 100 && im.w <= 150 && im.h >= 70 && im.h <= 120))
     const marks = await island.evaluate(el => {
       const art = el.querySelector('.island-bg')
       const canvas = Object.assign(document.createElement('canvas'), { width: art.naturalWidth, height: art.naturalHeight })
@@ -70,6 +78,11 @@ async function check(browser, width) {
     assert.ok(structures.length >= 6, JSON.stringify(structures))
     assert.ok(structures.every(s => s.onLand > 0.70 && s.distance < 3 && s.width >= 44 && s.height >= 44 && s.hits), JSON.stringify(structures))
     if (width === 390) {
+      await page.getByRole('button', { name: 'Kahve yatağı', exact: true }).tap()
+      const deposit = page.getByRole('dialog', { name: 'Kahve yatağı', exact: true })
+      await deposit.getByText('Kahve', { exact: true }).waitFor()
+      await deposit.getByRole('button', { name: 'Kapat', exact: true }).tap()
+      await deposit.waitFor({ state: 'detached' })
       await fs.mkdir('visual-review/island-geography', { recursive: true })
       await page.screenshot({ path: 'visual-review/island-geography/mercan-390.png' })
     }
@@ -90,6 +103,7 @@ async function check(browser, width) {
       await page.getByRole('button', { name: 'Ada', exact: true }).click()
       const town = island.locator('.island-city[data-coastal-site="yerlesim-4"]')
       await town.waitFor()
+      assert.match(await town.locator('img').getAttribute('src'), /mercan-points\/city\.webp$/)
       assert.match(await town.getAttribute('style'), /left:\s*44\.3%/)
       assert.equal(await island.locator('.island-reserved').count(), 3)
       const cityLabel = await town.locator('.island-label').boundingBox()

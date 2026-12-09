@@ -19,6 +19,7 @@ import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
 import { coastalSettlement, islandLandmark, islandReservedSites } from '@/lib/game/island-geography'
 import { asset } from '@/lib/asset'
+import { islandPointArt, islandDepositName } from '@/lib/game/island-point-art'
 import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { LUXURY_NAMES, MIRACLES, UNITS, type UnitId } from '@/lib/game/engine'
 import { activeCity, ISLANDS, type Empire, type IslandId } from '@/lib/game/empire'
@@ -56,6 +57,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
   const active = activeCity(empire)
   const island = ISLANDS.find(i => i.id === islandId)!
   const home = island.id === active.islandId
+  const depositName = islandDepositName(island.id, LUXURY_NAMES[island.luxury])
   // Bu adadaki kendi şehrin (varsa); yoksa ada yalnızca hedeflerle görünür.
   const city = empire.cities.find(c => c.islandId === island.id)
   const rivals = RIVALS.filter(r => r.islandId === island.id)
@@ -88,25 +90,25 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
     <div className="island-map">
       <img className="island-bg" src={asset(`/images/game/islands/${island.id}.webp`)} alt="" width={layout.size[0]} height={layout.size[1]} />
       {city && <button className="island-spot island-city" data-coastal-site={coast?.id} style={coast ? locate(coast.at) : place('city')} onClick={() => onSelectCity(city.id)} aria-label={`${city.name} şehri`}>
-        <img src={cityBuildingImage('divan', city.game.buildings.divan)} alt="" />
+        <img src={islandPointArt(island.id, 'city', cityBuildingImage('divan', city.game.buildings.divan))} alt="" />
         <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
-      <button className="island-spot island-mine" style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={`${LUXURY_NAMES[island.luxury]} madeni`}>
-        <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />
-        <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{LUXURY_NAMES[island.luxury]} madeni</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
+      <button className="island-spot island-mine" style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={depositName}>
+        <img src={islandPointArt(island.id, 'mine', asset(`/images/game/buildings/mine-${island.luxury}.webp`))} alt="" />
+        <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{depositName}</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
       </button>
       {npcs.map(npc => {
         const state = npcState(empire, npc.id)
         const active = missions.filter(m => m.npcId === npc.id)
         return <button key={npc.id} className="island-spot island-npc" data-guide={`npc-${npc.kind}`} style={place(npc.kind)} onClick={() => { setResource(null); setInspection(null); onNpc(npc.id) }}
           aria-label={`${npc.name}, ${NPC_KINDS[npc.kind].name}, seviye ${state.level}`}>
-          <img src={asset(`/images/game/buildings/npc-${npc.kind}.webp`)} alt="" />
+          <img src={islandPointArt(island.id, npc.kind, asset(`/images/game/buildings/npc-${npc.kind}.webp`))} alt="" />
           <span className="island-label"><strong>{npc.name}</strong><small>{NPC_KINDS[npc.kind].name} · Sv. {state.level}</small></span>
           {active.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
       })}
       {<button className="island-spot island-forest" style={place('forest')} aria-pressed={resource === 'forest'} onClick={() => { setInspection(null); if(home)onForest(); else setResource('forest') }} aria-label={city ? `Ada ormanı, seviye ${city.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
-        <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />
+        <img src={islandPointArt(island.id, 'forest', asset('/images/game/buildings/forest-hero.webp'))} alt="" width={island.id === 'mercan' ? undefined : 600} height={island.id === 'mercan' ? undefined : 440} />
         <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
       {reserved.map((site, i) => city && coast?.id === site.id ? null : <button type="button" onClick={() => {
@@ -123,7 +125,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         const tags = missions.filter(m => m.npcId === r.id)
         return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => { setResource(null); setInspection(null); onNpc(r.id) }}
           aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`}>
-          <img src={cityBuildingImage('divan', Math.min(30, level * 2))} alt="" />
+          <img src={islandPointArt(island.id, 'rival', cityBuildingImage('divan', Math.min(30, level * 2)))} alt="" />
           <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small>{r.ruler} · YZ · Sv. {level}</small></span>
           {tags.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
