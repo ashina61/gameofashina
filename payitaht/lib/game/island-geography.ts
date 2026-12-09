@@ -41,3 +41,10 @@ export function coastalSettlement(id: IslandId, site?: string) {
   const sites = coastalSites[id]
   return site === undefined ? sites?.[0] : sites?.find(s => s.id === site)
 }
+
+
+// Rival towns sit on separate terrain points, so don't occupy these player plots.
+export function coastalPlotCounts(id: IslandId, ownsCity: boolean) {
+  const sites = coastalSites[id]
+  return sites ? { vacant: sites.length - Number(ownsCity), total: sites.length } : undefined
+}

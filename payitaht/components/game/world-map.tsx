@@ -1,5 +1,5 @@
 'use client'
-import { coastalSettlement } from '@/lib/game/island-geography'
+import { coastalPlotCounts, coastalSettlement } from '@/lib/game/island-geography'
 import { KumSaatiArt } from './resource-art'
 
 /**
@@ -75,7 +75,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const choices = ISLANDS.map(i => ({
     ...i, travel: seaTravelMs(here.islandId, i.id, here.game),
     owned: empire.cities.some(c => c.islandId === i.id),
-  })).sort((a, b) => a.travel - b.travel)
+  })).map(i => ({ ...i, plots: coastalPlotCounts(i.id, i.owned) })).sort((a, b) => a.travel - b.travel)
   const preview = sel && sel !== home.id ? at(sel) : null
   const origin = at(home.id)
   return <div className="world-map">
@@ -84,7 +84,8 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
       <select id="atlas-island" value={sel ?? ''} onChange={e => e.target.value ? selectIsland(e.target.value as IslandId) : pickIsland(null)}>
         <option value="">{ISLANDS.length} ada · yakından uzağa</option>
         {choices.map(i => <option key={i.id} value={i.id}>
-          {i.name} · {i.specialty} · {i.id === home.id ? 'Buradasın' : '~' + clock(i.travel)}{i.owned && i.id !== home.id ? ' · Şehrin' : ''}
+          {i.plots ? `${i.name} · ${i.plots.vacant} boş yuva · ${i.specialty}` :
+            `${i.name} · ${i.specialty} · ${i.id === home.id ? 'Buradasın' : '~' + clock(i.travel)}${i.owned && i.id !== home.id ? ' · Şehrin' : ''}`}
         </option>)}
       </select>
     </div>
@@ -129,7 +130,8 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
           const mine = empire.cities.find(c => c.islandId === i.id)
           const rv = RIVALS.filter(r => r.islandId === i.id).length
           const active = i.id === sel
-          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı'} aria-pressed={active}
+          const plots = coastalPlotCounts(i.id, !!mine)
+          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '')} aria-pressed={active}
             onClick={() => { setActivityId(null); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); pickIsland(i.id) } }}>
             <rect x={cx - 50} y={cy - 45} width="100" height="112" fill="transparent" />
             <ellipse cx={cx} cy={cy} rx="44" ry="44" className="wm-focus-ring" fill="none" aria-hidden="true" />
@@ -143,7 +145,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
             {mine && <g><circle cx={cx} cy={cy - 2} r="7" fill="#b3261e" stroke="#f6ecd6" strokeWidth="1.5" /><path d={`M${cx - 3} ${cy - 2} l2 2 4 -4`} stroke="#fff" strokeWidth="1.6" fill="none" /></g>}
             {Array.from({ length: rv }, (_, k) => <circle key={k} cx={cx + 10 + k * 7} cy={cy + 10} r="3.5" fill="#24406e" stroke="#f6ecd6" strokeWidth="1" />)}
             <text x={cx} y={cy + 51} className={active ? 'wm-label is-active' : 'wm-label'}>{i.name}</text>
-            <text x={cx} y={cy + 65} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{i.specialty}</text>
+            <text x={cx} y={cy + 65} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{plots ? `${i.specialty} · ${plots.vacant} boş` : i.specialty}</text>
           </g>
         })}
         {activities.map(a => {
@@ -188,6 +190,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
   const island = ISLANDS.find(i => i.id === id)!
   const own = empire.cities.find(c => c.islandId === id)
   const coast = coastalSettlement(id, coastalSite)
+  const plots = coastalPlotCounts(id, !!own)
   const blockers = own ? [] : colonyBlockers(empire)
   const rivals = RIVALS.filter(r => r.islandId === id)
   const travel = seaTravelMs(here.islandId, id, here.game)
@@ -201,8 +204,9 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
       <dl className="wm-decision">
         <div><dt>Kaynak</dt><dd>{island.specialty}</dd></div>
         <div><dt>Deniz yolu</dt><dd>{id === here.islandId ? 'Buradasın' : '~' + clock(travel)}</dd></div>
-        <div><dt>Yerleşim</dt><dd>{own ? own.name : rivals.length + ' rakip'}</dd></div>
+        <div><dt>{plots ? 'Koloni yuvası' : 'Yerleşim'}</dt><dd>{plots ? `${plots.vacant}/${plots.total} boş` : own ? own.name : rivals.length + ' rakip'}</dd></div>
       </dl>
+      {plots && own && !context && <p className="map-inspection-context">{own.name} burada; bu adada ikinci şehir kuramazsın.</p>}
       {!own && <div className="atlas-colony" id="atlas-colony-requirements">
         {coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
         <p>Koloni bedeli: <strong>{COLONY_COST.gold} akçe, {COLONY_COST.wood} kereste</strong> (başkentten)</p>
