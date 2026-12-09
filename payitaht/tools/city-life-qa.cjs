@@ -27,6 +27,7 @@ async function main(){
    for(const role of ['citizen','logger','scholar','trader','drill'])assert.ok(first.actors.some(a=>a.role===role),role)
    assert.equal(first.boats.length,2);assert.equal(first.moving,true)
    assert.equal(first.actors.find(a=>a.role==='logger').carriesCargo,true)
+   assert.equal(first.actors.find(a=>a.id==='trader-0').carriesCargo,true)
    const ready=await page.evaluate(()=>document.documentElement.dataset.cityReady)
    await page.clock.runFor(2500);const moved=await read(page)
    assert.ok(moved.actors.some(a=>a.distance>first.actors.find(b=>a.id===b.id).distance));assert.equal(await page.evaluate(()=>document.documentElement.dataset.cityReady),ready,'population ticks rebuilt city')
@@ -68,6 +69,19 @@ async function main(){
   assert.ok(!staff.actors.some(a=>a.role==='logger'),'full warehouse must not show lumber deliveries')
   cases.push('full warehouse stops lumber delivery, not other activity')
   await warehouse.context.close()
+  const capped=structuredClone(seed)
+  capped.cities[0].game.resources.knowledge=woodCeiling
+  capped.cities[0].game.resources.gold=woodCeiling
+  const overflow=await open(390,capped)
+  const atCap=await read(overflow.page)
+  assert.ok(atCap.actors.some(a=>a.role==='logger'),'lumber still moves if only ilim and akçe are full')
+  assert.ok(!atCap.actors.some(a=>a.role==='scholar'),'no ilim activity when capacity prevents a gain')
+  const market=atCap.actors.filter(a=>a.role==='trader')
+  assert.ok(market.length>0&&market.every(a=>!a.carriesCargo),'esnaf still works but capped treasury receives no silver')
+  await camera(overflow.page,1750,830,.8)
+  await overflow.page.screenshot({path:path.join(out,'production-at-cap-390.png')})
+  cases.push('ilim and treasury caps change their own presentation only')
+  await overflow.context.close()
   const ending=structuredClone(seed);ending.cities[0].game.drills[0].end=now+7000
   const last=await open(390,ending);assert.ok((await read(last.page)).actors.some(a=>a.role==='drill'))
   await last.page.clock.runFor(9000);assert.equal((await read(last.page)).actors.some(a=>a.role==='drill'),false)

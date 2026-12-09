@@ -1,4 +1,4 @@
-import { activeJob, capacity, clampWorkers, population, UNITS, UNIT_IDS, type BuildingId, type Game, type UnitId } from './engine'
+import { activeJob, capacity, clampWorkers, population, rates, UNITS, UNIT_IDS, type BuildingId, type Game, type UnitId } from './engine'
 import { activeCity, type Empire } from './empire'
 import { availableUnits } from './expeditions'
 import { CITY_ROADS, parcelPlot, type ParcelPoint } from './city-map/parcel-city'
@@ -14,7 +14,7 @@ export function cityLifeFleet(empire?:Empire):CityLifeFleet{
 
 export type LifePath={id:string;points:ParcelPoint[];ends:number[];length:number}
 export type LifeRole='citizen'|'logger'|'scholar'|'trader'|'builder'
-export type LifeWalker={id:string;role:LifeRole;path:LifePath;speed:number;phase:number}
+export type LifeWalker={id:string;role:LifeRole;path:LifePath;speed:number;phase:number;marketCredit?:boolean}
 export type LifeBoat={id:string;kind:'merchant'|'warship';building:'liman'|'tersane';plot:number}
 export type CityLifePlan={walkers:LifeWalker[];training:{count:number;plot:number}|null;boats:LifeBoat[];moving:boolean}
 export type LifeOptions={lite?:boolean;reduced?:boolean;occupied?:boolean;blockaded?:boolean;fleet?:CityLifeFleet}
@@ -75,21 +75,27 @@ export function cityLifePlan(game:Game,options:LifeOptions={}):CityLifePlan{
  const hall=plot('divan')
  const destinations=(['konut','kereste','ambar','carsi','medrese'] as const).map(plot).filter((p):p is number=>p!==null)
  const count=population(game)<=0?0:Math.min(occupied?2:lite?6:reduced?4:16,2+Math.floor(population(game)/45))
- const add=(role:LifeRole,n:number,from:number|null,to:number|null,speed=19)=>{
+ const add=(role:LifeRole,n:number,from:number|null,to:number|null,speed=19,marketCredit?:boolean)=>{
   if(from===null||to===null)return
   const path=cityLifeRoute(from,to);if(!path)return
-  for(let i=0;i<n;i++)walkers.push({id:`${role}-${i}`,role,path,speed:speed+i*1.7,phase:(i*.381+(role.length*.137))%1})
+  for(let i=0;i<n;i++)walkers.push({id:`${role}-${i}`,role,path,speed:speed+i*1.7,phase:(i*.381+(role.length*.137))%1,marketCredit})
  }
  if(hall!==null)for(let i=0;i<count;i++){
   const path=cityLifeRoute(hall,destinations[i%Math.max(1,destinations.length)]??hall)
   if(path)walkers.push({id:`citizen-${i}`,role:'citizen',path,speed:16+i%5*2,phase:(i*.381+.16)%1})
  }
  if(!occupied){
-  const workers=clampWorkers(game),cap=lite||reduced?1:2
-  // Economy clips stock to capacity. Do not depict shipments the warehouse cannot receive.
-  if(game.resources.wood<capacity(game))add('logger',Math.min(cap,Math.ceil(workers.kereste/20)),plot('kereste'),plot('ambar'))
-  add('scholar',Math.min(cap,Math.ceil(workers.medrese/20)),plot('medrese'),hall,17)
-  add('trader',Math.min(cap,Math.ceil(workers.carsi/20)),plot('carsi'),plot('liman')??plot('ambar'),18)
+  const workers=clampWorkers(game),cap=lite||reduced?1:2,store=capacity(game)
+  // Forest income is an island activity: only staff assigned to the city mill can haul here.
+  if(game.resources.wood<store)add('logger',Math.min(cap,Math.ceil(workers.kereste/20)),plot('kereste'),plot('ambar'))
+  // Medrese earns ilim before a research order is chosen, but cannot bank more than the cap.
+  if(game.resources.knowledge<store)add('scholar',Math.min(cap,Math.ceil(workers.medrese/20)),plot('medrese'),hall,17)
+  if(workers.carsi>0){
+   // The staffed Çarşı still trades when upkeep consumes the whole yield; only visible
+   // outbound treasury coins depend on the engine crediting net gold and available space.
+   const marketCredit=game.resources.gold<store&&rates(game).gold>0
+   add('trader',Math.min(cap,Math.ceil(workers.carsi/20)),plot('carsi'),hall,18,marketCredit)
+  }
   const job=activeJob(game)
   if(job?.kind==='build'&&job.start<=game.updatedAt&&job.end>game.updatedAt){
    const target=game.placement[job.id as BuildingId]
