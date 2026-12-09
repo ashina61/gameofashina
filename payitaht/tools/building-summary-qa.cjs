@@ -75,7 +75,7 @@ async function main() {
               // Restart the actual CSS rule paused at its first frame, then
               // measure geometry; the mocked game clock does not drive the compositor.
               el.style.animationName='none'
-              getComputedStyle(el).animationName
+              if (getComputedStyle(el).animationName!=='none') throw Error('panel animation did not reset')
               el.style.animationPlayState='paused'
               el.style.removeProperty('animation-name')
               const own=el.getAnimations().find(a=>a.animationName===animation)
