@@ -20,11 +20,14 @@
  */
 const fs = require('node:fs/promises')
 const path = require('node:path')
+const { execFileSync } = require('node:child_process')
 const { chromium } = require('playwright')
 const { START_BUTTON, qaOrigin } = require('./lib/qa.cjs')
 
 const ORIGIN = qaOrigin('LAYOUT_QA_URL')
-const VIEWPORTS = [{ width: 360, height: 740 }, { width: 360, height: 740, zoom: 1.3 }]
+const VIEWPORTS = [{ width: 360, height: 740 }, { width: 360, height: 740, zoom: 1.5 },
+  { width: 390, height: 844 }, { width: 390, height: 844, zoom: 1.5 },
+  { width: 430, height: 932 }, { width: 430, height: 932, zoom: 1.5 }]
 const PANELS = ['economy', 'advisor-city', 'reports', 'research', 'diplomacy', 'build', 'army', 'people', 'cities', 'map', 'overview',
   'alliance', 'objectives', 'journal', 'profile', 'settings', 'changelog', 'island', 'forest']
 
@@ -270,7 +273,14 @@ async function main() {
       console.log(`  ${kind.padEnd(6)} ${p} :: ${where} "${x.örnek}" ×${x.adet}${x.gen ? ` (${x.gen}×${x.yük})` : ''}${x.px ? ` (${x.px}px)` : ''}`)
     for (const e of report.hatalar) console.log('  HATA', e)
     process.exitCode = 1
+    return
   }
+  execFileSync(process.execPath, [path.join(__dirname, 'bundled-font-qa.cjs')], {
+    env: { ...process.env, BUNDLED_FONT_QA_URL: ORIGIN }, stdio: 'inherit',
+  })
+  execFileSync(process.execPath, [path.join(__dirname, 'building-summary-qa.cjs')], {
+    env: { ...process.env, BUILDING_SUMMARY_QA_URL: ORIGIN }, stdio: 'inherit',
+  })
 }
 
 main().catch(e => { console.error(e); process.exitCode = 1 })

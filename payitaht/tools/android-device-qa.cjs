@@ -233,6 +233,27 @@ async function main() {
     assert.equal(await savedCity(page), CITY)
     record('Android Back closes the forest preview first and then the island')
 
+    await page.locator('.ika-stock-open:visible').first().click()
+    await page.locator('.treasury-ledger-details > summary').click()
+    await page.getByRole('button', { name: 'Konakları geliştir', exact: true }).click()
+    const inspector = page.locator('.building-inspector[data-building="konut"]')
+    await inspector.locator('.building-inspector-details').click()
+    const housing = page.locator('.bp-of-konut')
+    await housing.getByRole('button', { name: 'Halk ve iş gücü', exact: true }).click()
+    const people = page.getByRole('dialog', { name: 'Şehrin halkı', exact: true })
+    await people.waitFor()
+    for (const layer of [housing, inspector]) {
+      await page.waitForFunction(() => history.state?.payitaht === 1)
+      shell('input', 'keyevent', 'KEYCODE_BACK')
+      await layer.waitFor()
+    }
+    await page.waitForFunction(() => history.state?.payitaht === 1)
+    shell('input', 'keyevent', 'KEYCODE_BACK')
+    await inspector.waitFor({ state: 'hidden' })
+    assert.equal(await savedCity(page), CITY)
+    record('Android Back returns workforce to its building, preview, then city')
+
+
     await settings(page)
     const exportButton = page.getByRole('button', { name: /^Yedeği dışarı aktar/ })
     await exportButton.click()

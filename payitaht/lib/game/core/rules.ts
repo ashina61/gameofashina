@@ -17,6 +17,17 @@ export function offlineProductionWindow(g: Game, now: number) {
   return { capHours, cutoff: Math.min(now, g.updatedAt + capHours * 3600_000) }
 }
 
+/** A completed building level, before the final mine/forest/priest clamps. Pure so previews share the same rule. */
+export function completedBuildingLevel(g: Game, id: BuildingId): Pick<Game, 'buildings' | 'workers'> {
+  const buildings = { ...g.buildings, [id]: g.buildings[id] + 1 }
+  const workers = { ...g.workers }
+  if ((WORKER_IDS as readonly string[]).includes(id)) {
+    const slot = id as WorkerId
+    workers[slot] = Math.min(workerCapacity({ ...g, buildings }, slot), workers[slot] + WORKERS_PER_LEVEL)
+  }
+  return { buildings, workers: clampWorkers({ ...g, buildings, workers }) }
+}
+
 export function advance(source: Game, now: number): Game {
   const g: Game = structuredClone(source)
   if (now <= g.updatedAt) return g
@@ -62,17 +73,8 @@ export function advance(source: Game, now: number): Game {
     produce(Math.max(cursor, job.end))
     if (job.kind === 'build') {
       const id = job.id as BuildingId
-      g.buildings[id] += 1
-      /*
-       * Yeni seviye yeni isci kapasitesi acar. Bosta halk varsa fark
-       * KENDILIGINDEN doldurulur: oyuncunun her yukseltmeden sonra panele
-       * girip elle atama yapmasi gereksiz bir angarya olurdu.
-       */
-      if ((WORKER_IDS as readonly string[]).includes(id)) {
-        const slot = id as WorkerId
-        g.workers[slot] = Math.min(workerCapacity(g, slot), g.workers[slot] + WORKERS_PER_LEVEL)
-      }
-      g.workers = clampWorkers(g)
+      // Yeni yerler, motorun nüfus ve asker sınırlarına kadar otomatik dolar.
+      Object.assign(g, completedBuildingLevel(g, id))
       g.stats.builds += 1
       logEvent(g, `${BUILDINGS[id].name} ${g.buildings[id]}. seviyeye ulaştı.`, job.end)
     } else if (job.kind === 'research') {
