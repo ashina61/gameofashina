@@ -259,7 +259,8 @@ export class ParcelCityScene extends CityScene {
     if(active&&job){
       const sc=this.textures.get('b_scaffold').getSourceImage() as HTMLImageElement
       const sf=parcelArtFrame(p,sc.width,sc.height,cityArtOutline('__scaffold',1,'full')!)
-      this.pieces.push(this.add.image(sf.x,sf.y,'b_scaffold').setDisplaySize(sf.width,sf.height).setDepth(p.center.y+5),this.makeTimer(p.center.x,labelY+53,job.start,job.end,1e6+p.center.y+1))
+      const scaffold=this.add.image(sf.x,sf.y,'b_scaffold').setDisplaySize(sf.width,sf.height).setDepth(p.center.y+5)
+      this.pieces.push(scaffold,this.makeTimer(p.center.x,labelY+53,job.start,job.end,1e6+p.center.y+1,scaffold))
     }
   }
   makeContactTexture(){

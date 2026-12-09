@@ -5,6 +5,7 @@ const { chromium } = require('playwright')
 require('tsx/cjs')
 const { SAVE_KEY, enterGame, skipGuide, seedSave, qaOrigin } = require('./lib/qa.cjs')
 const { initialEmpire } = require('../lib/game/empire.ts')
+const { constructionCue } = require('../lib/game/construction-cue.ts')
 const { BUILDINGS, OBJECTIVES, cost } = require('../lib/game/engine.ts')
 
 const now = Date.UTC(2026, 10, 27, 18)
@@ -26,11 +27,27 @@ async function openGame(context, at, errors, first = false) {
     if (response.status() >= 400) errors.push(response.status() + ' ' + response.url())
   })
   if (first) await seedSave(page, fixture)
-  await page.addInitScript(time => { Date.now = () => time }, at)
+  await page.addInitScript(time => {
+    Date.now = () => time
+    localStorage.setItem('payitaht-qa', '1')
+    if (localStorage.getItem('payitaht-hafif') === null) localStorage.setItem('payitaht-hafif', 'kapali')
+  }, at)
   await page.goto(qaOrigin('CONSTRUCTION_REOPEN_QA_URL'))
   await enterGame(page)
   await advisor(page).waitFor()
   return page
+}
+
+async function badge(page, job, time, hammer = -.34) {
+  const cue = job ? constructionCue(job.start, job.end, time) : null
+  const expected = job && cue ? [{ start: job.start, end: job.end, ...cue, hammer }] : []
+  await page.waitForFunction(expected => {
+    const review = document.documentElement.dataset.constructionReview
+    if (!review) return false
+    const entries = JSON.parse(review)
+    return entries.length === expected.length && entries.every((entry, i) =>
+      Object.keys(expected[i]).every(k => expected[i][k] === entry[k]))
+  }, expected)
 }
 
 async function closeGame(page) {
@@ -89,12 +106,37 @@ async function scenario(browser, width) {
     const early = await saved(page)
     verify(early, 0)
     assert.deepEqual(early.queue, queued.queue)
+    await badge(page, first, first.start + 1000)
     await closeGame(page)
+
+    if (width === 390) {
+      page = await openGame(context, first.start + 330, errors)
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await badge(page, first, first.start + 330, .18)
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await badge(page, first, first.start + 330)
+      await page.screenshot({ path: 'visual-review/construction-reopen/active-390.png' })
+      await closeGame(page)
+
+      const midpoint = Math.floor((first.start + first.end) / 2)
+      page = await openGame(context, midpoint, errors)
+      await badge(page, first, midpoint)
+      await page.screenshot({ path: 'visual-review/construction-reopen/middle-390.png' })
+      await page.evaluate(() => localStorage.setItem('payitaht-hafif', 'acik'))
+      await closeGame(page)
+
+      page = await openGame(context, first.start + 330, errors)
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      await badge(page, first, first.start + 330)
+      await page.evaluate(() => localStorage.setItem('payitaht-hafif', 'kapali'))
+      await closeGame(page)
+    }
 
     page = await openGame(context, first.end + 1000, errors)
     const halfway = await saved(page)
     verify(halfway, 1)
     assert.deepEqual(halfway.queue, [second])
+    await badge(page, second, first.end + 1000)
     await advisor(page).tap()
     await page.locator('.vizier-work').getByText(BUILDINGS[second.id].name, { exact: true }).waitFor()
     await page.screenshot({ path: 'visual-review/construction-reopen/second-' + width + '.png' })
@@ -104,6 +146,7 @@ async function scenario(browser, width) {
       page = await openGame(context, second.end + elapsed, errors)
       const settled = await saved(page)
       verify(settled, 2)
+      await badge(page, null, second.end + elapsed)
       const entries = settled.log.filter(entry => ids.some(id => entry.text === completion(id)))
       assert.deepEqual(entries.map(entry => [entry.text, entry.time]), [[completion(second.id), second.end], [completion(first.id), first.end]])
       if (elapsed === 5000) {
@@ -114,7 +157,7 @@ async function scenario(browser, width) {
       await closeGame(page)
     }
     assert.deepEqual(errors, [])
-    return { width, builds: ids, keresteChargedOnce: weights, queuePreserved: true, bothCompletedOnce: true }
+    return { width, builds: ids, keresteChargedOnce: weights, queuePreserved: true, bothCompletedOnce: true, activeBadgeOnly: true, reducedMotion: true }
   } finally { await context.close() }
 }
 

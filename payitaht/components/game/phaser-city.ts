@@ -20,7 +20,7 @@ import { FlagField, SmokeField, type FlagLook } from './city-life'
 import { SkyLayer } from './city-sky'
 import { TILE, CITY_SLOTS, COAST_SLOTS, HALL_SLOT_ID, ROAD_EXITS, WALL_GATES, PLAZA, slotById } from '@/lib/game/city-map'
 import { LIVE_SLOTS, liveSlotByIndex, type LiveSlot } from '@/lib/game/city-map/live-adapter'
-import { liteMode, onLiteChange } from '@/lib/motion'
+import { liteMode, onLiteChange, lowMotion } from '@/lib/motion'
 import { buildCityTerrain, preloadTerrain, cityWorldRect, cityContentRect, mineSite } from '@/lib/game/city-map/terrain-builder'
 import { FOOTPRINT_DIAMOND_W, ART_DIAMOND_PX, visualProfile, type BuildingVisualProfile } from '@/lib/game/city-map/building-assets'
 import { visualSignature } from '@/lib/game/city-render'
@@ -33,7 +33,7 @@ import { drawWalls, wallFront, scaffoldOn, drawWallSite } from './city/walls'
 import { syncWalkers, drawCitizen, addBirds, addTroops, stepTroops, stepLife, drawSoldier, addLife, stepCaravan, stepBirds, stepWalkers } from './city/citizens'
 import { addGardenWall, addOccupiedClearing, addBuildingProps, addPaintedYardProps, addBuilding, addEmptyPlot, drawBuildPad, drawBuildFlag, drawMoveFrame } from './city/buildings'
 import { fxShip, fxSail, fxMarch, setRaidAlert, celebrateBuilding, dustBuilding, flashBuildingTap } from './city/effects'
-import { headingFont, makePaintedLabel, makeLevelBadge, fitHudItem, makeTimer, paintTimer } from './city/labels'
+import { headingFont, makePaintedLabel, makeLevelBadge, fitHudItem, makeTimer, paintTimer, type ConstructionTimer } from './city/labels'
 export type { CityEvents } from './city/shared'
 
 export class CityScene extends Phaser.Scene {
@@ -394,7 +394,19 @@ export class CityScene extends Phaser.Scene {
     this.hudItems = this.hudItems.filter(h => h.c.active)
     const zoom = this.cameras.main.zoom
     if (zoom !== this.lastHudZoom) { this.lastHudZoom = zoom; for (const h of this.hudItems) this.fitHudItem(h) }
-    for (const t of this.timers) this.paintTimer(t)
+    if (this.timers.length) {
+      const now = Date.now(), still = lowMotion() || liteMode()
+      for (const t of this.timers) paintTimer(t, now, still)
+    }
+    if (this.constructionReview) {
+      const review = JSON.stringify(this.timers.filter(t => t.c.visible).map(t => ({
+        start: t.start, end: t.end, percent: t.percent,
+        caption: t.text.text, hammer: Math.round(t.hammer.rotation * 1000) / 1000,
+      })))
+      if (document.documentElement.dataset.constructionReview !== review) {
+        document.documentElement.dataset.constructionReview = review
+      }
+    }
     if (Math.abs(this.velocity.x) < 0.08 && Math.abs(this.velocity.y) < 0.08) return
     if (this.input.activePointer.isDown) return
     const cam = this.cameras.main
@@ -698,10 +710,11 @@ export class CityScene extends Phaser.Scene {
    */
   hudItems: { c: Phaser.GameObjects.Container; width: number; height: number; css: number; max?: number }[] = []
   fitHudItem(h: { c: Phaser.GameObjects.Container; width: number; height: number; css: number; max?: number }) { return fitHudItem(this, h) }
-  makeTimer(x: number, y: number, start: number, end: number, depth: number) { return makeTimer(this, x, y, start, end, depth) }
+  makeTimer(x: number, y: number, start: number, end: number, depth: number, scaffold?: Phaser.GameObjects.Image) { return makeTimer(this, x, y, start, end, depth, scaffold) }
   lastHudZoom = 0
-  timers: { bar: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; start: number; end: number }[] = []
-  paintTimer(t: { bar: Phaser.GameObjects.Graphics; text: Phaser.GameObjects.Text; start: number; end: number }) { return paintTimer(this, t) }
+  timers: ConstructionTimer[] = []
+  private readonly constructionReview = typeof localStorage !== 'undefined' && localStorage.getItem('payitaht-qa') === '1'
+  paintTimer(t: ConstructionTimer) { return paintTimer(t, Date.now(), lowMotion() || liteMode()) }
   addEmptyPlot(slot: LiveSlot) { return addEmptyPlot(this, slot) }
   drawBuildPad(slot: LiveSlot) { return drawBuildPad(this, slot) }
   drawBuildFlag(x: number, cy: number, sea = false) { return drawBuildFlag(this, x, cy, sea) }
