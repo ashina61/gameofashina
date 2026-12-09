@@ -204,8 +204,46 @@
     },
     {
       "file": "public/images/game/terrain/painted-town-v2/1-1.webp",
-      "sha256": "19d2ecf28eccec840a55147639ee89e9ff4e4614f4d6c73a56c0feca0d906e07",
-      "bytes": 915022
+      "sha256": "91d692f6af6f8f71a9bcd10c89537eb8d9d79a3870e90c2afbc865db63d592b4",
+      "bytes": 939798,
+      "intervention": {
+        "method": "source-aligned painted verge in two groups; exclusive dry meadow, no passage or street changes",
+        "previousTileSha256": "780d144fb70f1ec71c2b0fd412e9bb547f1e47fead3d50d746bd27217963e820",
+        "referenceCropNative": [
+          650,
+          160,
+          700,
+          570
+        ],
+        "repaintBoundsNative": [
+          729,
+          378,
+          482,
+          140
+        ],
+        "sourceEditSha256": "9b15702120e18a6d3ed1590ca091dfeef0034edd2e503048d82c2e3492121a18",
+        "outputQuality": 96
+      },
+      "interventionHistory": [
+        {
+          "method": "source-aligned imagegen retouch; only the dry square shoulder composited, no roadway or parcel movement",
+          "previousTileSha256": "19d2ecf28eccec840a55147639ee89e9ff4e4614f4d6c73a56c0feca0d906e07",
+          "referenceCropNative": [
+            720,
+            162,
+            576,
+            576
+          ],
+          "repaintBoundsNative": [
+            970,
+            415,
+            186,
+            88
+          ],
+          "sourceEditSha256": "05a0424731e7b603b476252f13f5c9c0a82eb460094f37da6f0bb4c42949a42e",
+          "outputQuality": 96
+        }
+      ]
     },
     {
       "file": "public/images/game/terrain/painted-town-v2/1-2.webp",
