@@ -128,6 +128,18 @@ async function check(browser, width) {
     assert.equal(await vacant.getAttribute('data-coastal-site'), 'yerlesim-8')
     const vacantAnchor = await vacant.evaluate(el => [el.style.left, el.style.top])
     const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
+    for (let plot = 1; plot <= 8; plot++) {
+      const site = `yerlesim-${plot}`
+      const flag = island.getByRole('button', { name: new RegExp(`^Boş alan ${plot}:`) })
+      await flag.tap()
+      const choice = atlas.getByLabel('Koloni yeri', { exact: true })
+      await choice.waitFor()
+      assert.equal(await choice.inputValue(), site, `${width}px: flag ${plot} selects the wrong coastal site`)
+      await atlas.getByRole('button', { name: 'Adayı gör', exact: true }).tap()
+      await atlas.waitFor({ state: 'detached' })
+      await island.locator(`[data-coastal-site="${site}"][aria-current="location"]`).waitFor()
+      assert.equal(await cityCount(), before)
+    }
     if (width === 390) {
       // This time choose the shore site directly in the world atlas.
       await page.getByRole('button', { name: 'Harita', exact: true }).click()
@@ -233,7 +245,7 @@ async function check(browser, width) {
       assert.equal(await ownedCard.getByRole('button', { name: 'Koloni kur', exact: true }).count(), 0)
       await reopened.screenshot({ path: 'visual-review/island-geography/mercan-atlas-owned-390.png' })
     }
-    console.log(`${width}px Mercan: eight dry and tappable plots; grounded structures; atlas leaves the save untouched`)
+    console.log(`${width}px Mercan: all eight flags open and round-trip their own site without founding; grounded structures`)
   } finally { await context.close() }
 }
 
