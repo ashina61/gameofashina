@@ -68,6 +68,14 @@ async function check(browser, width) {
       await town.waitFor()
       assert.match(await town.getAttribute('style'), /left:\s*44\.3%/)
       assert.equal(await island.locator('.island-reserved').count(), 3)
+      const cityLabel = await town.locator('.island-label').boundingBox()
+      const rivalLabel = await island.locator('.island-rival .rival-label').first().boundingBox()
+      assert.ok(cityLabel && rivalLabel &&
+        (rivalLabel.x + rivalLabel.width <= cityLabel.x ||
+          cityLabel.x + cityLabel.width <= rivalLabel.x ||
+          rivalLabel.y + rivalLabel.height <= cityLabel.y ||
+          cityLabel.y + cityLabel.height <= rivalLabel.y), JSON.stringify({ cityLabel, rivalLabel }))
+      await page.getByText('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.', { exact: true }).waitFor({ state: 'hidden', timeout: 6000 })
       await page.screenshot({ path: 'visual-review/island-geography/mercan-founded-390.png' })
       const reopened = await context.newPage()
       await reopened.goto(origin, { waitUntil: 'domcontentloaded' })
