@@ -117,7 +117,7 @@ async function check(browser, width) {
       await town.waitFor()
       const municipality = await town.locator('img').getAttribute('src')
       assert.ok(municipality.endsWith(cityBuildingImage('divan', 1)), municipality)
-      assert.ok(Math.abs(await town.evaluate(el => parseFloat(el.style.left)) - 26.9) < 0.1)
+      assert.ok(Math.abs(await town.evaluate(el => parseFloat(el.style.left)) - 32.1) < 0.1)
       assert.equal(await island.locator('.island-reserved').count(), 3)
       const cityLabel = await town.locator('.island-label').boundingBox()
       const rivalLabel = await island.locator('.island-rival .rival-label').first().boundingBox()
@@ -128,7 +128,8 @@ async function check(browser, width) {
           cityLabel.y + cityLabel.height <= rivalLabel.y), JSON.stringify({ cityLabel, rivalLabel }))
       const ownSprite = await town.locator('img').boundingBox()
       const rivalSprite = await island.locator('.island-rival img').first().boundingBox()
-      assert.ok(ownSprite && rivalSprite && rivalSprite.x - ownSprite.x - ownSprite.width > 40,
+      assert.ok(ownSprite && rivalSprite && ownSprite.height <= 32 && rivalSprite.height <= 32 &&
+        ownSprite.width <= 42 && rivalSprite.width <= 42 && rivalSprite.x - ownSprite.x - ownSprite.width > 40,
         JSON.stringify({ ownSprite, rivalSprite }))
       await page.getByText('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.', { exact: true }).waitFor({ state: 'hidden', timeout: 6000 })
       await town.locator('img').evaluate(img => img.decode())

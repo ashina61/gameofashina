@@ -186,3 +186,42 @@
   flex-direction: column;
 }
 .island-view[data-island="mercan"] .map-viewport-space { flex: none; margin-block: auto; }
+
+/* A city is read as a small place within Mercan, not a large map pin.
+   The artwork is the city’s actual Divanhane; its hit target and name stay full size. */
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) {
+  --merc-marker-height: 46px;
+  width: 48px;
+  justify-content: flex-end;
+}
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) > img {
+  width: 40px;
+  height: 30px;
+  filter: saturate(.78) brightness(.92) drop-shadow(0 1px 1px #322b206e);
+}
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 5px auto auto 50%;
+  width: 11px;
+  height: 12px;
+  transform: translateX(-2px);
+  background: #af4235;
+  clip-path: polygon(0 0,100% 12%, 81% 38%, 14% 31%, 14% 100%, 0 100%);
+  pointer-events: none;
+}
+.island-view[data-island="mercan"] .island-spot.island-rival::before { background: #426b8a; }
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) .island-label {
+  border-color: #d0b484;
+  background: #f3e2b8;
+  color: #352d23;
+  box-shadow: 0 1px 2px #29251652;
+}
+.game-shell .island-view[data-island="mercan"] .island-city .island-label small {
+  color: #5f4828;
+  text-shadow: none;
+}
+.island-view[data-island="mercan"] .island-map-viewport {
+  background: radial-gradient(ellipse at 50% 54%, #108ba8 9%, #076d96 78%, #085e83 100%);
+}
