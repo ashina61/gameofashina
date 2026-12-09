@@ -7,10 +7,11 @@ import { luxuryIcons, resourceIcons } from './game-widgets'
 const num = (n: number) => Math.floor(n).toLocaleString('tr-TR')
 const goods: (Resource | Luxury)[] = [...RESOURCE_IDS, ...LUXURY_IDS]
 
-export function StoragePanel({ game }: { game: Game }) {
+export function StoragePanel({ game, showCapacity }: { game: Game; showCapacity: boolean }) {
   const cap = capacity(game), safe = safeStock(game)
   return <Box title="Stok defteri" className="storage-ledger">
-    <div className="storage-capacity"><img src={asset('/images/game/ui/storage/storage-icon.webp')} alt="" width={72} height={72} /><div><small>Her mal için kapasite</small><strong>{num(cap)}</strong><p>Yağmalanabilen her malın en fazla {num(safe)} birimi korunur.</p></div></div>
+    {showCapacity && <div className="storage-capacity"><img src={asset('/images/game/ui/storage/storage-icon.webp')} alt="" width={72} height={72} /><div><small>Her mal için kapasite</small><strong>{num(cap)}</strong></div></div>}
+    <p className="storage-protection">Yağmalanabilen her malın en fazla {num(safe)} birimi korunur.</p>
     <div className="storage-goods">{goods.map(id => {
       const isResource = id in RESOURCE_NAMES
       const amount = isResource ? game.resources[id as Resource] : game.luxury[id as Luxury]

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { BUILDING_IDS, initialGame, housing, rates, unitDuration } from './engine'
-import { effectLines } from './building-info'
+import { BUILDING_IDS, MAX_LEVEL, advance, capacity, initialGame, housing, landPlotsOpen, rates, unitDuration, type Game } from './engine'
+import { effectLines, upgradeReturn } from './building-info'
 
 const now = 1_000_000
 
@@ -25,4 +25,62 @@ test('divan, saray, kışla give real per-level bonuses', () => {
   const slow = unitDuration(g, 'yeniceri', 10)
   g.buildings.kisla = 5
   assert.equal(unitDuration(g, 'yeniceri', 10), Math.round(slow * (1 - 0.12) / 1))
+})
+
+test('upgrade preview matches a real completed level for all five city panels', () => {
+  const g = initialGame(now)
+  Object.assign(g.buildings, { divan: 3, konut: 2, ambar: 1, kereste: 1, medrese: 1, hamam: 4, depo: 2 })
+  g.workers.kereste = 4; g.workers.medrese = 3; g.forest.workers = 9
+  g.citizens = 90
+  g.research.push('tools', 'storage', 'ambar_teknigi', 'alimler', 'burokrasi')
+  const before = structuredClone(g)
+  const measures = [
+    ['divan', 'Açık kara arsası', landPlotsOpen],
+    ['ambar', 'Mal başına kapasite', capacity],
+    ['kereste', 'Kereste üretim hızı', (c: Game) => rates(c).wood],
+    ['medrese', 'İlim üretim hızı', (c: Game) => rates(c).knowledge],
+    ['konut', 'Barınma kapasitesi', housing],
+  ] as const
+  for (const [id, label, metric] of measures) {
+    const result = upgradeReturn(g, id)!
+    const finished = advance({...g, queue: [{id,kind:'build',start:now,end:now+1}]}, now+1)
+    assert.equal(result.metrics[0].label, label)
+    assert.ok(Math.abs(result.metrics[0].now - metric(g)) < 1e-9, id)
+    assert.ok(Math.abs(result.metrics[0].next - metric(finished)) < 1e-9, id)
+  }
+  assert.deepEqual(g,before,'preview must not mutate the save')
+})
+
+test('worker scarcity, colony modifiers and full stock are not presented as guaranteed profit', () => {
+  const g = initialGame(now)
+  g.empire = { capital: false, cities: 5 }
+  g.buildings.kereste = 1
+  g.citizens = 2
+  g.workers.kereste = 2
+  g.resources.wood = capacity(g)
+  const a = upgradeReturn(g, 'kereste')!
+  assert.equal(a.metrics[0].now,a.metrics[0].next)
+  assert.equal(a.metrics[1].next - a.metrics[1].now,20)
+  assert.match(a.note ?? '',/Stok dolu/)
+  g.resources.wood = 10
+  assert.match(upgradeReturn(g,'kereste')?.note ?? '',/üretim artmaz/)
+  g.citizens = 60
+  const b = upgradeReturn(g,'kereste')!
+  assert.ok(b.metrics[0].next>b.metrics[0].now)
+  const finished = advance({...g,queue:[{id:'kereste',kind:'build',start:now,end:now+1}]},now+1)
+  assert.equal(b.metrics[0].next,rates(finished).wood)
+})
+
+test('housing without contentment does not increase population; completed warehouse cap is respected', () => {
+  const g = initialGame(now)
+  g.buildings.konut = 4
+  const h = upgradeReturn(g,'konut')!
+  assert.ok(h.metrics[0].next>h.metrics[0].now)
+  assert.equal(h.metrics[1].next,h.metrics[1].now)
+  assert.match(h.note ?? '',/nüfus tavanı değişmez/)
+  g.buildings.ambar = 18
+  const a = upgradeReturn(g,'ambar')!
+  assert.deepEqual([a.metrics[1].now,a.metrics[1].next],[24,24])
+  g.buildings.ambar = MAX_LEVEL.ambar
+  assert.equal(upgradeReturn(g,'ambar'),null)
 })
