@@ -126,7 +126,7 @@
 /* Mercan: naked flags let the painted coastal clearings remain visible. */
 .island-view[data-island="mercan"] .island-reserved { place-content: center; min-width: 44px; }
 .island-view[data-island="mercan"] .island-reserved > .painted-icon,
-.island-view[data-island="mercan"] .island-reserved > svg { width: 23px; height: 23px; filter: drop-shadow(0 1px 2px #2b1c0d); }
+.island-view[data-island="mercan"] .island-reserved > svg { width: 23px; height: 23px; transform: translateY(-11.5px); pointer-events: none; filter: drop-shadow(0 1px 2px #2b1c0d); }
 .island-view[data-island="mercan"] .island-reserved > span { display: none; }
 
 

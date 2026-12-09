@@ -61,11 +61,12 @@ async function check(browser, width) {
         }
         const p = node.getBoundingClientRect()
         return { fraction: land / 361, width: p.width, height: p.height,
-          clear: node.contains(document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2)) }
+          clear: node.contains(document.elementFromPoint(p.x + p.width / 2, p.y + p.height / 2)),
+          iconFoot: Math.abs(node.firstElementChild.getBoundingClientRect().bottom - (p.y + p.height / 2)) }
       })
     })
     assert.equal(marks.length, 8)
-    assert.ok(marks.every(m => m.fraction > 0.7 && m.width >= 44 && m.height >= 44 && m.clear), JSON.stringify(marks))
+    assert.ok(marks.every(m => m.fraction > 0.7 && m.width >= 44 && m.height >= 44 && m.clear && m.iconFoot < 3), JSON.stringify(marks))
     const structures = await island.evaluate(el => {
       const art = el.querySelector('.island-bg')
       const canvas = Object.assign(document.createElement('canvas'), { width: art.naturalWidth, height: art.naturalHeight })
@@ -123,7 +124,10 @@ async function check(browser, width) {
     }
     const cityCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.length)
     const before = await cityCount()
-    await island.getByRole('button', { name: /^Boş alan 8:/ }).tap()
+    const vacant = island.getByRole('button', { name: /^Boş alan 8:/ })
+    assert.equal(await vacant.getAttribute('data-coastal-site'), 'yerlesim-8')
+    const vacantAnchor = await vacant.evaluate(el => [el.style.left, el.style.top])
+    await vacant.tap()
     const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
     await atlas.getByLabel('Ada seç', { exact: true }).waitFor()
     assert.equal(await atlas.getByLabel('Ada seç', { exact: true }).inputValue(), 'mercan')
@@ -138,6 +142,7 @@ async function check(browser, width) {
       await page.getByRole('button', { name: 'Ada', exact: true }).click()
       const town = island.locator('.island-city[data-coastal-site="yerlesim-8"]')
       await town.waitFor()
+      assert.deepEqual(await town.evaluate(el => [el.style.left, el.style.top]), vacantAnchor)
       const municipality = await town.locator('img').getAttribute('src')
       assert.ok(municipality.endsWith(cityBuildingImage('divan', 1)), municipality)
       assert.equal(await island.locator('.island-reserved').count(), 7)

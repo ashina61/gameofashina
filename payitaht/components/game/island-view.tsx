@@ -117,7 +117,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         setResource(null)
         if (city) setInspection(site.name ?? `Yerleşim bölgesi ${i + 1}`)
         else onColony(island.id, site.name ? site.id : undefined)
-      }} key={site.id} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={locate(site.at)}
+      }} key={site.id} data-coastal-site={paintedLandmarks ? site.id : undefined} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={locate(site.at)}
         aria-label={city ? site.name ?? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: ${site.name ?? 'Koloni şartlarını gör'}`}>
         <Flag aria-hidden="true" /><span>{site.name ?? `Yerleşim ${i + 1}`}</span>
       </button>)}
