@@ -147,3 +147,14 @@
   pointer-events: none;
 }
 .island-view[data-island="mercan"] .island-spot:not(.island-city) .island-label > small { display: none; }
+
+/* The two workplaces are scenery first: low coffee beds and a taller
+   timber clearing, both still pegged to their original map coordinates. */
+.island-view[data-island="mercan"] .island-spot.island-mine {
+  --merc-marker-height: 50px;
+  width: clamp(76px, 25%, 101px);
+}
+.island-view[data-island="mercan"] .island-spot.island-forest {
+  --merc-marker-height: 63px;
+  width: clamp(68px, 22%, 89px);
+}

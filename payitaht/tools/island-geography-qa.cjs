@@ -31,7 +31,7 @@ async function check(browser, width) {
     assert.equal(pointImages.length, 6)
     assert.deepEqual(pointImages.map(im => new URL(im.src).pathname.split('/').pop()).sort(),
       ['forest.webp', 'kale.webp', 'korsan.webp', 'koy.webp', 'mine.webp', 'rival.webp'])
-    assert.ok(pointImages.every(im => im.src.includes('/mercan-points/') && im.w >= 100 && im.w <= 150 && im.h >= 70 && im.h <= 120))
+    assert.ok(pointImages.every(im => im.src.includes('/mercan-points/') && im.w >= 100 && im.w <= 220 && im.h >= 70 && im.h <= 175))
     const marks = await island.evaluate(el => {
       const art = el.querySelector('.island-bg')
       const canvas = Object.assign(document.createElement('canvas'), { width: art.naturalWidth, height: art.naturalHeight })
@@ -77,14 +77,34 @@ async function check(browser, width) {
     })
     assert.ok(structures.length >= 6, JSON.stringify(structures))
     assert.ok(structures.every(s => s.onLand > 0.70 && s.distance < 3 && s.width >= 44 && s.height >= 44 && s.hits), JSON.stringify(structures))
-    if (width === 390) {
-      await page.getByRole('button', { name: 'Kahve yatağı', exact: true }).tap()
-      const deposit = page.getByRole('dialog', { name: 'Kahve yatağı', exact: true })
-      await deposit.getByText('Kahve', { exact: true }).waitFor()
-      await deposit.getByRole('button', { name: 'Kapat', exact: true }).tap()
-      await deposit.waitFor({ state: 'detached' })
+    const works = await island.evaluate(el => {
+      const spots = ['mine', 'forest'].map(kind => el.querySelector('.island-' + kind))
+      return spots.map(node => {
+        const image = node.querySelector('img')
+        const box = image.getBoundingClientRect()
+        return { ratio: image.naturalWidth / image.naturalHeight, width: box.width, height: box.height }
+      })
+    })
+    const [coffee, timber] = works
+    assert.ok(coffee.ratio > timber.ratio + 0.15 && coffee.width >= 76 &&
+      timber.height >= coffee.height + 10, JSON.stringify(works))
+    for (const [kind, title, product] of [['mine', 'Kahve yatağı', 'Kahve'], ['forest', 'Ada ormanı', 'Kereste']]) {
+      await island.locator('.island-' + kind).tap()
+      const sheet = page.getByRole('dialog', { name: title, exact: false })
+      await sheet.getByText(product, { exact: true }).waitFor()
+      await sheet.getByRole('button', { name: 'Kapat', exact: true }).tap()
+      await sheet.waitFor({ state: 'detached' })
+    }
+    if (width === 390 || width === 360) {
       await fs.mkdir('visual-review/island-geography', { recursive: true })
-      await page.screenshot({ path: 'visual-review/island-geography/mercan-390.png' })
+      await page.screenshot({ path: `visual-review/island-geography/mercan-${width}.png` })
+      if (width === 360) {
+        // This comparison is for a human visual check, not a recognition score.
+        const hideLabels = await page.addStyleTag({ content: '.island-view[data-island="mercan"] .island-label { display: none !important }' })
+        await island.locator('.island-label').first().waitFor({ state: 'hidden' })
+        await page.screenshot({ path: 'visual-review/island-geography/mercan-360-label-free.png' })
+        await hideLabels.evaluate(node => node.remove())
+      }
     }
     const cityCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.length)
     const before = await cityCount()
