@@ -6,7 +6,7 @@ import { PEACEFUL_CITY, type SiegeAppearance } from '@/lib/game/siege-appearance
 import { liteMode, lowMotion, onLiteChange, onMotionChange } from '@/lib/motion'
 
 export type LifeFrame={left:number;top:number;width:number;height:number;flip:boolean;depth:number;outline:ParcelPoint[]}
-type Actor={body:Phaser.GameObjects.Container;figure:Phaser.GameObjects.Image;cargo?:Phaser.GameObjects.Image;id:string;role:LifeRole|'drill';path:LifePath;distance:number;speed:number;depth?:number}
+type Actor={body:Phaser.GameObjects.Container;figure:Phaser.GameObjects.Image;cargo?:Phaser.GameObjects.Image;id:string;role:LifeRole|'drill';path:LifePath;distance:number;speed:number;depth?:number;marketCredit?:boolean}
 type Boat={image:Phaser.GameObjects.Image;id:string;x:number;y:number}
 let ordinal=0
 
@@ -54,7 +54,7 @@ export class ParcelLifeLayer{
   return this.scene.add.image(0,0,texture).setOrigin(.5,1).setDisplaySize(height*source.width/source.height,height)
  }
  private syncWalkers(plan:CityLifePlan){
-  const specs:Array<{id:string;role:Actor['role'];path:LifePath;speed:number;phase:number;depth?:number}>=[...plan.walkers]
+  const specs:Array<{id:string;role:Actor['role'];path:LifePath;speed:number;phase:number;depth?:number;marketCredit?:boolean}>=[...plan.walkers]
   const f=plan.training?this.frame('kisla'):undefined
   if(f&&plan.training){
    // These surveyed points are in the actual open courtyard of parcel-v4/kisla.
@@ -73,11 +73,11 @@ export class ParcelLifeLayer{
     const cargoKey=spec.role==='logger'||spec.role==='builder'?'parcel-wood':spec.role==='trader'?'parcel-coins':null
     const cargo=cargoKey?this.scene.add.image(4,-9,cargoKey).setDisplaySize(9,7):undefined
     if(cargo)body.add(cargo)
-    actor={body,figure,cargo,id:spec.id,role:spec.role,path:spec.path,distance:spec.path.length*spec.phase,speed:spec.speed,depth:spec.depth}
+    actor={body,figure,cargo,id:spec.id,role:spec.role,path:spec.path,distance:spec.path.length*spec.phase,speed:spec.speed,depth:spec.depth,marketCredit:spec.marketCredit}
     this.actors.set(spec.id,actor)
    }else{
     if(actor.path.id!==spec.path.id)actor.distance=spec.path.length*spec.phase
-    actor.path=spec.path;actor.speed=spec.speed;actor.depth=spec.depth
+    actor.path=spec.path;actor.speed=spec.speed;actor.depth=spec.depth;actor.marketCredit=spec.marketCredit
    }
   }
  }
@@ -112,7 +112,11 @@ export class ParcelLifeLayer{
    // Footfall follows distance, so faster workers do not slide at the same cadence.
    const step=this.moving?Math.sin(actor.distance*1.15):0
    actor.figure.setFlipX(at.left).setY(-Math.abs(step)*1.3).setRotation(step*.035)
-   actor.cargo?.setPosition(at.left?-4:4,-9-Math.abs(step)*.8)
+   if(actor.cargo){
+    // Bundles and silver are delivered only outbound. Construction keeps its existing pose.
+    actor.cargo.setVisible(actor.role==='builder'||(at.outbound&&(actor.role==='logger'||actor.marketCredit===true)))
+    actor.cargo.setPosition(at.left?-4:4,-9-Math.abs(step)*.8)
+   }
   }
   let i=0
   for(const boat of this.boats.values()){
@@ -125,7 +129,7 @@ export class ParcelLifeLayer{
   if(!this.review)return
   document.documentElement.dataset.cityLifeOwner=this.owner
   document.documentElement.dataset.cityLifeReview=JSON.stringify({moving:this.moving,lite:liteMode(),
-   actors:[...this.actors.values()].map(a=>({id:a.id,role:a.role,x:a.body.x,y:a.body.y,distance:a.distance})),
+   actors:[...this.actors.values()].map(a=>({id:a.id,role:a.role,x:a.body.x,y:a.body.y,distance:a.distance,carriesCargo:a.cargo?.visible===true})),
    boats:[...this.boats.values()].map(b=>({id:b.id,x:b.image.x,y:b.image.y}))})
  }
  destroy(){

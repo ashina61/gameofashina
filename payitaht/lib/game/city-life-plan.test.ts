@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, freePlots, initialGame, zoneOf, type BuildingId, type Game } from './engine'
+import { advance, capacity, freePlots, initialGame, rates, zoneOf, type BuildingId, type Game } from './engine'
 import { advanceEmpire, initialEmpire } from './empire'
 import { dispatchRaid } from './expeditions'
 import { CITY_ROADS, PARCEL_PLOTS } from './city-map/parcel-city'
@@ -28,6 +28,63 @@ test('city life follows population and actual assignments without writing to the
  assert.equal(cityLifePlan(g).walkers.length,0)
  const small=cityLifePlan(initialGame(NOW)),large=cityLifePlan(busy())
  assert.ok(large.walkers.filter(w=>w.role==='citizen').length>small.walkers.filter(w=>w.role==='citizen').length)
+})
+
+test('lumber deliveries stop at capacity and restart with headroom, without editing the save',()=>{
+ const g=busy(),loggers=()=>cityLifePlan(g).walkers.filter(w=>w.role==='logger')
+ assert.equal(loggers().length,1)
+ g.resources.wood=capacity(g)
+ const full=JSON.stringify(g)
+ assert.equal(loggers().length,0)
+ assert.equal(JSON.stringify(g),full)
+ g.resources.wood-=1
+ const worker=loggers()[0]
+ assert.ok(worker)
+ assert.equal(sampleLifePath(worker.path,worker.path.length*.5).outbound,true)
+ assert.equal(sampleLifePath(worker.path,worker.path.length).outbound,false)
+ assert.equal(sampleLifePath(worker.path,worker.path.length*1.5).outbound,false)
+ assert.equal(sampleLifePath(worker.path,worker.path.length*2).outbound,true)
+ g.workers.kereste=0
+ assert.equal(loggers().length,0)
+})
+
+test('a staffed Medrese shows ilim activity before a study and stops at the real cap',()=>{
+ const g=busy(),scholars=()=>cityLifePlan(g).walkers.filter(w=>w.role==='scholar')
+ assert.ok(!g.study)
+ assert.ok(rates(g).knowledge>0)
+ assert.ok(scholars().length>0)
+ g.resources.knowledge=capacity(g)
+ const before=JSON.stringify(g)
+ assert.equal(scholars().length,0)
+ assert.ok(cityLifePlan(g).walkers.some(w=>w.role==='trader'))
+ assert.equal(JSON.stringify(g),before)
+ g.resources.knowledge-=1
+ assert.ok(scholars().length>0)
+})
+
+test('market activity is staffed and distinct from passive tax, treasury cap and upkeep',()=>{
+ const g=busy(),traders=()=>cityLifePlan(g).walkers.filter(w=>w.role==='trader')
+ assert.ok(traders().length>0)
+ assert.equal(traders()[0].path.id,cityLifeRoute(g.placement.carsi!,g.placement.divan!)?.id)
+ assert.equal(traders()[0].marketCredit,true)
+ g.resources.gold=capacity(g)
+ assert.ok(rates(g).gold>0)
+ assert.ok(traders().length>0&&traders().every(w=>w.marketCredit===false))
+ g.resources.gold=0
+ place(g,'konut',1);place(g,'divan',32);place(g,'hamam',12)
+ g.army.topcu=80
+ assert.equal(rates(g).gold,0,'upkeep consumes the full net amount')
+ assert.ok(traders().length>0&&traders().every(w=>w.marketCredit===false),'esnaf still works')
+ g.army.topcu=0;g.workers.carsi=0
+ assert.ok(rates(g).gold>0,'passive taxes still exist')
+ assert.equal(traders().length,0,'tax alone is not staffed trade')
+})
+
+test('island forest income never invents a city lumber carrier',()=>{
+ const g=busy()
+ g.workers.kereste=0;g.forest.workers=10
+ assert.ok(rates(g).wood>0)
+ assert.ok(!cityLifePlan(g).walkers.some(w=>w.role==='logger'))
 })
 
 test('every activity route stays on existing painted roads for every saved plot pair',()=>{
