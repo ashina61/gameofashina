@@ -158,3 +158,9 @@
   --merc-marker-height: 63px;
   width: clamp(68px, 22%, 89px);
 }
+
+/* In Mercan, the city icon is the actual, level-aware city hall. The
+   label signals ownership; a different building silhouette never does. */
+.island-view[data-island="mercan"] .island-spot.island-city { --merc-marker-height: 65px; }
+.island-view[data-island="mercan"] .island-city .island-label { border-color: #f4d58b; background: #482e14; }
+.island-view[data-island="mercan"] .island-rival .island-label { background: #192d3b; }

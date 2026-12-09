@@ -90,7 +90,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
     <div className="island-map">
       <img className="island-bg" src={asset(`/images/game/islands/${island.id}.webp`)} alt="" width={layout.size[0]} height={layout.size[1]} />
       {city && <button className="island-spot island-city" data-coastal-site={coast?.id} style={coast ? locate(coast.at) : place('city')} onClick={() => onSelectCity(city.id)} aria-label={`${city.name} şehri`}>
-        <img src={islandPointArt(island.id, 'city', cityBuildingImage('divan', city.game.buildings.divan))} alt="" />
+        <img src={cityBuildingImage('divan', city.game.buildings.divan)} alt="" />
         <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
       <button className="island-spot island-mine" style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={depositName}>
@@ -125,7 +125,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         const tags = missions.filter(m => m.npcId === r.id)
         return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => { setResource(null); setInspection(null); onNpc(r.id) }}
           aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`}>
-          <img src={islandPointArt(island.id, 'rival', cityBuildingImage('divan', Math.min(30, level * 2)))} alt="" />
+          <img src={cityBuildingImage('divan', Math.min(30, level * 2))} alt="" />
           <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small>{r.ruler} · YZ · Sv. {level}</small></span>
           {tags.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>

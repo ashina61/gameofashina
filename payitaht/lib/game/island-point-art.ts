@@ -1,7 +1,7 @@
 import { asset } from '@/lib/asset'
 import type { IslandId } from './islands'
 
-type PointArt = 'city' | 'rival' | 'mine' | 'forest' | 'kale' | 'koy' | 'korsan'
+type PointArt = 'mine' | 'forest' | 'kale' | 'koy' | 'korsan'
 
 export function islandPointArt(islandId: IslandId, point: PointArt, fallback: string): string {
   return islandId === 'mercan' ? asset(`/images/game/islands/mercan-points/${point}.webp`) : fallback

@@ -1,8 +1,10 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const { chromium } = require('playwright')
+const { cityBuildingImage } = require('../lib/game/city-map/building-art-catalogue.ts')
 const { initialEmpire } = require('../lib/game/empire.ts')
-const { enterGame, qaOrigin, seedSave, skipGuide } = require('./lib/qa.cjs')
+const { parcelPlot } = require('../lib/game/city-map/parcel-city.ts')
+const { enterGame, qaOrigin, seedSave, skipGuide, tapCityWorldPoint } = require('./lib/qa.cjs')
 
 async function check(browser, width) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' })
@@ -15,6 +17,7 @@ async function check(browser, width) {
       g.buildings.liman = 1; g.placement.liman = 25
       g.resources.gold = 3000; g.resources.wood = 3000; g.army.nakliye = 4
       await seedSave(page, e)
+      await page.addInitScript(() => localStorage.setItem('payitaht-qa', '1'))
     }
     await skipGuide(context)
     await page.goto(origin, { waitUntil: 'domcontentloaded' })
@@ -29,9 +32,11 @@ async function check(browser, width) {
       return images.map(im => ({ src: im.currentSrc, w: im.naturalWidth, h: im.naturalHeight }))
     })
     assert.equal(pointImages.length, 6)
-    assert.deepEqual(pointImages.map(im => new URL(im.src).pathname.split('/').pop()).sort(),
-      ['forest.webp', 'kale.webp', 'korsan.webp', 'koy.webp', 'mine.webp', 'rival.webp'])
-    assert.ok(pointImages.every(im => im.src.includes('/mercan-points/') && im.w >= 100 && im.w <= 220 && im.h >= 70 && im.h <= 175))
+    const localArt = pointImages.filter(im => im.src.includes('/mercan-points/'))
+    assert.deepEqual(localArt.map(im => new URL(im.src).pathname.split('/').pop()).sort(),
+      ['forest.webp', 'kale.webp', 'korsan.webp', 'koy.webp', 'mine.webp'])
+    assert.ok(localArt.every(im => im.w >= 100 && im.w <= 220 && im.h >= 70 && im.h <= 175))
+    assert.match(await island.locator('.island-rival img').getAttribute('src'), /\/buildings\/.*divan.*\.webp$/)
     const marks = await island.evaluate(el => {
       const art = el.querySelector('.island-bg')
       const canvas = Object.assign(document.createElement('canvas'), { width: art.naturalWidth, height: art.naturalHeight })
@@ -123,8 +128,9 @@ async function check(browser, width) {
       await page.getByRole('button', { name: 'Ada', exact: true }).click()
       const town = island.locator('.island-city[data-coastal-site="yerlesim-4"]')
       await town.waitFor()
-      assert.match(await town.locator('img').getAttribute('src'), /mercan-points\/city\.webp$/)
-      assert.match(await town.getAttribute('style'), /left:\s*44\.3%/)
+      const municipality = await town.locator('img').getAttribute('src')
+      assert.ok(municipality.endsWith(cityBuildingImage('divan', 1)), municipality)
+      assert.match(await town.getAttribute('style'), /left:\s*40\.5%/)
       assert.equal(await island.locator('.island-reserved').count(), 3)
       const cityLabel = await town.locator('.island-label').boundingBox()
       const rivalLabel = await island.locator('.island-rival .rival-label').first().boundingBox()
@@ -138,7 +144,21 @@ async function check(browser, width) {
       assert.ok(ownSprite && rivalSprite && rivalSprite.x - ownSprite.x - ownSprite.width > 40,
         JSON.stringify({ ownSprite, rivalSprite }))
       await page.getByText('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.', { exact: true }).waitFor({ state: 'hidden', timeout: 6000 })
+      await town.locator('img').evaluate(img => img.decode())
       await page.screenshot({ path: 'visual-review/island-geography/mercan-founded-390.png' })
+      await town.tap()
+      await island.waitFor({ state: 'detached' })
+      await page.waitForFunction(() => document.documentElement.dataset.parcelCamera)
+      const spot = parcelPlot(0).center
+      await page.evaluate(spot => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { ...spot, zoom: 0.75 } })), spot)
+      await tapCityWorldPoint(page, spot)
+      const inspector = page.locator('.building-inspector[data-building="divan"]')
+      await inspector.waitFor()
+      await inspector.getByText('Yapı bilgisi', { exact: true }).click()
+      const cityArt = inspector.locator('img[src*="/buildings/"][src*="divan"]').first()
+      assert.equal(await cityArt.getAttribute('src'), municipality)
+      await cityArt.evaluate(img => img.decode())
+      await page.screenshot({ path: 'visual-review/island-geography/mercan-divanhane-390.png' })
       const reopened = await context.newPage()
       await reopened.goto(origin, { waitUntil: 'domcontentloaded' })
       await enterGame(reopened)
