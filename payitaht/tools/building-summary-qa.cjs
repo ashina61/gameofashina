@@ -89,13 +89,24 @@ async function main() {
             assert.equal(await shortcut.count(),1)
             assert.match(await summary.innerText(),/Süren araştırma yok/)
             assert.ok(await inFirstView(shortcut),'Medrese research link below the fold')
-            if (width!==390) {
-              await shortcut.click(); await page.clock.runFor(350)
-              await page.locator('.bp-research').waitFor()
-              await page.evaluate(()=>window.__payitahtQa.building('medrese')); await page.clock.runFor(200)
-              if(await page.locator('.building-inspector-details').isVisible()) await page.locator('.building-inspector-details').click()
-              await panel.waitFor()
+            await shortcut.click(); await page.clock.runFor(350)
+            const research=page.locator('.bp-research')
+            await research.waitFor()
+            if (width===390) await research.getByRole('button',{name:'Geri',exact:true}).click()
+            else {
+              await page.waitForFunction(() => history.state?.payitaht === 1)
+              await page.goBack()
             }
+            await panel.waitFor()
+            assert.equal(await research.count(),0,'research should close before the Medrese')
+          }
+          if (id==='konut' && width===390) {
+            await panel.getByRole('button',{name:'Halk ve iş gücü',exact:true}).click()
+            const people=page.getByRole('dialog',{name:'Şehrin halkı',exact:true})
+            await people.waitFor()
+            await page.waitForFunction(() => history.state?.payitaht === 1)
+            await page.goBack()
+            await panel.waitFor()
           }
           const preview = upgradeReturn(current,id), gain = preview.metrics[0]
           await summary.locator('.bp-return').waitFor()
