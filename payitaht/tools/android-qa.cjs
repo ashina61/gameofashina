@@ -63,7 +63,7 @@ async function main() {
       await settle()
       const readHud = () => page.evaluate(() => ({
         quantities: [...document.querySelectorAll('.ika-chip-num > b')].filter(el => el.checkVisibility()).map(el => parseFloat(getComputedStyle(el).fontSize)),
-        rates: [...document.querySelectorAll('.ika-chip-num > small')].filter(el => el.checkVisibility()).map(el => parseFloat(getComputedStyle(el).fontSize)),
+        rates: [...document.querySelectorAll('.hud-resource-rates dd')].filter(el => el.checkVisibility()).map(el => parseFloat(getComputedStyle(el).fontSize)),
         clipped: [...document.querySelectorAll('.ika-resource-label, .ika-chip-num > b, .ika-chip-num > small')].filter(el => el.checkVisibility()).filter(el => {
           const box = el.getBoundingClientRect(), cell = el.closest('button').getBoundingClientRect()
           return box.top < cell.top - 1 || box.bottom > cell.bottom + 1 || box.left < cell.left - 1 || box.right > cell.right + 1
@@ -73,12 +73,13 @@ async function main() {
       const compactHud = await readHud()
       assert.equal(compactHud.quantities.length, 4, `${label}: four main stocks stay visible`)
       assert.ok(compactHud.targets.length >= 9 && compactHud.targets.every(([w,h]) => w >= 44 && h >= 44), `${label}: compact touch targets ${JSON.stringify(compactHud.targets)}`)
+      assert.equal(compactHud.rates.length, 0, `${label}: only stocks appear when closed`)
       assert.deepEqual(compactHud.clipped, [], `${label}: compact resource text fits`)
       await page.getByRole('button', { name: 'Kaynak ayrıntılarını aç', exact: true }).click()
       await settle()
       const hud = await readHud()
       assert.ok(hud.quantities.length > 0 && hud.quantities.every(px => px >= 14 * scale), `${label}: resource text`)
-      assert.ok(hud.rates.length > 0 && hud.rates.every(px => px >= 11 * scale - 0.01), `${label}: rate text`)
+      assert.ok(hud.rates.length === 4 && hud.rates.every(px => px >= 11 * scale - 0.01), `${label}: rate text`)
       assert.ok(hud.targets.length >= 11 && hud.targets.every(([w, h]) => w >= 44 && h >= 44), `${label}: touch targets`)
       assert.deepEqual(hud.clipped, [], `${label}: resource text must fit its cell`)
       await page.screenshot({ path: path.join(out, `city-expanded-${label}.png`) })
