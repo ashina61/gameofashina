@@ -1,4 +1,5 @@
 'use client'
+import { allianceNavigationHelp, type MainDestination } from '@/lib/game/main-navigation'
 
 /**
  * OYUN ÇERÇEVESİ — Ikariam dilinde, tek görünüm.
@@ -7,7 +8,7 @@
  * altta Şehir, Ada, Harita, İttifak, Görevler ana menüsü.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Castle, ChevronDown, Compass, Gift, ScrollText, Shield, Swords, TreePalm } from './ui-art'
+import { Castle, ChevronDown, Compass, Gift, LockKeyhole, ScrollText, Shield, Swords, TreePalm } from './ui-art'
 import { cn } from '@/lib/utils'
 import {
   LUXURY_NAMES, RESOURCE_NAMES, might, BUILDINGS, UNITS, actionPoints, capacity, fullResources, maxPopulation, population, rates, researchReason, RESEARCH_IDS, type Game, formatRate, formatShort, luxuryRates, growthRate,
@@ -222,10 +223,10 @@ export function Badge({ n, mode }: { n: number; mode: BadgeMode }) {
   return mode === 'dot' ? <span className="ika-badge is-dot" aria-hidden="true" /> : <span className="ika-badge" data-tiny aria-hidden="true">{n > 9 ? '9+' : n}</span>
 }
 
-export type IkaNavKey = 'city' | 'island' | 'map' | 'alliance' | 'objectives'
+export type IkaNavKey = MainDestination
 
 /** ALT MENÜ: Şehir, Ada, Harita, İttifak, Görevler. Onaylı boyalı oyun sanatı kullanır. */
-export function IkaNav({ active, badges, modes, onSelect }: { active: IkaNavKey | null; badges: Partial<Record<IkaNavKey, number>>; modes?: Partial<Record<IkaNavKey, BadgeMode>>; onSelect: (k: IkaNavKey) => void }) {
+export function IkaNav({ active, badges, modes, onSelect, allianceLocked = false }: { active: IkaNavKey | null; allianceLocked?: boolean; badges: Partial<Record<IkaNavKey, number>>; modes?: Partial<Record<IkaNavKey, BadgeMode>>; onSelect: (k: IkaNavKey) => void }) {
   const [tap, setTap] = useState<{ key: IkaNavKey; stamp: number } | null>(null)
   const items = [
     { key: 'city', label: 'Şehir', Icon: Castle },
@@ -236,10 +237,11 @@ export function IkaNav({ active, badges, modes, onSelect }: { active: IkaNavKey 
   ] satisfies { key: IkaNavKey; label: string; Icon: typeof Castle }[]
   return <nav className="ika-nav exact-nav compact-nav" aria-label="Oyun menüsü" style={{ '--exact-wood': `url("${asset('/images/game/ui/exact-hud/wood.webp')}")` } as React.CSSProperties}>{items.map(({ key, label, Icon }) => <button key={key} type="button"
     className={cn('ika-nav-item', key === 'map' && 'ika-nav-center', active === key && 'ika-nav-active')} data-nav={key} data-news={badges[key] ?? 0} aria-current={active === key ? 'page' : undefined}
-    aria-label={(badges[key] ?? 0) > 0 ? `${label}: ${badges[key]} yeni` : label} onClick={() => { setTap(previous => ({ key, stamp: (previous?.stamp ?? 0) + 1 })); onSelect(key) }}>
+    aria-describedby={key === 'alliance' && allianceLocked ? 'main-alliance-help' : undefined} aria-label={(badges[key] ?? 0) > 0 ? `${label}: ${badges[key]} yeni` : label} onClick={() => { setTap(previous => ({ key, stamp: (previous?.stamp ?? 0) + 1 })); onSelect(key) }}>
     {tap?.key === key && <span key={tap.stamp} className="ika-nav-tap-flash" aria-hidden="true" />}
     <span className="ika-nav-icon" aria-hidden="true"><Icon size={24} className="ika-nav-approved-art" /></span><span className="ika-nav-label">{label}</span>
     {(badges[key] ?? 0) > 0 && <Badge n={badges[key]!} mode={modes?.[key] ?? 'count'} />}
+    {key === 'alliance' && allianceLocked && <><span className="ika-nav-lock" aria-hidden="true"><LockKeyhole size={12} /></span><span className="sr-only" id="main-alliance-help">{allianceNavigationHelp}</span></>}
   </button>)}</nav>
 }
 

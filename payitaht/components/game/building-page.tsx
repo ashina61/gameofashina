@@ -219,7 +219,8 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
  * görseli ve parşömen kaydırma alanı. Bina sayfaları ve bütün danışman
  * panelleri (Kışla, Araştırma, Dünya...) bu çerçeveyi kullanır.
  */
-export function IkaPage({ title, subtitle, badge, hero, onClose, children, label, sheet, footer, className, toolbar }: {
+export function IkaPage({ title, subtitle, badge, hero, onClose, children, label, sheet, footer, className, toolbar, pageNavigation }: {
+  pageNavigation?: boolean
   title: string; subtitle?: string; badge?: ReactNode; hero?: string | null; onClose: () => void; children: ReactNode; label?: string
   /** Sayfanın altında sabit kalan alan (bina sayfasında Yükselt doku). */
   footer?: ReactNode
@@ -241,7 +242,7 @@ export function IkaPage({ title, subtitle, badge, hero, onClose, children, label
     </header>
     <div className="bp-scroll">{children}</div>
   </BottomSheet>
-  return <div className={className ? `bp ${className}` : 'bp'} role="dialog" aria-modal="true" aria-label={label ?? title}>
+  return <div className={className ? `bp ${className}` : 'bp'} role="dialog" aria-modal={pageNavigation ? undefined : true} aria-label={label ?? title}>
     <header className="bp-bar">
       <button type="button" className="bp-back" onClick={onClose} aria-label={t.action.back}><ArrowLeft /></button>
       <div className="bp-title"><h1>{title}</h1>{subtitle && <small>{subtitle}</small>}</div>

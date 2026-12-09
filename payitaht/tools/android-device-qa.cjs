@@ -232,6 +232,18 @@ async function main() {
     await page.locator('.island-view').waitFor({ state: 'hidden' })
     assert.equal(await savedCity(page), CITY)
     record('Android Back closes the forest preview first and then the island')
+    for (const [key, title] of [['objectives','Görev defteri'],['alliance','İttifak']]) {
+      await page.locator('[data-nav="'+key+'"]').click()
+      const destination = page.getByRole('dialog',{name:title,exact:true})
+      await destination.waitFor()
+      await page.waitForFunction(active => document.querySelector('[data-nav="'+active+'"]')?.getAttribute('aria-current') === 'page', key)
+      await page.waitForFunction(() => history.state?.payitaht === 1)
+      shell('input','keyevent','KEYCODE_BACK')
+      await destination.waitFor({state:'hidden'})
+      await page.waitForFunction(() => document.querySelector('[data-nav=city]')?.getAttribute('aria-current') === 'page')
+    }
+    record('Android Back restores the City selection from Objectives and Alliance')
+
 
     await settings(page)
     const exportButton = page.getByRole('button', { name: /^Yedeği dışarı aktar/ })
