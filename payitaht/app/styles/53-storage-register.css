@@ -4,7 +4,7 @@
 .storage-capacity > img { object-fit: contain; }
 .storage-capacity small { font: 14px/1.5 Georgia,serif; }
 .storage-capacity strong { display: block; font: 700 30px/1.2 'Payitaht Profile Roman',Georgia,serif; }
-.storage-capacity p { margin: 4px 0 0; font: 13px/1.5 Georgia,serif; }
+.storage-protection { margin: 4px 0 12px; font: 13px/1.5 Georgia,serif; }
 .storage-goods { display: grid; }
 .storage-row { padding: 16px 0; border-top: 1px solid var(--c-gold-deep); }
 .storage-row-heading { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 12px; }
