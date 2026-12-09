@@ -15,3 +15,16 @@ Gece, deniz ve yükleme 2.12'nin sonraki dilimleridir.
 Yerel görsel kontrol `node tools/construction-reopen-qa.cjs` ile derlenmiş
 oyuna karşı çalışır; gerçek kuyrukta iki ayrı yükseltme, kayıt dönüşünde
 süre/ilerleme, az hareket, hafif mod ve maliyetin tek sefer alınmasını sınar.
+
+## Aynı paketteki şehir ışığı
+
+Yerel saat korunur. 05.00–07.00 arasında şafak, 17.30–21.00 arasında
+sıcak akşamdan mavi saate geçiş kesintisiz hesaplanır. Gece örtüsü %30'u
+geçmez; binaların üstündeki kandil ışığı, gece yoğunluğuna göre artar.
+Az Hareket ve Hafif Mod, bulut hareketini ve kandil titreşimini durdurur;
+ışık bilgisi kalır. Gece ve gündüz tercihi kapatılınca gece örtüsü ve
+kandiller kalkar. Yeni resim, kayıt alanı veya ağ isteği eklenmez.
+
+Sabit saat köşeleri: `node --import tsx --test lib/game/sky.test.ts`.
+Derlenmiş oyunda 360/390/430 px, gerçek tercihler ve gündüz/gece görünümü:
+`SKY_CYCLE_QA_URL=http://127.0.0.1:4173/gameofashina/ node tools/sky-cycle-qa.cjs`.
