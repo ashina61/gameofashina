@@ -115,6 +115,7 @@ async function unlocked(browser) {
     const pact=panel(page,'İttifak')
     await pact.getByLabel('İttifak adı',{exact:true}).waitFor()
     await pact.getByRole('tab',{name:'Birliğe katıl',exact:true}).tap()
+    await pact.locator('details.hint summary').tap()
     await pact.getByText('Katılmak için Elçilik 3. seviye ve üyelerle ortalama 5 ilişki gerekir.',{exact:true}).waitFor()
     console.log('Embassy 1 removes lock and enables founding form; joining still requires Embassy 3')
   } finally { await context.close() }
