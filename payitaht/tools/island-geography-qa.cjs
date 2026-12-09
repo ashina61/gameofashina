@@ -45,6 +45,30 @@ async function check(browser, width) {
     })
     assert.equal(marks.length, 4)
     assert.ok(marks.every(m => m.fraction > 0.7 && m.width >= 44 && m.height >= 44 && m.clear), JSON.stringify(marks))
+    const structures = await island.evaluate(el => {
+      const art = el.querySelector('.island-bg')
+      const canvas = Object.assign(document.createElement('canvas'), { width: art.naturalWidth, height: art.naturalHeight })
+      const cx = canvas.getContext('2d', { willReadFrequently: true })
+      cx.drawImage(art, 0, 0)
+      const rect = art.getBoundingClientRect()
+      return Array.from(el.querySelectorAll('.island-spot'), node => {
+        const x = parseFloat(node.style.left) / 100, y = parseFloat(node.style.top) / 100
+        const rgba = cx.getImageData(Math.round(x * canvas.width) - 6, Math.round(y * canvas.height) - 6, 13, 13).data
+        let dry = 0
+        for (let i = 0; i < rgba.length; i += 4) {
+          const [r, g, b, a] = rgba.subarray(i, i + 4)
+          if (a > 230 && (r > b + 8 || g > b + 16) && r > b * 0.9) dry++
+        }
+        const sprite = node.querySelector('img').getBoundingClientRect()
+        const box = node.getBoundingClientRect()
+        return { name: node.getAttribute('aria-label'), onLand: dry / 169,
+          distance: Math.abs(sprite.bottom - (rect.top + rect.height * y)),
+          width: box.width, height: box.height,
+          hits: node.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)) }
+      })
+    })
+    assert.ok(structures.length >= 6, JSON.stringify(structures))
+    assert.ok(structures.every(s => s.onLand > 0.70 && s.distance < 3 && s.width >= 44 && s.height >= 44 && s.hits), JSON.stringify(structures))
     if (width === 390) {
       await fs.mkdir('visual-review/island-geography', { recursive: true })
       await page.screenshot({ path: 'visual-review/island-geography/mercan-390.png' })
@@ -75,6 +99,10 @@ async function check(browser, width) {
           cityLabel.x + cityLabel.width <= rivalLabel.x ||
           rivalLabel.y + rivalLabel.height <= cityLabel.y ||
           cityLabel.y + cityLabel.height <= rivalLabel.y), JSON.stringify({ cityLabel, rivalLabel }))
+      const ownSprite = await town.locator('img').boundingBox()
+      const rivalSprite = await island.locator('.island-rival img').first().boundingBox()
+      assert.ok(ownSprite && rivalSprite && rivalSprite.x - ownSprite.x - ownSprite.width > 40,
+        JSON.stringify({ ownSprite, rivalSprite }))
       await page.getByText('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.', { exact: true }).waitFor({ state: 'hidden', timeout: 6000 })
       await page.screenshot({ path: 'visual-review/island-geography/mercan-founded-390.png' })
       const reopened = await context.newPage()
@@ -84,7 +112,7 @@ async function check(browser, width) {
       await reopened.getByRole('button', { name: 'Ada', exact: true }).click()
       await reopened.locator('.island-city[data-coastal-site="yerlesim-4"]').waitFor()
     }
-    console.log(`${width}px Mercan: four dry, tappable plots; atlas leaves the save untouched`)
+    console.log(`${width}px Mercan: four dry and tappable plots; grounded structures; atlas leaves the save untouched`)
   } finally { await context.close() }
 }
 

@@ -16,9 +16,9 @@ const coastalSites: Partial<Record<IslandId, Site[]>> = {
 }
 const landmarkOverrides: Partial<Record<IslandId, Record<string, Point>>> = {
   mercan: {
-    mine: [0.276, 0.389], forest: [0.618, 0.433], kale: [0.444, 0.215],
-    koy: [0.260, 0.514], korsan: [0.611, 0.536],
-    rakip1: [0.257, 0.830], rakip2: [0.660, 0.186],
+    mine: [0.278, 0.381], forest: [0.630, 0.405], kale: [0.445, 0.230],
+    koy: [0.325, 0.520], korsan: [0.664, 0.559],
+    rakip1: [0.795, 0.801], rakip2: [0.660, 0.186],
   },
 }
 const defaults = layout.reserved.map(site => ({ id: site.id, at: site.at as Point }))
