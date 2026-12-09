@@ -2,6 +2,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs/promises')
 const { execFileSync } = require('node:child_process')
 const { chromium } = require('playwright')
+const { checkHarbourCues } = require('./harbour-cues-qa.cjs')
 const { skipGuide, seedSave, qaOrigin } = require('./lib/qa.cjs')
 const { assertVoyageReopens, assertCargoWaitsForStorage } = require('./lib/voyage-reopen.cjs')
 const now = Date.UTC(2026, 10, 27, 18)
@@ -62,5 +63,6 @@ async function main() {
  }
  await fs.writeFile('visual-review/cargo/report.json',JSON.stringify(report,null,2))
  console.log(JSON.stringify(report))
+ await checkHarbourCues()
 }
 main().catch(e=>{console.error(e);process.exitCode=1})

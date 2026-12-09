@@ -15,6 +15,7 @@ import { AlliancePanel } from './alliance-panel'
 import { bannerLook } from '@/lib/game/banner'
 import { citySiegeAppearance } from '@/lib/game/siege-appearance'
 import { cityLifeFleet } from '@/lib/game/city-life-plan'
+import { harbourCues, landArmyReturned } from '@/lib/game/harbour-cues'
 import { BannerContext } from './building-art'
 import { play, wantAmbience, type Sfx } from '@/lib/sfx'
 import { toast } from 'sonner'
@@ -155,15 +156,27 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     const id = game.research[game.research.length - 1]
     say.ok(`${RESEARCH[id].name} keşfedildi.`, 'scroll')
   }, [game, empire])
-  const missionCount = (empire?.missions ?? []).length
-  const seenMissions = useRef(missionCount)
+  const lastVoyages = useRef<{ empire: NonNullable<typeof empire>; time: number } | null>(null)
   useEffect(() => {
-    const prev = seenMissions.current
-    seenMissions.current = missionCount
-    if (missionCount === prev) return
-    if (missionCount < prev) play('march')
-    window.dispatchEvent(new CustomEvent('payitaht-city-fx', { detail: missionCount > prev ? 'sail' : 'march' }))
-  }, [missionCount])
+    const forget = () => { lastVoyages.current = null }
+    document.addEventListener('visibilitychange', forget)
+    return () => document.removeEventListener('visibilitychange', forget)
+  }, [])
+  useEffect(() => {
+    if (!empire || !game || document.visibilityState === 'hidden') {
+      lastVoyages.current = null
+      return
+    }
+    const last = lastVoyages.current
+    lastVoyages.current = { empire, time: game.updatedAt }
+    if (!last) return
+    const cues = harbourCues(last.empire, empire, last.time, game.updatedAt)
+    for (const cue of cues) window.dispatchEvent(new CustomEvent('payitaht-city-fx', { detail: cue }))
+    if (landArmyReturned(last.empire, empire, last.time, game.updatedAt)) {
+      play('march')
+      window.dispatchEvent(new CustomEvent('payitaht-city-fx', { detail: 'march' }))
+    }
+  }, [empire, game])
   /** TAŞIMA kipi: hangi bina taşınıyor + o an hedeflenen arsa (✓ ile onaylanır). */
   const [moving, setMoving] = useState<BuildingId | null>(null)
   const [movePlot, setMovePlot] = useState<number | null>(null)
@@ -294,7 +307,9 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   async function restoreSaveFile(file?: File) {
     if (!file) return
     try {
-      const error = importSave(await file.text())
+      const raw = await file.text()
+      lastVoyages.current = null
+      const error = importSave(raw)
       if (error) { say.no(error); return }
       say.ok('Kayıt yedeği geri yüklendi.')
       setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
@@ -473,7 +488,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       {panel === 'settings' && <SettingsPanel empire={empire} run={runOp} warning={warning} native={native}
         pwa={{ installed, installAvailable, install, offlineState, prepareOffline, canPrepareOffline }} notify={notify}
         onBackup={() => void backupSaveFile()} onRestore={file => void restoreSaveFile(file)}
-        onReset={() => { reset(); say.ok('Yeni şehrin kuruldu.') }} onTitle={onTitle} onChangelog={() => openPanel('changelog')} />}
+        onReset={() => { lastVoyages.current = null; reset(); say.ok('Yeni şehrin kuruldu.') }} onTitle={onTitle} onChangelog={() => openPanel('changelog')} />}
     </>}</IkaPage>}
     {warning && <button className="save-warning" onClick={() => openPanel('settings')}>Kayıt uyarısı · Ayrıntıları gör</button>}<Toaster theme="light" position="top-center" visibleToasts={2} duration={2600} gap={6}
       offset={{ top: 'calc(var(--sa-top) + 8px)' }} mobileOffset={{ top: 'calc(var(--sa-top) + 8px)', left: '12px', right: '12px' }} />

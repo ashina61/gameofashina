@@ -11,6 +11,7 @@ import { IDLE_AFTER_MS, setFrameCap, wantedFps } from '@/lib/frame-cap'
 import { liteMode, onLiteChange } from '@/lib/motion'
 import { PEACEFUL_CITY, type SiegeAppearance } from '@/lib/game/siege-appearance'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
+import type { HarbourCue } from '@/lib/game/harbour-cues'
 
 /*
  * TUVAL KÖPRÜSÜ.
@@ -243,9 +244,14 @@ export function CityCanvas({ game, fleet=EMPTY_LIFE_FLEET, showLabels, placing, 
   // Sefer çıkınca/dönünce kabuk 'payitaht-city-fx' olayı yollar (V2 Faz 3.5).
   useEffect(() => {
     const on = (e: Event) => {
-      const kind = (e as CustomEvent<string>).detail
-      if (kind === 'sail') scene.current?.fxSail()
-      else if (kind === 'march') scene.current?.fxMarch()
+      const cue = (e as CustomEvent<HarbourCue | string>).detail
+      if (typeof cue === 'object' && cue && (cue.direction === 'in' || cue.direction === 'out') &&
+        (cue.kind === 'merchant' || cue.kind === 'warship')) scene.current?.fxSail(cue)
+      else if (cue === 'march') scene.current?.fxMarch()
+      else if (cue === 'sail' && localStorage.getItem('payitaht-qa') === '1') {
+        // Existing geometry-only test: not a path used by player commands.
+        scene.current?.fxSail({ direction: 'out', kind: 'merchant', id: 'geometry-test' })
+      }
     }
     window.addEventListener('payitaht-city-fx', on)
     return () => window.removeEventListener('payitaht-city-fx', on)

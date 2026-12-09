@@ -28,3 +28,19 @@ kandiller kalkar. Yeni resim, kayıt alanı veya ağ isteği eklenmez.
 Sabit saat köşeleri: `node --import tsx --test lib/game/sky.test.ts`.
 Derlenmiş oyunda 360/390/430 px, gerçek tercihler ve gündüz/gece görünümü:
 `SKY_CYCLE_QA_URL=http://127.0.0.1:4173/gameofashina/ node tools/sky-cycle-qa.cjs`.
+
+## Liman hareketi
+
+Süs gemileri, şehirdeki boş filoyu göstermeye devam eder. Ayrı sefer
+animasyonu gerçek nakliye emriyle kaynaktan başlar. Yük gemisi hedef limana
+ilk varışta görünür; ambar doluysa boşaltmayı beklerken tekrar tekrar gelmez.
+Ortak ticaret filosu için oyunun kayıtlarında ayrı bir eve dönüş rotası
+yoktur; bu rota canlandırılmaz. Askerî gemi yalnızca mevcut bir seferde
+limandan çıkar ve kayıtlı, sağ kalan bir filo şehre döndüğünde görünür.
+Korsan adacığına ait bir sefer ana limandan gösterilmez; adacık rotası
+bu değişiklikte eklenmemiştir. Ekran geçişi ve yeniden açılış eski yelken
+animasyonunu oynamaz. Az Hareket ve Hafif Mod, oyundaki gerçek seferi değil
+yalnızca kozmetik gemi hareketini durdurur.
+
+Motor: `node --import tsx --test lib/game/harbour-cues.test.ts`.
+Derlenmiş oyunda: `node tools/harbour-cues-qa.cjs` (360, 390, 430 px).

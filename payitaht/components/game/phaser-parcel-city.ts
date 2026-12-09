@@ -14,13 +14,16 @@ import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallSpanDepth, wallTow
 import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
-import { lowMotion } from '@/lib/motion'
+import type { HarbourCue } from '@/lib/game/harbour-cues'
+import { lowMotion, liteMode } from '@/lib/motion'
 import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
 import { paintEntrancePath, pathBounds } from './city/entrance-path'
 
 /** Main game renderer. Engine plot IDs and saved placements never change. */
 export class ParcelCityScene extends CityScene {
   private life?:ParcelLifeLayer
+  private harbourQueue: Array<{ cue: HarbourCue; at: number }> = []
+  private sailing?: Phaser.GameObjects.Image
   private lifeFleet:CityLifeFleet=EMPTY_LIFE_FLEET
   wallTextureKeys:string[]=[]
   private entranceTextureKeys:string[]=[]
@@ -86,6 +89,10 @@ export class ParcelCityScene extends CityScene {
     }
     const cleanup=()=>{
       this.built=false
+      this.harbourQueue = []
+      this.sailing = undefined
+      delete document.documentElement.dataset.parcelDeparture
+      delete document.documentElement.dataset.harbourCue
       this.life?.destroy()
       this.clearWallTextures();this.clearEntranceTextures()
       const target=Phaser.GameObjects.Graphics.TargetCamera
@@ -453,21 +460,50 @@ export class ParcelCityScene extends CityScene {
     }
   }
   setRaidAlert(on:boolean){if(this.raidWanted===on)return;this.raidWanted=on;if(this.built)this.redraw()}
-  fxSail(){
-    if(!this.built||lowMotion())return
-    const port=this.state.buildings.liman>0?parcelPlot(this.state.placement.liman):undefined
-    const outline=port?this.pieces.find(piece=>piece.getData('parcelBuilding')==='liman')?.getData('parcelOutline'):undefined
-    const source=this.textures.get('parcel-ship-a').getSourceImage() as HTMLImageElement
-    const width=HARBOUR_SHIP_WIDTH
-    const route=harbourSailingRoute(port??PARCEL_PLOTS[25],outline,width*source.height/source.width)
-    if(!route)return
-    const ship=this.add.image(route.start.x,route.start.y,'parcel-ship-a').setDepth(route.start.y)
-    ship.setScale(width/ship.width).setFlipX(route.end.x<route.start.x)
-    this.tweens.chain({targets:ship,tweens:[
-      ...(route.via?[{x:route.via.x,y:route.via.y,duration:900}]:[]),
-      {x:route.end.x,y:route.end.y,alpha:0,duration:route.via?2300:3200}],
-      onUpdate:()=>ship.setDepth(ship.y),onComplete:()=>ship.destroy()})
-    if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelDeparture=JSON.stringify(route)
+  fxSail(cue?: HarbourCue) {
+    if (!cue || !this.built || lowMotion() || liteMode() || this.harbourQueue.length >= 3) return
+    this.harbourQueue.push({ cue, at: performance.now() })
+  }
+  private stepSailing() {
+    if (!this.sailing && !this.harbourQueue.length) return
+    if (lowMotion() || liteMode() || document.visibilityState === 'hidden') {
+      this.harbourQueue = []
+      if (this.sailing) {
+        this.tweens.killTweensOf(this.sailing)
+        this.sailing.destroy()
+        this.sailing = undefined
+      }
+      return
+    }
+    if (this.sailing || !this.harbourQueue.length) return
+    const now = performance.now()
+    while (this.harbourQueue.length && now - this.harbourQueue[0].at > 7500) this.harbourQueue.shift()
+    const next = this.harbourQueue.shift()
+    if (!next || this.state.buildings.liman < 1) return
+    const port = parcelPlot(this.state.placement.liman)
+    const outline = this.pieces.find(piece => piece.getData('parcelBuilding') === 'liman')?.getData('parcelOutline')
+    if (!port || !outline?.length) return
+    const { cue } = next
+    const texture = cue.kind === 'merchant' ? 'parcel-ship-a' : 'parcel-ship-b'
+    const source = this.textures.get(texture).getSourceImage() as HTMLImageElement
+    const width = HARBOUR_SHIP_WIDTH
+    const lane = harbourSailingRoute(port, outline, width * source.height / source.width)
+    if (!lane) return
+    const inbound = cue.direction === 'in'
+    const route = inbound ? { start: lane.end, via: lane.via, end: lane.start } : lane
+    const ship = this.sailing = this.add.image(route.start.x, route.start.y, texture).setDepth(route.start.y)
+    ship.setScale(width / ship.width).setFlipX(route.end.x < route.start.x).setAlpha(inbound ? 0 : 1)
+    this.tweens.chain({ targets: ship, tweens: [
+      ...(route.via ? [{
+        x: route.via.x, y: route.via.y, duration: inbound ? 2300 : 900, alpha: 1,
+      }] : []),
+      { x: route.end.x, y: route.end.y, alpha: inbound ? 1 : 0, duration: route.via ? inbound ? 900 : 2300 : 3200 },
+    ], onUpdate: () => ship.setDepth(ship.y),
+    onComplete: () => { ship.destroy(); this.sailing = undefined } })
+    if (localStorage.getItem('payitaht-qa') === '1') {
+      document.documentElement.dataset.harbourCue = JSON.stringify({ ...cue, ...route, plot: port.index })
+      if (!inbound) document.documentElement.dataset.parcelDeparture = JSON.stringify(route)
+    }
   }
   fxMarch(){if(!this.built||lowMotion())return;const road=CITY_ROADS[1];for(let i=0;i<5;i++){
     const figure=this.add.image(road[5].x-i*6,road[5].y,'parcel-citizen').setOrigin(.5,1).setDisplaySize(10,25).setDepth(road[5].y)
@@ -475,6 +511,7 @@ export class ParcelCityScene extends CityScene {
   }}
   update(time:number,delta:number){
     super.update(time,delta)
+    this.stepSailing()
     this.life?.update(Math.min(delta,100)/1000)
   }
   markReady(){
