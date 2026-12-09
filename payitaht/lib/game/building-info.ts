@@ -6,9 +6,10 @@
  * değer ile oyunun gerçekten uyguladığı değer asla ayrışmaz.
  */
 import {
-  BUILDING_EFFECTS, UNITS, UNIT_IDS, WORKERS_PER_LEVEL, capacity, contentment, corruption, counterSpy, drillBonus, exchangeLimit, exchangeRate, housing,
-  merchantBuyPrice, merchantLimit, merchantSellPrice, offlineCapHours, tradeCapacity, wallDefense, type BuildingId, type Game, formatRate,
+  BUILDING_EFFECTS, MAX_LEVEL, UNITS, UNIT_IDS, WORKERS_PER_LEVEL, actionPoints, capacity, clampForest, clampMiners, clampPriests, contentment, corruption, counterSpy, drillBonus, exchangeLimit, exchangeRate, housing,
+  landPlotsOpen, maxPopulation, merchantBuyPrice, merchantLimit, merchantSellPrice, offlineCapHours, rates, tradeCapacity, wallDefense, workerCapacity, type BuildingId, type Game, formatRate,
 } from './engine'
+import { completedBuildingLevel } from './core/rules'
 import { himmetCap, himmetRate, patronSlots } from './guilds'
 import { lutufCap, lutufRate } from './gods'
 import { showContentment, showCooldownMs, showFavor } from './theatre'
@@ -17,6 +18,68 @@ export type EffectLine = { label: string; value: string }
 
 const pct = (x: number) => `%${Math.round(x * 100)}`
 const num = (x: number) => Math.round(x).toLocaleString('tr-TR')
+
+export const SUMMARY_BUILDINGS = ['divan', 'ambar', 'kereste', 'medrese', 'konut'] as const
+type SummaryBuilding = (typeof SUMMARY_BUILDINGS)[number]
+
+export function isSummaryBuilding(id: BuildingId): id is SummaryBuilding {
+  return (SUMMARY_BUILDINGS as readonly BuildingId[]).includes(id)
+}
+
+export type UpgradeMetric = { label: string; now: number; next: number; unit: string }
+export type UpgradeReturn = { metrics: UpgradeMetric[]; note?: string }
+
+export function formatUpgradeValue(value: number, unit: string) {
+  return `${formatRate(value)}${unit ? ` ${unit}` : ''}`
+}
+
+/** Current city conditions, with this building's next completed level only. No elapsed-time or save mutation. */
+export function upgradeReturn(game: Game, id: BuildingId): UpgradeReturn | null {
+  if (!isSummaryBuilding(id) || game.buildings[id] >= MAX_LEVEL[id]) return null
+  const next: Game = {
+    ...game, ...completedBuildingLevel(game, id),
+    mine: { ...game.mine }, forest: { ...game.forest }, temple: { ...game.temple },
+  }
+  next.mine.miners = clampMiners(next)
+  next.forest.workers = clampForest(next)
+  next.temple.priests = clampPriests(next)
+  const row = (label: string, current: number, after: number, unit = ''): UpgradeMetric => ({ label, now: current, next: after, unit })
+  const headroom = row('Barınma kapasitesi', housing(game), housing(next), 'kişi')
+  const population = row('Nüfus tavanı', maxPopulation(game), maxPopulation(next), 'kişi')
+  const housingNote = population.next === population.now && headroom.next > headroom.now
+    ? 'Barınma artar, ama huzur artmadıkça nüfus tavanı değişmez.' : undefined
+  switch (id) {
+    case 'divan': {
+      const plots = row('Açık kara arsası', landPlotsOpen(game), landPlotsOpen(next), 'arsa')
+      return { metrics: [
+        ...(plots.next > plots.now ? [plots, headroom, population] : [headroom, population]),
+        row('Diğer binaların seviye sınırı', game.buildings.divan + 1, next.buildings.divan + 1),
+        row('Sefer hakkı', actionPoints(game), actionPoints(next)),
+      ], note: housingNote }
+    }
+    case 'konut': return { metrics: [
+      headroom, population, row('Net akçe geliri', rates(game).gold, rates(next).gold, 'akçe/dk'),
+    ], note: housingNote }
+    case 'ambar': return { metrics: [
+      row('Mal başına kapasite', capacity(game), capacity(next)),
+      row('Çevrimdışı üretim sınırı', offlineCapHours(game), offlineCapHours(next), 'saat'),
+    ] }
+    case 'kereste':
+    case 'medrese': {
+      const resource = id === 'kereste' ? 'wood' : 'knowledge'
+      const stock = game.resources[resource]
+      const before = rates(game), after = rates(next)
+      const note = stock >= capacity(next) ? 'Stok dolu: yer açılmadan üretim birikmez.'
+        : Math.abs(before[resource] - after[resource]) < 1e-9 ? 'İşçi yeri açılır; bu kadroyla üretim artmaz.' : undefined
+      return { metrics: [
+        row(id === 'kereste' ? 'Kereste üretim hızı' : 'İlim üretim hızı', before[resource], after[resource], id === 'kereste' ? 'kereste/dk' : 'ilim/dk'),
+        row(id === 'kereste' ? 'Oduncu yeri' : 'Âlim yeri', workerCapacity(game, id), workerCapacity(next, id), 'kişi'),
+        row('Çalışan kişi', game.workers[id], next.workers[id], 'kişi'),
+        ...(id === 'medrese' ? [row('Net akçe geliri', before.gold, after.gold, 'akçe/dk')] : []),
+      ], note }
+    }
+  }
+}
 
 /** `level` seviyesindeki yapının etkileri. */
 export function effectLines(game: Game, id: BuildingId, level: number): EffectLine[] {
