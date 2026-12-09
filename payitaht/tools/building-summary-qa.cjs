@@ -21,7 +21,7 @@ async function main() {
     g.buildings[id] = id === 'divan' ? 5 : 2
   }
   g.resources = {gold: 1200, wood: 1000, knowledge: 80}
-  g.luxury = {mermer: 1000, kristal: 200, kahve: 200, kukurt: 200}
+  g.luxury = {mermer: 1000, kristal: 4300, kahve: 200, kukurt: 200}
   g.claimed = OBJECTIVES.map(o => o.id)
   g.workers.kereste = 4; g.workers.medrese = 2
   const browser = await chromium.launch({ executablePath:process.env.QA_CHROME_PATH, args:['--no-sandbox','--enable-unsafe-swiftshader'] })
@@ -52,7 +52,7 @@ async function main() {
           const metricLabels = { divan:'Nüfus', ambar:'en dolu stok', kereste:'Kereste üretimi', medrese:'İlim üretimi', konut:'Boş barınma' }
           assert.ok((await metric.innerText()).includes(metricLabels[id]), id+' concrete city status missing')
           const number = n => Math.floor(n).toLocaleString('tr-TR')
-          if (id === 'ambar') assert.equal(await metric.locator('strong').innerText(), number(current.resources.gold)+' / '+number(capacity(current)))
+          if (id === 'ambar') assert.equal(await metric.locator('strong').innerText(), number(current.luxury.kristal)+' / '+number(capacity(current)))
           if (id === 'konut') assert.equal(await metric.locator('strong').innerText(), number(Math.max(0,housing(current)-population(current)))+' yer')
           const inFirstView = locator => locator.evaluate(el => {
             const r=el.getBoundingClientRect(), s=el.closest('.bp-scroll').getBoundingClientRect()
