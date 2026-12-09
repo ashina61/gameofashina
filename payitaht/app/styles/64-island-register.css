@@ -169,9 +169,9 @@
    selectable footprints, not a second layer of scenery. */
 .island-view[data-island="mercan"] [data-painted-landmark] > .island-label {
   padding: 2px 6px;
-  border-color: #d2b87e80;
-  background: #262c23e8;
-  box-shadow: 0 1px 3px #10221d99;
+  border-color: #d2b87e55;
+  background: #243024db;
+  box-shadow: 0 1px 2px #10221d66;
 }
 .island-view[data-island="mercan"] [data-painted-landmark]:is(:hover,:focus-visible) > .island-label { background: #3d3c26; }
 .island-view[data-island="mercan"] [data-painted-landmark="forest"] { --merc-marker-height: 48px; }
@@ -224,5 +224,8 @@
   text-shadow: none;
 }
 .island-view[data-island="mercan"] .island-map-viewport {
-  background: radial-gradient(ellipse at 50% 54%, #108ba8 9%, #076d96 78%, #085e83 100%);
+  /* A soft teal veil keeps the sea texture continuous without competing with landmarks. */
+  background: linear-gradient(150deg, #2b85924d, #174f75a6),
+    url('../../public/images/game/terrain/world-sea.webp') center / cover;
+  background-color: #17677b;
 }
