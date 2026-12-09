@@ -30,7 +30,7 @@ async function main(){
     assert.equal(closed.header,106);assert.equal(closed.overflow,false);assert.equal(await page.locator('.ika-chip:visible').count(),4)
     assert.equal(await page.locator('.city-shortcuts button:visible').count(),0);assert.equal(await page.locator('.city-activity:visible').count(),0)
     await page.getByRole('button',{name:'Kaynak ayrıntılarını aç',exact:true}).click();await page.clock.runFor(200)
-    assert.equal(await page.locator('.ika-chip:visible').count(),6);assert.equal((await measure(page)).header,208);for(const [key,value] of Object.entries(await page.evaluate(()=>JSON.parse(document.documentElement.dataset.parcelCamera))))assert.ok(Math.abs(value-camera[key])<1e-6,`resource disclosure changed camera ${key}`)
+    assert.equal(await page.locator('.ika-chip:visible').count(),6);assert.equal((await measure(page)).header,closed.header,'resource details must not shrink the city');for(const [key,value] of Object.entries(await page.evaluate(()=>JSON.parse(document.documentElement.dataset.parcelCamera))))assert.ok(Math.abs(value-camera[key])<1e-6,`resource disclosure changed camera ${key}`)
     await page.screenshot({path:path.join(out,`resources-${width}.png`)})
     await page.keyboard.press('Escape');await page.clock.runFor(150);assert.equal(await page.getByRole('button',{name:'Kaynak ayrıntılarını aç'}).getAttribute('aria-expanded'),'false')
     await page.getByRole('button',{name:'Kaynak ayrıntılarını aç'}).click();await page.clock.runFor(100);await page.goBack();await page.clock.runFor(150);assert.equal(await page.locator('.ika-chip:visible').count(),4)

@@ -216,6 +216,16 @@ async function main() {
     await page.getByRole('button', { name: new RegExp('^Şehir: ' + CITY) }).waitFor()
     assert.equal(await savedCity(page), CITY)
     record('City persists after process stop and restart')
+    await page.getByRole('button',{name:'Kaynak ayrıntılarını aç',exact:true}).click()
+    const resources = page.getByRole('region',{name:'Kaynak ayrıntıları',exact:true})
+    await resources.waitFor()
+    assert.equal(await resources.locator('.hud-resource-rates dd').count(),4)
+    await page.waitForFunction(() => history.state?.payitaht === 1)
+    shell('input','keyevent','KEYCODE_BACK')
+    await resources.waitFor({state:'hidden'})
+    assert.equal(await page.locator('.ika-stock-open:visible').count(),4)
+    record('Android Back closes the resource details without leaving the saved city')
+
 
     await page.locator('[data-nav=island]').click()
     await page.getByLabel('Ada seç', { exact: true }).selectOption('hisarada')

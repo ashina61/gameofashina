@@ -20,6 +20,7 @@
  */
 const fs = require('node:fs/promises')
 const path = require('node:path')
+const { checkResourceBar } = require('./resource-bar-qa.cjs')
 const { chromium } = require('playwright')
 const { START_BUTTON, qaOrigin } = require('./lib/qa.cjs')
 
@@ -273,4 +274,4 @@ async function main() {
   }
 }
 
-main().catch(e => { console.error(e); process.exitCode = 1 })
+main().then(() => checkResourceBar()).catch(e => { console.error(e); process.exitCode = 1 })

@@ -93,6 +93,8 @@ export function IkaTopBar({ game, empire, news, modes, activeAdvisor, resourcesO
     }
     const resize = new ResizeObserver(update)
     resize.observe(bar)
+    const sample = bar.querySelector('.ika-chip b')
+    if (sample) resize.observe(sample)
     const mutation = new MutationObserver(update)
     mutation.observe(bar, { subtree: true, attributes: true, attributeFilter: ['style'] })
     update()
@@ -107,6 +109,7 @@ export function IkaTopBar({ game, empire, news, modes, activeAdvisor, resourcesO
     return () => { document.removeEventListener('click', outside); document.removeEventListener('keydown', escape, true) }
   }, [resourcesOpen, setResourcesOpen])
   const full = fullResources(game)
+  const storageLimit = capacity(game)
 
   const [stockFx, setStockFx] = useState<Partial<Record<StockFxKey, StockFx>>>({})
   const fxStamp = useRef(0)
@@ -148,7 +151,7 @@ export function IkaTopBar({ game, empire, news, modes, activeAdvisor, resourcesO
     { key: 'gold', icon: <AkceArt />, value: compact(game.resources.gold), num: game.resources.gold, sub: `${formatRate(r.gold, true)}/dk`, negative: r.gold < 0, label: full.includes('gold') ? t.hud.storageFull(RESOURCE_NAMES.gold) : RESOURCE_NAMES.gold, full: full.includes('gold') },
     { key: 'wood', icon: <KeresteArt />, value: compact(game.resources.wood), num: game.resources.wood, sub: `${formatRate(r.wood, true)}/dk`, negative: r.wood < 0, label: full.includes('wood') ? t.hud.storageFull('Kereste') : 'Kereste', full: full.includes('wood') },
     { key: 'knowledge', icon: <IlimArt />, value: compact(game.resources.knowledge), num: game.resources.knowledge, sub: `${formatRate(r.knowledge, true)}/dk`, negative: r.knowledge < 0, label: full.includes('knowledge') ? t.hud.storageFull('İlim') : 'İlim', full: full.includes('knowledge') },
-    { key: 'lux', icon: <LuxIcon />, value: compact(game.luxury[lux]), num: game.luxury[lux], sub: `${formatRate(luxRate, true)}/dk`, negative: luxRate < 0, label: LUXURY_NAMES[lux] },
+    { key: 'lux', icon: <LuxIcon />, value: compact(game.luxury[lux]), num: game.luxury[lux], sub: `${formatRate(luxRate, true)}/dk`, negative: luxRate < 0, label: LUXURY_NAMES[lux], full: game.luxury[lux] >= storageLimit * .995 },
     { key: 'pop', icon: <NufusArt />, value: `${compact(population(game))}`, sub: `${formatRate(growthRate(game), true)}/dk`, label: population(game) >= maxPopulation(game) ? t.hud.housingFull : t.hud.population, cap: population(game) >= maxPopulation(game) },
     { key: 'ap', icon: <HamleArt />, value: `${empire && city ? actionPoints(game) - actionsInUse(empire, city.id) : actionPoints(game)}`, sub: `/${actionPoints(game)}`, label: 'Sefer hakkı' },
   ]
@@ -195,24 +198,45 @@ export function IkaTopBar({ game, empire, news, modes, activeAdvisor, resourcesO
         </button>)}
       </nav>
     </div>
-    <div id="hud-resources" ref={resourceBar} className={cn('ika-res', largeText && 'ika-res-large')} role="group" aria-label={`Kaynaklar, ambar ${compact(capacity(game))}`}>
-      {chips.map((c, index) => {
+    <div ref={resourceBar} className={cn('ika-res', largeText && 'ika-res-large')} role="group" aria-label="Şehrin anlık kaynakları">
+      {chips.slice(0, 4).map(c => {
         const fx = stockFx[c.key as StockFxKey]
-        return <span key={c.key} className={cn('ika-chip', index < 4 ? 'ika-stock' : 'ika-status', c.full && 'ika-chip-full', c.cap && 'ika-chip-cap', c.negative && 'ika-chip-negative')} hidden={!resourcesOpen && index >= 4} data-lux={c.key === 'lux' ? lux : undefined} data-k={c.key} title={c.label}>
-          <button className="ika-stock-open" type="button" onClick={() => { setResourcesOpen(false); onEconomy() }} aria-label={`${c.label}: ${c.value}${c.sub ? `, ${c.sub}` : ''}. Üretim defterini aç`}>
+        const name = c.label.split(' (')[0]
+        return <span key={c.key} className={cn('ika-chip ika-stock', c.full && 'ika-chip-full', c.negative && 'ika-chip-negative')} data-lux={c.key === 'lux' ? lux : undefined} data-k={c.key} title={c.full ? t.hud.storageFull(name) : name}>
+          <button className="ika-stock-open" type="button" onClick={() => { setResourcesOpen(false); onEconomy() }} aria-label={`${name}: ${c.value}${c.full ? ', ambar dolu' : ''}. Üretim defterini aç`}>
             <i aria-hidden="true">{c.icon}</i>
-            <span className="ika-resource-label" aria-hidden="true">{c.key === 'pop' ? 'Nüfus' : c.label.split(' (')[0]}</span>
-            <span className="ika-chip-num">{c.num !== undefined ? <CountUp value={Math.floor(c.num)} format={compact} /> : <b>{c.value}</b>}{c.sub && <small>{c.sub}</small>}</span>
+            <span className="ika-resource-label" aria-hidden="true">{name}</span>
+            <span className="ika-chip-num"><CountUp value={Math.floor(c.num ?? 0)} format={compact} /></span>
+            {c.full && <span className="hud-stock-full-mark" aria-hidden="true">!</span>}
           </button>
           {fx && <em key={fx.stamp} className={cn('ika-chip-delta', fx.value > 0 ? 'is-plus' : 'is-minus')} aria-hidden="true">
             {fx.value > 0 ? '+' : '−'}{compact(Math.abs(fx.value))}
           </em>}
-          {(c.full || c.cap) && <span className="ika-chip-flag" aria-hidden="true">!</span>}
-          <span className="sr-only ika-resource-name">{c.label}</span>
+          <span className="sr-only ika-resource-name">{name}</span>
         </span>
       })}
-      <button type="button" className="resource-disclosure" aria-label={resourcesOpen ? 'Kaynak ayrıntılarını kapat' : 'Kaynak ayrıntılarını aç'} aria-expanded={resourcesOpen} aria-controls="hud-resources" onClick={() => setResourcesOpen(!resourcesOpen)}><span aria-hidden="true">{resourcesOpen ? 'Daha az' : '···'}</span></button>
+      <button type="button" className="resource-disclosure" title="Kaynak ayrıntıları" aria-label={resourcesOpen ? 'Kaynak ayrıntılarını kapat' : 'Kaynak ayrıntılarını aç'} aria-expanded={resourcesOpen} aria-controls="hud-resource-details" onClick={() => setResourcesOpen(!resourcesOpen)}>
+        <ChevronDown aria-hidden="true" size={15} /><span aria-hidden="true">Detay</span>
+      </button>
     </div>
+    <section className="hud-resource-details" id="hud-resource-details" aria-labelledby="hud-resource-heading" hidden={!resourcesOpen}>
+      <h2 id="hud-resource-heading">Kaynak ayrıntıları</h2>
+      <p>Ambar sınırı: <strong>{storageLimit.toLocaleString('tr-TR')}</strong> / kaynak</p>
+      <dl className="hud-resource-rates">
+        {chips.slice(0, 4).map(c => <div key={c.key} data-stock={c.key}>
+          <dt>{c.label.split(' (')[0]}{c.full && <small>Ambar dolu</small>}</dt>
+          <dd data-negative={!!c.negative}>{c.sub}</dd>
+        </div>)}
+      </dl>
+      <div className="hud-resource-status">
+        {chips.slice(4).map(c => <span key={c.key} className={cn('ika-chip ika-status', c.cap && 'ika-chip-cap')} data-k={c.key}>
+          <button type="button" className="ika-stock-open" onClick={() => { setResourcesOpen(false); onEconomy() }} aria-label={`${c.key === 'pop' ? 'Nüfus' : c.label}: ${c.value}, ${c.sub}${c.cap ? ', konutlar dolu' : ''}. Üretim defterini aç`}>
+            <i aria-hidden="true">{c.icon}</i><span className="ika-resource-label">{c.key === 'pop' ? 'Nüfus' : c.label}</span>
+            <span className="ika-chip-num"><b>{c.value}</b><small>{c.sub}</small></span>
+          </button>
+        </span>)}
+      </div>
+    </section>
   </header>
 }
 
