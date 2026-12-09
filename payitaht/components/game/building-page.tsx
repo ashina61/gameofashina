@@ -26,6 +26,7 @@ import { GameButton } from './game-button'
 import { CostTokens } from './stat-kit'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
+import { formatUpgradeValue, isSummaryBuilding, SUMMARY_BUILDINGS, upgradeReturn } from '@/lib/game/building-info'
 import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
 import { BuildingVisualProgress } from './building-visual-progress'
 import {
@@ -107,12 +108,7 @@ export function UpgradeDock({ game, id, onBuild, compact = false }: { game: Game
   </div>
 }
 
-const SUMMARY_BUILDINGS = ['divan', 'ambar', 'kereste', 'medrese', 'konut'] as const
 type SummaryBuilding = (typeof SUMMARY_BUILDINGS)[number]
-
-function isSummaryBuilding(id: BuildingId): id is SummaryBuilding {
-  return (SUMMARY_BUILDINGS as readonly BuildingId[]).includes(id)
-}
 
 function BuildingSummary({ game, id, onBuild }: { game: Game; id: SummaryBuilding; onBuild: () => void }) {
   const level = game.buildings[id]
@@ -124,11 +120,17 @@ function BuildingSummary({ game, id, onBuild }: { game: Game; id: SummaryBuildin
     medrese: `Şehrin ilim üretimi: ${formatRate(flow?.knowledge ?? 0)} / dk`,
     konut: `Şehrin barınma kapasitesi: ${num(housing(game))} kişi`,
   }
+  const forecast = upgradeReturn(game, id)
+  const gain = forecast?.metrics[0]
   return <section className="bp-summary" aria-label="Bina özeti">
     <header>
       <b>{level > 0 ? `Seviye ${level}` : 'Henüz kurulmadı'}</b>
       <p>{level > 0 ? status[id] : BUILDINGS[id].description}</p>
     </header>
+    {gain && <div className="bp-return" aria-label="Sonraki seviye getirisi">
+      <span>{gain.label}</span><b>{formatUpgradeValue(gain.now, '')} → {formatUpgradeValue(gain.next, gain.unit)}</b>
+      {forecast?.note && <small>{forecast.note}</small>}
+    </div>}
     <UpgradeDock game={game} id={id} onBuild={onBuild} compact />
   </section>
 }

@@ -6,6 +6,7 @@ require('tsx/cjs')
 const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
 const { BUILDINGS, OBJECTIVES, RESOURCE_NAMES, LUXURY_NAMES, cost, luxuryCost, duration, freePlotsFor, buildReason } = require('../lib/game/engine.ts')
+const { formatUpgradeValue, upgradeReturn } = require('../lib/game/building-info.ts')
 const { skipGuide, seedSave, enterGame, qaOrigin, SAVE_KEY } = require('./lib/qa.cjs')
 
 async function main() {
@@ -45,6 +46,11 @@ async function main() {
           assert.match(await summary.locator('header').innerText(), new RegExp('Seviye '+g.buildings[id]))
           const button = summary.locator('.bp-upgrade-button')
           const current = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game, SAVE_KEY)
+          const preview = upgradeReturn(current,id), gain = preview.metrics[0]
+          await summary.locator('.bp-return').waitFor()
+          assert.equal(await summary.locator('.bp-return > span').innerText(), gain.label)
+          assert.equal(await summary.locator('.bp-return > b').innerText(), formatUpgradeValue(gain.now,'')+' → '+formatUpgradeValue(gain.next,gain.unit))
+          if (preview.note) assert.equal(await summary.locator('.bp-return > small').innerText(),preview.note)
           const numbers = {...cost(current,id),...luxuryCost(current,id)}
           const expected = Object.fromEntries(Object.entries(numbers).filter(([,n])=>n>0).map(([k,n])=>[RESOURCE_NAMES[k]??LUXURY_NAMES[k],Math.floor(n)]))
           const shown = await summary.locator('.bp-costs li').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.title,Number(row.querySelector('strong').textContent.replace(/\D/g,''))])))
