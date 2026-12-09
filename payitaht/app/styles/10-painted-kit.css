@@ -122,7 +122,6 @@
 .game-shell .ika-chip b { font-size: .6875rem; }
 .game-shell .ika-chip small { font-size: .6875rem; letter-spacing: -.3px; }
 .game-shell .ika-chip-num { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.game-shell .ika-chip-flag { top: -3px; right: 0; }
 .game-shell .map-top-tools { top: auto; right: auto; left: 8px; bottom: calc(var(--ika-nav) + 110px); flex-direction: row; gap: 6px; }
 .game-shell .map-top-tools button, .city-shortcuts button { border-radius: 50%; background: var(--c-wood-dark) var(--art-medal-frame) center / 100% 100%; }
 .city-shortcuts { position: fixed; z-index: 4; top: calc(var(--ika-top) + 35px); right: 8px; display: flex; flex-direction: column; gap: 10px; }
