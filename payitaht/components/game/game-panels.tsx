@@ -13,7 +13,7 @@ import { CostDisplay, JobProgress } from './game-widgets'
 import { BUILDINGS, MAX_LEVEL, RESEARCH, RESEARCH_IDS, RESEARCH_BRANCHES, UNITS, UNIT_IDS, activeJob, cargoCapacity, cityDefense, cost, duration, buildReason, power, rates, recruitReason, researchReason, scientistCount, scientistUpkeepPerMinute, idleWorkers, soldiers, takesPlot, tradeCapacity, unitCost, unitDuration, wallDefense, type BuildingId, type ResearchId, type ResearchBranch, type UnitId, type Game, formatRate } from '@/lib/game/engine'
 import { asset } from '@/lib/asset'
 import { luxuryCost, unitLuxuryCost } from '@/lib/game/engine'
-import { effectLines } from '@/lib/game/building-info'
+import { effectLines, formatUpgradeValue, upgradeReturn } from '@/lib/game/building-info'
 import { firstSessionStep } from '@/lib/game/first-session'
 import { FIELD_ROW_NAMES, ROLE_NAMES } from '@/lib/game/glossary'
 import { Term } from './term'
@@ -405,6 +405,13 @@ export { IslandPanel } from './island-register'
 
 /** Seviye etkisi: şu anki seviye ve bir sonraki seviyede ne değişir. */
 export function BuildingEffects({ game, id, level, max }: { game: Game; id: BuildingId; level: number; max: number }) {
+  const forecast = upgradeReturn(game, id)
+  if (forecast) return <section className="building-effects sk-effects" aria-label="Seviye etkisi">
+    <p className="bp-note">Yükseltme bittiğinde, şehrin mevcut koşullarıyla.</p>
+    {forecast.metrics.map(row => <NowNext key={row.label} label={row.label} now={formatUpgradeValue(row.now, row.unit)}
+      next={formatUpgradeValue(row.next, row.unit)} nowLabel={level > 0 ? `Sv. ${level}` : 'Kurulmadı'} nextLabel={`Sv. ${level + 1}`} />)}
+    {forecast.note && <p className="bp-note">{forecast.note}</p>}
+  </section>
   const now = level > 0 ? effectLines(game, id, level) : []
   const next = level < max ? effectLines(game, id, level + 1) : []
   const rows = (next.length ? next : now).map((line, i) => ({ label: line.label, now: now[i]?.value ?? '—', next: next[i]?.value }))
