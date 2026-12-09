@@ -6,9 +6,9 @@ import { Minus, Plus, RotateCcw } from './ui-art'
 export type MapCamera = { left: number; top: number; scale: number }
 
 /** Only the map artwork moves; controls and the surrounding game UI stay fixed. */
-export function MapViewport({ children, width, height, fitWidth = false, fitContain = false, className = '', viewportRef, initialCamera }: {
+export function MapViewport({ children, width, height, fitWidth = false, fitContain = false, className = '', viewportRef, initialCamera, openingScale = 1 }: {
   children: ReactNode; width: number; height: number; fitWidth?: boolean; fitContain?: boolean
-  className?: string; viewportRef?: RefObject<HTMLDivElement | null>; initialCamera?: MapCamera
+  className?: string; viewportRef?: RefObject<HTMLDivElement | null>; initialCamera?: MapCamera; openingScale?: number
 }) {
   const localRef = useRef<HTMLDivElement>(null)
   const ref = viewportRef ?? localRef
@@ -19,7 +19,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
 
   useEffect(() => {
     const el = ref.current!, space = spacer.current!, art = content.current!
-    let scale = initialCamera?.scale ?? 1, baseWidth = width, baseHeight = height, moved = false
+    let scale = initialCamera?.scale ?? openingScale, baseWidth = width, baseHeight = height, moved = false
     const points = new Map<number, { x: number; y: number }>()
     let last: { x: number; y: number; gap: number } | null = null
     const draw = () => {
@@ -40,13 +40,21 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     }
     zoom.current = factor => zoomAt(scale * factor, el.clientWidth / 2, el.clientHeight / 2)
     reset.current = () => zoomAt(1, el.clientWidth / 2, el.clientHeight / 2)
-    const resize = new ResizeObserver(() => {
+    const measure = () => {
       if (fitWidth || fitContain) { baseWidth = Math.min(560, el.clientWidth, fitContain ? el.clientHeight * width / height : Infinity); baseHeight = baseWidth * height / width }
       draw()
-    })
+    }
+    const resize = new ResizeObserver(measure)
     resize.observe(el)
-    draw()
-    if (initialCamera) { el.scrollLeft = initialCamera.left; el.scrollTop = initialCamera.top }
+    if (openingScale !== 1 && !initialCamera) {
+      measure()
+      // A slightly closer island opens on its centre, not against the left edge.
+      el.scrollLeft = Math.max(0, (baseWidth * scale - el.clientWidth) / 2)
+      el.scrollTop = Math.max(0, (baseHeight * scale - el.clientHeight) / 2)
+    } else {
+      draw()
+      if (initialCamera) { el.scrollLeft = initialCamera.left; el.scrollTop = initialCamera.top }
+    }
     const sample = () => {
       const [a, b] = [...points.values()]
       if (!a) return null
@@ -99,7 +107,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       el.removeEventListener('click', click, true)
       el.removeEventListener('wheel', wheel)
     }
-  }, [width, height, fitWidth, fitContain, ref, initialCamera])
+  }, [width, height, fitWidth, fitContain, ref, initialCamera, openingScale])
 
   return <div className={`map-viewport-frame ${className}`}>
     <div className="map-viewport" ref={ref}>

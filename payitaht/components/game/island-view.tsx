@@ -88,7 +88,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         </small></label>
       <GameButton size="sm" variant="outline" onClick={onReports}><ScrollText aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Raporlar{unread > 0 ? ` · ${unread}` : ''}</span></GameButton>
     </div>
-    <MapViewport key={island.id} width={layout.size[0]} height={mapHeight} fitContain className="island-map-viewport">
+    <MapViewport key={island.id} width={layout.size[0]} height={mapHeight} fitContain openingScale={paintedLandmarks ? 1.08 : 1} className="island-map-viewport">
     <div className="island-map">
       <img className="island-bg" src={asset(`/images/game/islands/${island.id}.webp`)} alt="" width={layout.size[0]} height={mapHeight} />
       {city && <button className="island-spot island-city" data-coastal-site={coast?.id} style={coast ? locate(coast.at) : place('city')} onClick={() => onSelectCity(city.id)} aria-label={`${city.name} şehri`}>

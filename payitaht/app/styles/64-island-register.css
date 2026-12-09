@@ -195,8 +195,9 @@
   justify-content: flex-end;
 }
 .island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) > img {
-  width: 40px;
-  height: 30px;
+  /* Compensate for the closer opening view; do not enlarge the town art. */
+  width: 37px;
+  height: 28px;
   filter: saturate(.78) brightness(.92) drop-shadow(0 1px 1px #322b206e);
 }
 .island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival)::before {

@@ -26,6 +26,16 @@ async function check(browser, width) {
     await page.getByRole('region', { name: 'Sahil Adası ada görünümü', exact: true }).getByLabel('Ada seç').selectOption('mercan')
     const island = page.getByRole('region', { name: 'Mercan Adası ada görünümü', exact: true })
     await island.waitFor()
+    const viewport = island.locator('.map-viewport')
+    await viewport.locator('xpath=self::*[@data-map-scale="1.08"]').waitFor()
+    await page.waitForFunction(() => {
+      const el = document.querySelector('.island-view[data-island="mercan"] .map-viewport')
+      if (!el) return false
+      const box = el.getBoundingClientRect()
+      const map = el.querySelector('.island-bg').getBoundingClientRect()
+      return map.width > box.width * 1.07 &&
+        Math.abs((box.left + box.right) / 2 - (map.left + map.right) / 2) < 2
+    })
     const artSize = await island.locator('img.island-bg').evaluate(async img => {
       await img.decode()
       return [img.naturalWidth, img.naturalHeight]
@@ -97,6 +107,19 @@ async function check(browser, width) {
         await page.screenshot({ path: 'visual-review/island-geography/mercan-360-label-free.png' })
         await hideLabels.evaluate(node => node.remove())
       }
+    }
+    if (width === 430) {
+      await island.getByRole('button', { name: 'Harita yakınlaştırmasını sıfırla' }).tap()
+      await viewport.locator('xpath=self::*[@data-map-scale="1"]').waitFor()
+      // The DOM scale is set before the browser paints the fitted frame.
+      await page.waitForFunction(() => {
+        const el = document.querySelector('.island-view[data-island="mercan"] .map-viewport')
+        if (!el) return false
+        const box = el.getBoundingClientRect()
+        const map = el.querySelector('.island-bg').getBoundingClientRect()
+        return map.left >= box.left - 1 && map.right <= box.right + 1 &&
+          map.top >= box.top - 1 && map.bottom <= box.bottom + 1
+      })
     }
     const cityCount = () => page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities.length)
     const before = await cityCount()
