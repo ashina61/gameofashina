@@ -1,4 +1,4 @@
-import { activeJob, clampWorkers, population, UNITS, UNIT_IDS, type BuildingId, type Game, type UnitId } from './engine'
+import { activeJob, capacity, clampWorkers, population, UNITS, UNIT_IDS, type BuildingId, type Game, type UnitId } from './engine'
 import { activeCity, type Empire } from './empire'
 import { availableUnits } from './expeditions'
 import { CITY_ROADS, parcelPlot, type ParcelPoint } from './city-map/parcel-city'
@@ -64,7 +64,7 @@ export function sampleLifePath(path:LifePath,distance:number){
  const along=reverse?period-phase:phase
  let i=1;while(i<path.ends.length-1&&path.ends[i]<along)i++
  const a=path.points[i-1],b=path.points[i],t=(along-path.ends[i-1])/(path.ends[i]-path.ends[i-1])
- return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,left:reverse?b.x>a.x:b.x<a.x}
+ return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,left:reverse?b.x>a.x:b.x<a.x,outbound:phase<path.length}
 }
 
 /** Presentation only. It never changes jobs, workforce, production, combat or saves. */
@@ -86,7 +86,8 @@ export function cityLifePlan(game:Game,options:LifeOptions={}):CityLifePlan{
  }
  if(!occupied){
   const workers=clampWorkers(game),cap=lite||reduced?1:2
-  add('logger',Math.min(cap,Math.ceil(workers.kereste/20)),plot('kereste'),plot('ambar'))
+  // Economy clips stock to capacity. Do not depict shipments the warehouse cannot receive.
+  if(game.resources.wood<capacity(game))add('logger',Math.min(cap,Math.ceil(workers.kereste/20)),plot('kereste'),plot('ambar'))
   add('scholar',Math.min(cap,Math.ceil(workers.medrese/20)),plot('medrese'),hall,17)
   add('trader',Math.min(cap,Math.ceil(workers.carsi/20)),plot('carsi'),plot('liman')??plot('ambar'),18)
   const job=activeJob(game)

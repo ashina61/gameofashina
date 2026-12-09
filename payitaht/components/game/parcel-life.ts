@@ -112,7 +112,11 @@ export class ParcelLifeLayer{
    // Footfall follows distance, so faster workers do not slide at the same cadence.
    const step=this.moving?Math.sin(actor.distance*1.15):0
    actor.figure.setFlipX(at.left).setY(-Math.abs(step)*1.3).setRotation(step*.035)
-   actor.cargo?.setPosition(at.left?-4:4,-9-Math.abs(step)*.8)
+   if(actor.cargo){
+    // The logger comes back from Ambar empty-handed. Other roles keep their current pose.
+    actor.cargo.setVisible(actor.role!=='logger'||at.outbound)
+    actor.cargo.setPosition(at.left?-4:4,-9-Math.abs(step)*.8)
+   }
   }
   let i=0
   for(const boat of this.boats.values()){
@@ -125,7 +129,7 @@ export class ParcelLifeLayer{
   if(!this.review)return
   document.documentElement.dataset.cityLifeOwner=this.owner
   document.documentElement.dataset.cityLifeReview=JSON.stringify({moving:this.moving,lite:liteMode(),
-   actors:[...this.actors.values()].map(a=>({id:a.id,role:a.role,x:a.body.x,y:a.body.y,distance:a.distance})),
+   actors:[...this.actors.values()].map(a=>({id:a.id,role:a.role,x:a.body.x,y:a.body.y,distance:a.distance,carriesCargo:a.cargo?.visible===true})),
    boats:[...this.boats.values()].map(b=>({id:b.id,x:b.image.x,y:b.image.y}))})
  }
  destroy(){

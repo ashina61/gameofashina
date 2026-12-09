@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advance, freePlots, initialGame, zoneOf, type BuildingId, type Game } from './engine'
+import { advance, capacity, freePlots, initialGame, zoneOf, type BuildingId, type Game } from './engine'
 import { advanceEmpire, initialEmpire } from './empire'
 import { dispatchRaid } from './expeditions'
 import { CITY_ROADS, PARCEL_PLOTS } from './city-map/parcel-city'
@@ -28,6 +28,24 @@ test('city life follows population and actual assignments without writing to the
  assert.equal(cityLifePlan(g).walkers.length,0)
  const small=cityLifePlan(initialGame(NOW)),large=cityLifePlan(busy())
  assert.ok(large.walkers.filter(w=>w.role==='citizen').length>small.walkers.filter(w=>w.role==='citizen').length)
+})
+
+test('lumber deliveries stop at capacity and restart with headroom, without editing the save',()=>{
+ const g=busy(),loggers=()=>cityLifePlan(g).walkers.filter(w=>w.role==='logger')
+ assert.equal(loggers().length,1)
+ g.resources.wood=capacity(g)
+ const full=JSON.stringify(g)
+ assert.equal(loggers().length,0)
+ assert.equal(JSON.stringify(g),full)
+ g.resources.wood-=1
+ const worker=loggers()[0]
+ assert.ok(worker)
+ assert.equal(sampleLifePath(worker.path,worker.path.length*.5).outbound,true)
+ assert.equal(sampleLifePath(worker.path,worker.path.length).outbound,false)
+ assert.equal(sampleLifePath(worker.path,worker.path.length*1.5).outbound,false)
+ assert.equal(sampleLifePath(worker.path,worker.path.length*2).outbound,true)
+ g.workers.kereste=0
+ assert.equal(loggers().length,0)
 })
 
 test('every activity route stays on existing painted roads for every saved plot pair',()=>{

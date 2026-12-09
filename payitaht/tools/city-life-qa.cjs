@@ -4,12 +4,12 @@ const {execFileSync}=require('node:child_process'),{chromium}=require('playwrigh
 const {skipGuide,seedSave,enterGame,qaOrigin}=require('./lib/qa.cjs')
 async function main(){
  const out=path.resolve('visual-review/city-life');await fs.mkdir(out,{recursive:true})
- const now=Date.UTC(2026,10,21,10),seed=JSON.parse(execFileSync(process.execPath,['--import','tsx','-e',`
- const {initialEmpire}=require('./lib/game/empire.ts'),{OBJECTIVES}=require('./lib/game/engine.ts');
+ const now=Date.UTC(2026,10,21,10),{seed,woodCeiling}=JSON.parse(execFileSync(process.execPath,['--import','tsx','-e',`
+ const {initialEmpire}=require('./lib/game/empire.ts'),{OBJECTIVES,capacity}=require('./lib/game/engine.ts');
  const e=initialEmpire(${now}),g=e.cities[0].game;
  for(const [id,level,plot] of [['divan',15,0],['konut',10,6],['hamam',8,5],['medrese',3,2],['carsi',3,1],['kisla',3,3],['kereste',3,4],['ambar',20,8],['liman',2,25],['tersane',2,26]]){g.buildings[id]=level;g.placement[id]=plot}
- g.resources={gold:45000,wood:45000,knowledge:400};g.luxury={mermer:5000,kristal:5000,kahve:5000,kukurt:5000};g.claimed=OBJECTIVES.map(o=>o.id);g.citizens=500;g.workers={kereste:20,medrese:40,carsi:40};g.army.nakliye=3;g.army.kadirga=2;
- g.drills=[{id:'mizrakci',kind:'drill',count:5,start:${now},end:${now+1200000}}];console.log(JSON.stringify(e))
+ g.resources={gold:45000,wood:Math.min(45000,capacity(g)-500),knowledge:400};g.luxury={mermer:5000,kristal:5000,kahve:5000,kukurt:5000};g.claimed=OBJECTIVES.map(o=>o.id);g.citizens=500;g.workers={kereste:20,medrese:40,carsi:40};g.army.nakliye=3;g.army.kadirga=2;
+ g.drills=[{id:'mizrakci',kind:'drill',count:5,start:${now},end:${now+1200000}}];console.log(JSON.stringify({seed:e,woodCeiling:capacity(g)}))
  `]).toString())
  const browser=await chromium.launch({executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']}),errors=[],missing=[],cases=[]
  const read=page=>page.evaluate(()=>JSON.parse(document.documentElement.dataset.cityLifeReview))
@@ -26,6 +26,7 @@ async function main(){
    const {context,page}=await open(width);const first=await read(page)
    for(const role of ['citizen','logger','scholar','trader','drill'])assert.ok(first.actors.some(a=>a.role===role),role)
    assert.equal(first.boats.length,2);assert.equal(first.moving,true)
+   assert.equal(first.actors.find(a=>a.role==='logger').carriesCargo,true)
    const ready=await page.evaluate(()=>document.documentElement.dataset.cityReady)
    await page.clock.runFor(2500);const moved=await read(page)
    assert.ok(moved.actors.some(a=>a.distance>first.actors.find(b=>a.id===b.id).distance));assert.equal(await page.evaluate(()=>document.documentElement.dataset.cityReady),ready,'population ticks rebuilt city')
@@ -60,6 +61,13 @@ async function main(){
    assert.equal((await read(page)).actors.some(a=>a.role==='logger'),present)
   }
   cases.push('actual workforce assignment and removal');await context.close()
+  const filled=structuredClone(seed);filled.cities[0].game.resources.wood=woodCeiling
+  const warehouse=await open(390,filled)
+  const staff=await read(warehouse.page)
+  assert.ok(staff.actors.some(a=>a.role==='scholar'),'a full lumber warehouse is not a city pause')
+  assert.ok(!staff.actors.some(a=>a.role==='logger'),'full warehouse must not show lumber deliveries')
+  cases.push('full warehouse stops lumber delivery, not other activity')
+  await warehouse.context.close()
   const ending=structuredClone(seed);ending.cities[0].game.drills[0].end=now+7000
   const last=await open(390,ending);assert.ok((await read(last.page)).actors.some(a=>a.role==='drill'))
   await last.page.clock.runFor(9000);assert.equal((await read(last.page)).actors.some(a=>a.role==='drill'),false)
