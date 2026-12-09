@@ -1,5 +1,5 @@
 'use client'
-import { coastalPlotCounts, coastalSettlement } from '@/lib/game/island-geography'
+import { coastalPlotCounts, coastalSettlement, islandReservedSites } from '@/lib/game/island-geography'
 import { KumSaatiArt } from './resource-art'
 
 /**
@@ -174,7 +174,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         </div>
       </div>
     </BottomSheet>}
-    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onClose={() => pickIsland(null)}
+    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} onClose={() => pickIsland(null)}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
         const el = scroller.current
         onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) }, coastalSite)
@@ -182,15 +182,17 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   </div>
 }
 
-export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland, context, coastalSite }: {
+export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland, context, coastalSite, onChooseCoastalSite }: {
   empire: Empire; now: number; id: IslandId; onClose: () => void
-  onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland?: (id: IslandId) => void; context?: string; coastalSite?: string
+  onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland?: (id: IslandId) => void; context?: string; coastalSite?: string; onChooseCoastalSite?: (site: string) => void
 }) {
   const here = activeCity(empire)
   const island = ISLANDS.find(i => i.id === id)!
   const own = empire.cities.find(c => c.islandId === id)
   const coast = coastalSettlement(id, coastalSite)
   const plots = coastalPlotCounts(id, !!own)
+  const chooseSite = !!plots && !own && !!onChooseCoastalSite
+  const needsSite = chooseSite && (!coastalSite || !coast)
   const blockers = own ? [] : colonyBlockers(empire)
   const rivals = RIVALS.filter(r => r.islandId === id)
   const travel = seaTravelMs(here.islandId, id, here.game)
@@ -208,7 +210,13 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
       </dl>
       {plots && own && !context && <p className="map-inspection-context">{own.name} burada; bu adada ikinci şehir kuramazsın.</p>}
       {!own && <div className="atlas-colony" id="atlas-colony-requirements">
-        {coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
+        {chooseSite ? <label className="atlas-site-picker">
+          <span>Koloni yeri</span>
+          <select aria-label="Koloni yeri" value={needsSite ? '' : coast?.id ?? ''} onChange={event => onChooseCoastalSite?.(event.target.value)}>
+            <option value="" disabled>Yuva seç</option>
+            {islandReservedSites(id).map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
+          </select>
+        </label> : coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
         <p>Koloni bedeli: <strong>{COLONY_COST.gold} akçe, {COLONY_COST.wood} kereste</strong> (başkentten)</p>
         {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}
@@ -216,7 +224,9 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
         {onViewIsland && <GameButton variant={own?.id === here.id || blockers.length > 0 ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>}
         {own
           ? (own.id !== here.id || !!context) && <GameButton onClick={() => onSelectCity(own.id)}>Şehre git</GameButton>
-          : <GameButton disabled={blockers.length > 0} aria-describedby="atlas-colony-requirements" onClick={() => onColonize(id, coast?.id)}>Koloni kur</GameButton>}
+          : <GameButton disabled={blockers.length > 0 || needsSite} aria-describedby="atlas-colony-requirements" onClick={() => {
+            if (!needsSite) onColonize(id, coast?.id)
+          }}>Koloni kur</GameButton>}
       </div>
       <details className="wm-island-details">
         <summary>Ada ayrıntıları</summary>

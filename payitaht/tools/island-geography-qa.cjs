@@ -127,17 +127,40 @@ async function check(browser, width) {
     const vacant = island.getByRole('button', { name: /^Boş alan 8:/ })
     assert.equal(await vacant.getAttribute('data-coastal-site'), 'yerlesim-8')
     const vacantAnchor = await vacant.evaluate(el => [el.style.left, el.style.top])
-    await vacant.tap()
     const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
-    await atlas.getByLabel('Ada seç', { exact: true }).waitFor()
+    if (width === 390) {
+      // This time choose the shore site directly in the world atlas.
+      await page.getByRole('button', { name: 'Harita', exact: true }).click()
+      await atlas.getByLabel('Ada seç', { exact: true }).selectOption('mercan')
+    } else {
+      await vacant.tap()
+    }
     assert.equal(await atlas.getByLabel('Ada seç', { exact: true }).inputValue(), 'mercan')
-    await atlas.getByText('Güney Burnu', { exact: true }).waitFor()
+    const picker = atlas.getByLabel('Koloni yeri', { exact: true })
+    await picker.waitFor()
+    assert.equal(await picker.locator('option:not([disabled])').count(), 8)
+    if (width === 390) {
+      assert.equal(await picker.inputValue(), '')
+      assert.equal(await atlas.getByRole('button', { name: 'Koloni kur', exact: true }).isDisabled(), true)
+      await picker.selectOption('yerlesim-8')
+    }
+    assert.equal(await picker.inputValue(), 'yerlesim-8')
     await atlas.getByText('8/8 boş', { exact: true }).waitFor()
     assert.match(await atlas.getByLabel('Ada seç', { exact: true }).locator('option[value="mercan"]').textContent(), /8 boş yuva/)
     const atlasPin = atlas.getByRole('button', { name: /^Mercan Adası \[/ })
     assert.match(await atlasPin.getAttribute('aria-description'), /8\/8 boş yuva/)
     assert.match(await atlasPin.textContent(), /Kahve · 8 boş/)
     assert.equal(await cityCount(), before)
+    if (width === 360) {
+      await picker.selectOption('yerlesim-6')
+      await atlas.getByRole('button', { name: 'Adayı gör', exact: true }).tap()
+      await atlas.waitFor({ state: 'detached' })
+      await island.locator('[data-coastal-site="yerlesim-6"][aria-current="location"]').waitFor()
+      await island.getByRole('button', { name: 'Dünya haritasına dön', exact: true }).tap()
+      await picker.waitFor()
+      assert.equal(await picker.inputValue(), 'yerlesim-6')
+      assert.equal(await cityCount(), before)
+    }
     if (width === 390) {
       await page.screenshot({ path: 'visual-review/island-geography/mercan-atlas-empty-390.png' })
       await atlas.getByRole('button', { name: 'Koloni kur', exact: true }).tap()

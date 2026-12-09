@@ -123,3 +123,20 @@
 .game-shell .map-inspection .bp-bar { position: relative; padding: 8px 56px 8px 12px; border-radius: 10px 10px 0 0; flex-shrink: 0; }
 .game-shell .map-inspection .bp-title small { display: none; }
 .game-shell.has-page .bp.map-inspection { top: auto !important; }
+
+
+/* A plot picked on the atlas is only a preview until Koloni kur. */
+.wm-sheet .atlas-site-picker {
+  display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center;
+  gap: 10px; margin-block: 5px 7px;
+}
+.wm-sheet .atlas-site-picker select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px;
+  border: 1px solid var(--c-gold-deep); border-radius: 0;
+  background: var(--academy-paper) center / cover; color: var(--c-ink);
+  font: 16px/1.35 Georgia,serif;
+}
+.island-view[data-island="mercan"] .island-reserved[aria-current="location"] {
+  outline: 2px solid #ffdf91; outline-offset: 1px; border-radius: 8px;
+  background: #e6c87926;
+}

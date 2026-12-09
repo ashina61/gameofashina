@@ -43,9 +43,9 @@ const clock = (ms: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-export function IslandView({ backRef, empire, islandId, now, onCity, returningToAtlas = false, onSelectCity, onIsland, onMine, onForest, onNpc, onReports, onColonize, onColony }: {
+export function IslandView({ backRef, empire, islandId, now, onCity, returningToAtlas = false, previewCoastalSite, onSelectCity, onIsland, onMine, onForest, onNpc, onReports, onColonize, onColony }: {
   backRef: Ref<() => boolean>; empire: Empire; islandId: IslandId; now: number
-  onCity: () => void; returningToAtlas?: boolean; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: (cityId?: string) => void; onForest: (cityId?: string) => void; onNpc: (id: string) => void; onReports: () => void; onColony: (id: IslandId, coastalSite?: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void
+  onCity: () => void; returningToAtlas?: boolean; previewCoastalSite?: string; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: (cityId?: string) => void; onForest: (cityId?: string) => void; onNpc: (id: string) => void; onReports: () => void; onColony: (id: IslandId, coastalSite?: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void
 }) {
   const [inspection, setInspection] = useState<string | null>(null)
   const [resource, setResource] = useState<'mine' | 'forest' | null>(null)
@@ -117,7 +117,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         setResource(null)
         if (city) setInspection(site.name ?? `Yerleşim bölgesi ${i + 1}`)
         else onColony(island.id, site.name ? site.id : undefined)
-      }} key={site.id} data-coastal-site={paintedLandmarks ? site.id : undefined} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={locate(site.at)}
+      }} key={site.id} data-coastal-site={paintedLandmarks ? site.id : undefined} aria-current={paintedLandmarks && previewCoastalSite === site.id ? 'location' : undefined} className={city ? 'island-reserved' : 'island-reserved island-settle'} style={locate(site.at)}
         aria-label={city ? site.name ?? `Yerleşim bölgesi ${i + 1}` : `Boş alan ${i + 1}: ${site.name ?? 'Koloni şartlarını gör'}`}>
         <Flag aria-hidden="true" /><span>{site.name ?? `Yerleşim ${i + 1}`}</span>
       </button>)}
