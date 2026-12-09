@@ -1,0 +1,93 @@
+/* Five real building pages, unchanged game costs and responsive first views. */
+const assert = require('node:assert/strict')
+const fs = require('node:fs/promises')
+const path = require('node:path')
+require('tsx/cjs')
+const { chromium } = require('playwright')
+const { initialEmpire } = require('../lib/game/empire.ts')
+const { BUILDINGS, OBJECTIVES, RESOURCE_NAMES, LUXURY_NAMES, cost, luxuryCost, duration, freePlotsFor, buildReason } = require('../lib/game/engine.ts')
+const { formatUpgradeValue, upgradeReturn } = require('../lib/game/building-info.ts')
+const { skipGuide, seedSave, enterGame, qaOrigin, SAVE_KEY } = require('./lib/qa.cjs')
+
+async function main() {
+  const baseline = process.env.BUILDING_SUMMARY_BASELINE === '1'
+  const out = path.resolve('visual-review/building-summary', baseline ? 'before' : 'after')
+  await fs.mkdir(out, { recursive: true })
+  const ids = ['divan','ambar','kereste','medrese','konut']
+  const now = Date.UTC(2026, 11, 8, 12)
+  const seed = initialEmpire(now), g = seed.cities[0].game
+  for (const id of ids) {
+    if (g.placement[id] == null) g.placement[id] = freePlotsFor(g, id)[0]
+    g.buildings[id] = id === 'divan' ? 5 : 2
+  }
+  g.resources = {gold: 1200, wood: 1000, knowledge: 80}
+  g.luxury = {mermer: 1000, kristal: 200, kahve: 200, kukurt: 200}
+  g.claimed = OBJECTIVES.map(o => o.id)
+  g.workers.kereste = 4; g.workers.medrese = 2
+  const browser = await chromium.launch({ executablePath:process.env.QA_CHROME_PATH, args:['--no-sandbox','--enable-unsafe-swiftshader'] })
+  const results = [], errors = []
+  try {
+    for (const width of (baseline ? [390] : [360,390,430])) {
+      const c = await browser.newContext({ viewport:{width,height:844}, deviceScaleFactor:1, isMobile:true, hasTouch:true, serviceWorkers:'block' })
+      await skipGuide(c); await seedSave(c, seed); await c.addInitScript(() => localStorage.setItem('payitaht-qa','1'))
+      const page = await c.newPage()
+      page.on('pageerror', e => errors.push(e.message))
+      await page.clock.install({ time:now }); await page.goto(qaOrigin('BUILDING_SUMMARY_QA_URL')); await enterGame(page)
+      await page.waitForFunction(() => document.documentElement.dataset.cityReady && window.__payitahtQa)
+      for (const id of ids) {
+        await page.evaluate(id => window.__payitahtQa.building(id), id)
+        await page.clock.runFor(120)
+        if (await page.locator('.building-inspector-details').isVisible()) await page.locator('.building-inspector-details').click()
+        const panel = page.getByRole('dialog',{name:BUILDINGS[id].name+' sayfası'})
+        await panel.waitFor(); await page.clock.runFor(300)
+        if (!baseline) {
+          const summary = panel.getByRole('region',{name:'Bina özeti'})
+          assert.equal(await summary.count(), 1)
+          assert.match(await summary.locator('header').innerText(), new RegExp('Seviye '+g.buildings[id]))
+          const button = summary.locator('.bp-upgrade-button')
+          const current = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game, SAVE_KEY)
+          const preview = upgradeReturn(current,id), gain = preview.metrics[0]
+          await summary.locator('.bp-return').waitFor()
+          assert.equal(await summary.locator('.bp-return > span').innerText(), gain.label)
+          assert.equal(await summary.locator('.bp-return > b').innerText(), formatUpgradeValue(gain.now,'')+' → '+formatUpgradeValue(gain.next,gain.unit))
+          if (preview.note) assert.equal(await summary.locator('.bp-return > small').innerText(),preview.note)
+          const numbers = {...cost(current,id),...luxuryCost(current,id)}
+          const expected = Object.fromEntries(Object.entries(numbers).filter(([,n])=>n>0).map(([k,n])=>[RESOURCE_NAMES[k]??LUXURY_NAMES[k],Math.floor(n)]))
+          const shown = await summary.locator('.bp-costs li').evaluateAll(rows=>Object.fromEntries(rows.map(row=>[row.title,Number(row.querySelector('strong').textContent.replace(/\D/g,''))])))
+          assert.deepEqual(shown, expected, id+' cost differs from engine')
+          const seconds = duration(current,id), expectedTime = seconds >= 3600 ? `${Math.floor(seconds/3600)} sa ${Math.floor(seconds/60)%60} dk` : seconds >= 60 ? `${Math.floor(seconds/60)} dk ${seconds%60} sn` : `${seconds} sn`
+          assert.equal(await button.locator('.bp-up-time').innerText(), expectedTime)
+          assert.equal(await button.isDisabled(), !!buildReason(current,id))
+          const measure = () => summary.evaluate(el => {
+            const bp = el.closest('.bp'), scroll = bp.querySelector('.bp-scroll'), r = el.getBoundingClientRect(), s = scroll.getBoundingClientRect()
+            const button = el.querySelector('button').getBoundingClientRect()
+            return { visible:r.top>=s.top-1 && button.bottom<=s.bottom+1, width:r.width,height:button.height, overflow:scroll.scrollWidth>scroll.clientWidth+1 }
+          })
+          let m=await measure()
+          assert.ok(m.visible && !m.overflow && m.height>=44, JSON.stringify({id,width,...m}))
+          if (width===390) await page.screenshot({animations:'disabled',path:path.join(out,id+'-390.png')})
+          await summary.evaluate(el => {
+            const els=[el,...el.querySelectorAll('*')], sizes=els.map(x=>parseFloat(getComputedStyle(x).fontSize))
+            els.forEach((node,i)=>node.style.setProperty('font-size',sizes[i]*2+'px','important'))
+          })
+          m=await measure()
+          assert.ok(m.visible && !m.overflow && m.height>=44, JSON.stringify({id,width,largeText:true,...m}))
+          if (width===390 && id==='medrese') {
+            assert.equal(await button.isEnabled(),true,'Medrese upgrade fixture must be buildable')
+            await button.click(); await page.clock.runFor(150)
+            const saved = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).cities[0].game,SAVE_KEY)
+            assert.equal(saved.queue.filter(job=>job.id==='medrese').length,1)
+          }
+        } else {
+          await page.screenshot({animations:'disabled',path:path.join(out,id+'-390.png')})
+        }
+        await page.evaluate(() => window.__payitahtQa.close()); await page.clock.runFor(150)
+        results.push({id,width,baseline})
+      }
+      await c.close()
+    }
+    assert.deepEqual(errors,[])
+    console.log(JSON.stringify(results))
+  } finally { await browser.close() }
+}
+main().catch(err => { console.error(err); process.exitCode=1 })
