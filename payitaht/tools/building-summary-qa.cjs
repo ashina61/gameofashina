@@ -5,7 +5,7 @@ const path = require('node:path')
 require('tsx/cjs')
 const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
-const { BUILDINGS, OBJECTIVES, RESOURCE_NAMES, LUXURY_NAMES, cost, luxuryCost, duration, freePlotsFor, buildReason } = require('../lib/game/engine.ts')
+const { BUILDINGS, MAX_LEVEL, OBJECTIVES, RESOURCE_NAMES, LUXURY_NAMES, cost, luxuryCost, duration, freePlotsFor, buildReason } = require('../lib/game/engine.ts')
 const { formatUpgradeValue, upgradeReturn } = require('../lib/game/building-info.ts')
 const { skipGuide, seedSave, enterGame, qaOrigin, SAVE_KEY } = require('./lib/qa.cjs')
 
@@ -44,7 +44,9 @@ async function main() {
           const summary = panel.getByRole('region',{name:'Bina özeti'})
           assert.equal(await summary.count(), 1)
           assert.match(await summary.locator('header').innerText(), new RegExp('Seviye '+g.buildings[id]))
-          const button = summary.locator('.bp-upgrade-button')
+          const footer = panel.locator('.bp-action-footer')
+          const button = footer.locator('.bp-upgrade-button')
+          assert.equal(await panel.locator('.bp-upgrade-button:visible').count(),1)
           const current = await page.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game, SAVE_KEY)
           const preview = upgradeReturn(current,id), gain = preview.metrics[0]
           await summary.locator('.bp-return').waitFor()
@@ -60,23 +62,40 @@ async function main() {
           assert.equal(await button.isDisabled(), !!buildReason(current,id))
           const measure = () => summary.evaluate(el => {
             const bp = el.closest('.bp'), scroll = bp.querySelector('.bp-scroll'), r = el.getBoundingClientRect(), s = scroll.getBoundingClientRect()
-            const button = el.querySelector('button').getBoundingClientRect()
-            return { visible:r.top>=s.top-1 && button.bottom<=s.bottom+1, width:r.width,height:button.height, overflow:scroll.scrollWidth>scroll.clientWidth+1 }
+            const button = bp.querySelector('.bp-action-footer button').getBoundingClientRect(), bottom = document.querySelector('.ika-nav').getBoundingClientRect()
+            return { visible:r.top>=s.top-1 && button.top>=s.bottom-1 && button.bottom<=bottom.top+1, width:r.width,height:button.height, overflow:scroll.scrollWidth>scroll.clientWidth+1 }
           })
           let m=await measure()
           assert.ok(m.visible && !m.overflow && m.height>=44, JSON.stringify({id,width,...m}))
           if (width===390) await page.screenshot({animations:'disabled',path:path.join(out,id+'-390.png')})
           await summary.evaluate(el => {
-            const els=[el,...el.querySelectorAll('*')], sizes=els.map(x=>parseFloat(getComputedStyle(x).fontSize))
+            const footer=el.closest('.bp').querySelector('.bp-action-footer'),els=[el,...el.querySelectorAll('*'),footer,...footer.querySelectorAll('*')], sizes=els.map(x=>parseFloat(getComputedStyle(x).fontSize))
             els.forEach((node,i)=>node.style.setProperty('font-size',sizes[i]*2+'px','important'))
           })
           m=await measure()
           assert.ok(m.visible && !m.overflow && m.height>=44, JSON.stringify({id,width,largeText:true,...m}))
+          const scroll = panel.locator('.bp-scroll')
+          const y = (await button.boundingBox()).y
+          await scroll.evaluate(el => { el.scrollTop = el.scrollHeight })
+          assert.ok(Math.abs((await button.boundingBox()).y-y)<2,'the action moved with content')
+          assert.ok(await scroll.evaluate(el => {
+            const r=el.getBoundingClientRect(), controls=[...el.querySelectorAll('button,summary,input,a[href]')]
+            const last=controls.filter(e=>e.getClientRects().length&&!e.closest('[hidden]')).at(-1)
+            return !last || last.getBoundingClientRect().bottom <= r.bottom+1
+          }),'the last control is covered')
           if (width===390 && id==='medrese') {
             assert.equal(await button.isEnabled(),true,'Medrese upgrade fixture must be buildable')
             await button.click(); await page.clock.runFor(150)
             const saved = await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).cities[0].game,SAVE_KEY)
             assert.equal(saved.queue.filter(job=>job.id==='medrese').length,1)
+            await page.evaluate(() => window.__payitahtQa.close()); await page.clock.runFor(150)
+            await page.evaluate(() => window.__payitahtQa.building('medrese'))
+            await page.clock.runFor(120)
+            if (await page.locator('.building-inspector-details').isVisible()) await page.locator('.building-inspector-details').click()
+            await panel.waitFor()
+            assert.equal(await footer.locator('.bp-upgrade-button').count(),0,'active job must replace the button')
+            assert.equal(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).cities[0].game.queue.filter(job=>job.id==='medrese').length,SAVE_KEY),1)
+
           }
         } else {
           await page.screenshot({animations:'disabled',path:path.join(out,id+'-390.png')})
@@ -85,6 +104,35 @@ async function main() {
         results.push({id,width,baseline})
       }
       await c.close()
+    }
+    if (!baseline) {
+      for (const state of ['short','full','max']) {
+        const fixture=structuredClone(seed), testGame=fixture.cities[0].game
+        if(state==='short') Object.assign(testGame.resources,{gold:0,wood:0})
+        if(state==='full') testGame.queue=['divan','konut','kereste'].map((id,i)=>({id,kind:'build',start:now+i*60000,end:now+(i+1)*60000}))
+        if(state==='max') testGame.buildings.medrese=MAX_LEVEL.medrese
+        const c=await browser.newContext({viewport:{width:360,height:740},isMobile:true,hasTouch:true,serviceWorkers:'block'})
+        await skipGuide(c); await seedSave(c,fixture); await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'))
+        const page=await c.newPage()
+        page.on('pageerror',e=>errors.push(e.message))
+        await page.clock.install({time:now}); await page.goto(qaOrigin('BUILDING_SUMMARY_QA_URL')); await enterGame(page)
+        await page.waitForFunction(()=>document.documentElement.dataset.cityReady && window.__payitahtQa)
+        await page.evaluate(()=>window.__payitahtQa.building('medrese'))
+        await page.clock.runFor(120)
+        if(await page.locator('.building-inspector-details').isVisible()) await page.locator('.building-inspector-details').click()
+        const panel=page.getByRole('dialog',{name:BUILDINGS.medrese.name+' sayfası'})
+        await panel.waitFor()
+        const footer=panel.locator('.bp-action-footer'),button=footer.locator('.bp-upgrade-button')
+        if(state==='max') {
+          assert.equal(await button.count(),0)
+          assert.match(await footer.innerText(),/En yüksek seviyeye/)
+        } else {
+          assert.equal(await button.isDisabled(),true)
+          assert.match(await panel.getByRole('region',{name:'Bina özeti'}).locator('.bp-warn').innerText(),state==='full'?/İnşaat sırası dolu/:/Yeterli kaynak yok/)
+        }
+        await c.close()
+        results.push({state,width:360})
+      }
     }
     assert.deepEqual(errors,[])
     console.log(JSON.stringify(results))

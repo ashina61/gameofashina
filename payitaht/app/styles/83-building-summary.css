@@ -14,8 +14,19 @@
   margin: 5px 0 0; padding: 5px 0 0; border: 0; border-top: 1px solid var(--c-gold-deep);
   border-radius: 0; background: transparent; box-shadow: none; overflow: visible;
 }
-.game-shell.has-page .bp .bp-summary .bp-upgrade-button {
-  min-width: 0; min-height: 44px; height: auto; flex-wrap: wrap; line-height: 1.25;
+.game-shell.has-page .bp .bp-dock:has(.bp-warn) .bp-warn { overflow-wrap: anywhere; }
+.game-shell.has-page .bp .bp-summary .bp-warn { display: block; overflow: visible; -webkit-line-clamp: unset; }
+/* Real flex sibling of the scroll body: no overlay or hardcoded scroll padding. */
+.game-shell.has-page .bp > .bp-action-footer {
+  flex: 0 0 auto; min-width: 0; padding: 4px 12px;
+  background: var(--c-parch); border-top: 1px solid var(--c-gold-deep);
+}
+.game-shell.has-page .bp > .bp-action-footer .bp-dock {
+  position: static; inset: auto; width: auto; min-width: 0; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; overflow: visible;
+}
+.game-shell.has-page .bp .bp-action-footer .bp-upgrade-button {
+  width: 100%; min-width: 0; min-height: 44px; height: auto; flex-wrap: wrap; line-height: 1.25;
   white-space: normal; overflow-wrap: anywhere;
 }
 
