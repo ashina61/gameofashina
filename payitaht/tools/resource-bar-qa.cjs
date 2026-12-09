@@ -24,7 +24,7 @@ async function scenario(browser,width,large) {
     const errors=[];page.on('pageerror',e=>errors.push(e.message))
     await skipGuide(context);await seedSave(context,e)
     await page.addInitScript(t=>{Date.now=()=>t;localStorage.setItem('payitaht-qa','1')},at)
-    await page.goto(qaOrigin('RESOURCE_BAR_QA_URL'));await enterGame(page)
+    await page.goto(process.env.RESOURCE_BAR_QA_URL || qaOrigin('LAYOUT_QA_URL'));await enterGame(page)
     await page.waitForFunction(()=>document.documentElement.dataset.parcelCamera)
     if(large) {
       await page.evaluate(()=>{document.documentElement.style.fontSize='32px'})
