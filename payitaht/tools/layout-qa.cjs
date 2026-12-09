@@ -20,11 +20,16 @@
  */
 const fs = require('node:fs/promises')
 const path = require('node:path')
+const { execFileSync } = require('node:child_process')
 const { chromium } = require('playwright')
 const { START_BUTTON, qaOrigin } = require('./lib/qa.cjs')
 
+const { checkMobileAccess } = require('./mobile-access-qa.cjs')
+
 const ORIGIN = qaOrigin('LAYOUT_QA_URL')
-const VIEWPORTS = [{ width: 360, height: 740 }, { width: 360, height: 740, zoom: 1.3 }]
+const VIEWPORTS = [{ width: 360, height: 740 }, { width: 360, height: 740, zoom: 1.5 },
+  { width: 390, height: 844 }, { width: 390, height: 844, zoom: 1.5 },
+  { width: 430, height: 932 }, { width: 430, height: 932, zoom: 1.5 }]
 const PANELS = ['economy', 'advisor-city', 'reports', 'research', 'diplomacy', 'build', 'army', 'people', 'cities', 'map', 'overview',
   'alliance', 'objectives', 'journal', 'profile', 'settings', 'changelog', 'island', 'forest']
 
@@ -152,8 +157,12 @@ async function main() {
       browser = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, headless: true, args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
       const label = `${vp.width}x${vp.height}${vp.zoom ? `@${Math.round(vp.zoom * 100)}%` : ''}`
       const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
-      await context.addInitScript(raw => {
+      await context.addInitScript(({ raw, access }) => {
         try {
+          if (access) {
+            window.__payitahtVibration = []
+            Object.defineProperty(navigator, 'vibrate', { configurable: true, value(ms) { window.__payitahtVibration.push(ms); return true } })
+          }
           const e = JSON.parse(raw)
           const now = Date.now()
           for (const c of e.cities) c.game.updatedAt = now // çevrimdışı ilerleme ve "yokluğunda" kartı olmasın
@@ -161,7 +170,7 @@ async function main() {
           localStorage.setItem('payitaht-rehber', 'goruldu')
           localStorage.setItem('payitaht-qa', '1')
         } catch { /* yok */ }
-      }, JSON.stringify(fixture))
+      }, { raw: JSON.stringify(fixture), access: vp.width === 390 && !vp.zoom })
       const page = await context.newPage()
       page.setDefaultTimeout(20_000)
       page.on('pageerror', e => report.hatalar.push(`${label}: ${e.message}`))
@@ -231,6 +240,7 @@ async function main() {
       await page.getByRole('button', { name: START_BUTTON }).click()
       await page.waitForFunction(() => !!window.__payitahtQa, null, { timeout: 60_000 })
       await page.getByRole('button', { name: 'Şehre dön' }).click({ timeout: 1500 }).catch(() => {})
+      if (vp.width === 390 && !vp.zoom) await checkMobileAccess(page)
       const ids = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities[0].game.buildings))
       await visit('şehir', () => window.__payitahtQa.close())
       // ÖZ-DENETİM: kurallar gerçekten yakalıyor mu? Bilerek bozuk üç öğe ekle.
@@ -270,7 +280,14 @@ async function main() {
       console.log(`  ${kind.padEnd(6)} ${p} :: ${where} "${x.örnek}" ×${x.adet}${x.gen ? ` (${x.gen}×${x.yük})` : ''}${x.px ? ` (${x.px}px)` : ''}`)
     for (const e of report.hatalar) console.log('  HATA', e)
     process.exitCode = 1
+    return
   }
+  execFileSync(process.execPath, [path.join(__dirname, 'bundled-font-qa.cjs')], {
+    env: { ...process.env, BUNDLED_FONT_QA_URL: ORIGIN }, stdio: 'inherit',
+  })
+  execFileSync(process.execPath, [path.join(__dirname, 'building-summary-qa.cjs')], {
+    env: { ...process.env, BUILDING_SUMMARY_QA_URL: ORIGIN }, stdio: 'inherit',
+  })
 }
 
 main().catch(e => { console.error(e); process.exitCode = 1 })

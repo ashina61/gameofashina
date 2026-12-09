@@ -9,10 +9,10 @@ import { ScrollText, Users, Landmark, Swords } from './ui-art'
 import { GameButton } from './game-button'
 
 type ManagementTab = 'overview' | 'people' | 'administration' | 'spies' | 'development'
-export function RoyalManagement({ game, empire, id, city, onNav, overview, people, administration, spies, development }: {
+export function RoyalManagement({ game, empire, id, city, onNav, overview, people, administration, spies, development, summary }: {
   game: Game; empire?: Empire; id: 'divan' | 'elcilik'; city: string; help: boolean
   onNav: (panel: 'research' | 'diplomacy' | 'alliance' | 'island' | 'forest' | 'people' | 'cities') => void
-  overview: ReactNode; people: ReactNode; administration: ReactNode; spies: ReactNode; development: ReactNode
+  overview: ReactNode; people: ReactNode; administration: ReactNode; spies: ReactNode; development: ReactNode; summary?: ReactNode
 }) {
   const [tab, setTab] = useState<ManagementTab>('overview')
   const divan = id === 'divan'
@@ -21,9 +21,9 @@ export function RoyalManagement({ game, empire, id, city, onNav, overview, peopl
     : [{ id: 'overview', label: 'Hariciye', Icon: ScrollText, art: '/images/game/icons/ui-mail.webp' }, { id: 'spies', label: 'Casuslar', Icon: Swords, art: '/images/game/units/casus.webp' }, { id: 'development', label: 'Gelişim', Icon: ScrollText, art: '/images/game/ui/barracks/development-icon.webp' }]
   const unread = (empire?.world?.messages ?? []).filter(m => !m.read).length
   return <div className={`management-page${divan ? ' is-divan' : ' is-embassy'}`}>
-    <figure className="academy-banner management-scene"><img src={asset(divan ? '/images/game/ui/divan/civic-square.webp' : '/images/game/ui/divan/envoy-scene.webp')} alt={divan ? 'Divanhane önündeki Osmanlı–Ege şehir meydanı' : 'Elçilikte mektuplar ve kıyı limanına bakan hariciye odası'} width={1200} height={400} fetchPriority="high" /><figcaption>{game.buildings[id] ? `Seviye ${game.buildings[id]}` : 'Kurulmadı'} / {MAX_LEVEL[id]}</figcaption></figure>
+    {!divan && <figure className="academy-banner management-scene"><img src={asset(divan ? '/images/game/ui/divan/civic-square.webp' : '/images/game/ui/divan/envoy-scene.webp')} alt={divan ? 'Divanhane önündeki Osmanlı–Ege şehir meydanı' : 'Elçilikte mektuplar ve kıyı limanına bakan hariciye odası'} width={1200} height={400} fetchPriority="high" /><figcaption>{game.buildings[id] ? `Seviye ${game.buildings[id]}` : 'Kurulmadı'} / {MAX_LEVEL[id]}</figcaption></figure>}
     <CourtTabs value={tab} onChange={setTab} items={items} label={`${BUILDINGS[id].name} defterleri`}>
-      {divan && tab === 'overview' && <><p className="management-city">{city}</p><GameButton onClick={() => onNav('people')}>İşgücünü düzenle</GameButton>{overview}</>}
+      {divan && tab === 'overview' && <>{summary}<p className="management-city">{city}</p><GameButton onClick={() => onNav('people')}>İşgücünü düzenle</GameButton>{overview}</>}
       {tab === 'people' && <><GameButton onClick={() => onNav('people')}>İşgücünü düzenle</GameButton>{people}</>}
       {tab === 'administration' && administration}
       {!divan && tab === 'overview' && <>
@@ -40,5 +40,6 @@ export function RoyalManagement({ game, empire, id, city, onNav, overview, peopl
       {tab === 'spies' && <div className="management-spies">{spies}</div>}
       {tab === 'development' && development}
     </CourtTabs>
+    {divan && <details className="mobile-details"><summary>Şehir meydanını göster</summary><div className="mobile-details-body"><figure className="academy-banner management-scene"><img src={asset(divan ? '/images/game/ui/divan/civic-square.webp' : '/images/game/ui/divan/envoy-scene.webp')} alt={divan ? 'Divanhane önündeki Osmanlı–Ege şehir meydanı' : 'Elçilikte mektuplar ve kıyı limanına bakan hariciye odası'} width={1200} height={400} fetchPriority="high" /><figcaption>{game.buildings[id] ? `Seviye ${game.buildings[id]}` : 'Kurulmadı'} / {MAX_LEVEL[id]}</figcaption></figure></div></details>}
   </div>
 }

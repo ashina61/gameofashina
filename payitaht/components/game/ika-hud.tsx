@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Castle, ChevronDown, Compass, Gift, ScrollText, Shield, Swords, TreePalm } from './ui-art'
 import { cn } from '@/lib/utils'
+import { tapFeel } from '@/lib/sfx'
 import {
   LUXURY_NAMES, RESOURCE_NAMES, might, BUILDINGS, UNITS, actionPoints, capacity, fullResources, maxPopulation, population, rates, researchReason, RESEARCH_IDS, type Game, formatRate, formatShort, luxuryRates, growthRate,
 } from '@/lib/game/engine'
@@ -236,7 +237,7 @@ export function IkaNav({ active, badges, modes, onSelect }: { active: IkaNavKey 
   ] satisfies { key: IkaNavKey; label: string; Icon: typeof Castle }[]
   return <nav className="ika-nav exact-nav compact-nav" aria-label="Oyun menüsü" style={{ '--exact-wood': `url("${asset('/images/game/ui/exact-hud/wood.webp')}")` } as React.CSSProperties}>{items.map(({ key, label, Icon }) => <button key={key} type="button"
     className={cn('ika-nav-item', key === 'map' && 'ika-nav-center', active === key && 'ika-nav-active')} data-nav={key} data-news={badges[key] ?? 0} aria-current={active === key ? 'page' : undefined}
-    aria-label={(badges[key] ?? 0) > 0 ? `${label}: ${badges[key]} yeni` : label} onClick={() => { setTap(previous => ({ key, stamp: (previous?.stamp ?? 0) + 1 })); onSelect(key) }}>
+    aria-label={(badges[key] ?? 0) > 0 ? `${label}: ${badges[key]} yeni` : label} onClick={e => { if (e.detail > 0) tapFeel(); setTap(previous => ({ key, stamp: (previous?.stamp ?? 0) + 1 })); onSelect(key) }}>
     {tap?.key === key && <span key={tap.stamp} className="ika-nav-tap-flash" aria-hidden="true" />}
     <span className="ika-nav-icon" aria-hidden="true"><Icon size={24} className="ika-nav-approved-art" /></span><span className="ika-nav-label">{label}</span>
     {(badges[key] ?? 0) > 0 && <Badge n={badges[key]!} mode={modes?.[key] ?? 'count'} />}
