@@ -38,8 +38,8 @@ export function ProductionPanel({ game, id, onCommand, onForest, onIsland, onSto
         onCommit={value => onCommand({ type: 'workers', id: 'kereste', value })}
         note="Barı ayarlayıp Onayla’ya basın. Gösterilen hız, ada ormanı ve bütün üretim katkıları dâhil şehrin toplamıdır." />
     </Box>}
-    <Box title={`${label} üretimi`} className="production-ledger">
-      <div className="production-output"><Icon width={56} height={56} aria-hidden="true" /><div><small>Şehrin toplam üretimi</small><strong>{formatRate(gross)} <span>/dk</span></strong></div></div>
+    <Box title={id === 'kereste' ? 'Stok ve ada ormanı' : `${label} üretimi`} className="production-ledger">
+      {id !== 'kereste' && <div className="production-output"><Icon width={56} height={56} aria-hidden="true" /><div><small>Şehrin toplam üretimi</small><strong>{formatRate(gross)} <span>/dk</span></strong></div></div>}
       {!matchingIsland && <p className="production-alert">Bu ada {LUXURY_NAMES[game.mine.specialty].toLocaleLowerCase('tr')} üretir. {label} üretim katkısı yalnız {label.toLocaleLowerCase('tr')} adasında işler; burada bu malın üretimi yoktur.</p>}
       <p className="production-status">Stok: <strong>{num(amount)} / {num(cap)}</strong>{id !== 'kereste' && <span>Yapı katkısı: +%{formatRate(boost * 100)}</span>}{resource === 'kahve' && <span>Stok değişimi: {net > 0 ? '+' : ''}{formatRate(net)} /dk</span>}</p>
       {amount >= cap && net > 0 && <p className="production-alert">Stok dolu; yeni {label.toLocaleLowerCase('tr')} üretimi depolanamıyor. Ambar veya Depo’yu yükseltin.</p>}
