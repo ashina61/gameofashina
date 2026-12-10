@@ -22,7 +22,7 @@ import { activeCity, colonyBlockers, COLONY_COST, COLONY_START_RESOURCES, type E
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel } from '@/lib/game/rivals'
-import { atlasActivities, atlasRoute, type AtlasActivity } from '@/lib/game/atlas-activity'
+import { atlasActivities, atlasBadgePosition, atlasRoute, groupAtlasMarkers, type AtlasActivity } from '@/lib/game/atlas-activity'
 import { rivalWarLine } from './ai-panels'
 import { t } from '@/lib/i18n/tr'
 
@@ -51,21 +51,37 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const home = ISLANDS.find(i => i.id === here.islandId)!
   const at = (id: IslandId) => { const i = ISLANDS.find(x => x.id === id)!; return { x: (i.x + 0.75) * U, y: (i.y + 0.75) * U } }
   const [activityId, setActivityId] = useState<string | null>(null)
+  const [clusterIds, setClusterIds] = useState<string[]>([])
   const activities = atlasActivities(empire, now)
   const motionKinds = MOTION_ORDER.filter(kind => activities.some(a => a.kind === kind))
   // Use a consistent bend per category regardless of sailing direction.
   const motionRoutes = activities.map(a => {
     const side = a.from < a.to ? 1 : -1
     const bend = a.kind === 'cargo' ? .31 : a.kind === 'army' ? -.27 : .06
-    return { a, route: atlasRoute(a.from, a.to, a.progress, U, side * bend), same: a.from === a.to }
+    const route = atlasRoute(a.from, a.to, a.progress, U, side * bend)
+    const same = a.from === a.to
+    return { a, route, same, id: a.id, x: route.x + (same ? 40 : 0), y: route.y - (same ? 35 : 0) }
+  })
+  const groups = groupAtlasMarkers(motionRoutes)
+  const singles = groups.filter(g => g.length === 1).map(g => g[0])
+  const islandTargets = ISLANDS.flatMap(i => { const p = at(i.id); return [p, { x: p.x, y: p.y + 51 }] })
+  const badgeObstacles = [...islandTargets, ...groups.map(g => g[0])]
+  const clusters = groups.filter(g => g.length > 1).map(g => {
+    const anchor = g[0]
+    const position = atlasBadgePosition(anchor, badgeObstacles.filter(p => p !== anchor), W, H)
+    badgeObstacles.push({ ...position })
+    return { anchor, position, members: g.map(item => item.a) }
   })
   const activity = activities.find(a => a.id === activityId)
+  const inspectedCluster = activities.filter(a => clusterIds.includes(a.id))
   useImperativeHandle(backRef, () => () => {
     if (activity) { setActivityId(null); return true }
+    if (clusterIds.length) { setClusterIds([]); return true }
     if (sel) { pickIsland(null); return true }
     return false
-  }, [activity, sel, pickIsland])
-  const inspectActivity = (id: string) => { pickIsland(null); setActivityId(id) }
+  }, [activity, clusterIds, sel, pickIsland])
+  const inspectActivity = (id: string) => { pickIsland(null); setClusterIds([]); setActivityId(id) }
+  const inspectCluster = (members: AtlasActivity[]) => { pickIsland(null); setActivityId(null); setClusterIds(members.map(a => a.id)) }
   const scroller = useRef<HTMLDivElement>(null)
   // Önizlemeden dönünce kamera korunur; Ada bayrağından gelince hedefe odaklanır.
   useEffect(() => {
@@ -77,6 +93,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   }, [home, initial])
   const selectIsland = (id: IslandId) => {
     setActivityId(null)
+    setClusterIds([])
     pickIsland(id)
     const el = scroller.current
     if (!el) return
@@ -155,7 +172,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
           const active = i.id === sel
           const plots = coastalPlotCounts(i.id, !!mine)
           return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '') + (display ? ' · ' + display : '')} aria-pressed={active}
-            onClick={() => { setActivityId(null); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); pickIsland(i.id) } }}>
+            onClick={() => { setActivityId(null); setClusterIds([]); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); setClusterIds([]); pickIsland(i.id) } }}>
             <rect x={cx - 50} y={cy - 45} width="100" height="112" fill="transparent" />
             <ellipse cx={cx} cy={cy} rx="44" ry="44" className="wm-focus-ring" fill="none" aria-hidden="true" />
             {/* Ada, kendi boyalı ada görselinden kırpılmış simgeyle çizilir (tools/art/island-thumbs.py). */}
@@ -171,18 +188,36 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
             <text x={cx} y={cy + 65} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{display || (plots ? `${i.specialty} · ${plots.vacant} boş` : i.specialty)}</text>
           </g>
         })}
-        {motionRoutes.map(({ a, route, same }) => <g key={a.id}>
+        {singles.map(({ a, x, y }) => <g key={a.id}>
           <g className={`wm-activity wm-motion-${a.kind} ${a.kind === 'cargo' ? 'wm-ship' : a.kind === 'war' ? 'wm-war-mark' : ''}`} role="button" tabIndex={0} aria-label={`${MOTION_KIND[a.kind]}: ${a.title}: ${a.detail}`} aria-pressed={activityId === a.id}
-            transform={`translate(${route.x + (same ? 40 : 0)} ${route.y - (same ? 35 : 0)})`}
+            transform={`translate(${x} ${y})`}
             onClick={() => inspectActivity(a.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectActivity(a.id) } }}>
             <circle r="24" fill="#12313a" fillOpacity=".92" stroke={activityId === a.id ? '#fff2bf' : '#c9ab6e'} strokeWidth="2" />
             {a.kind === 'cargo' ? <image href={asset('/images/game/ships/ship-a.webp')} x="-18" y="-21" width="36" height="40" /> : <path d={a.kind === 'army' ? 'M0 -13 L11 -9 V-1 Q11 7 0 13 Q-11 7 -11 -1 V-9Z M0 -7 V7 M-5 0 H5' : 'M-10 -10 L10 10 M10 -10 L-10 10 M-13 5 L-5 13 M5 13 L13 5'} stroke="#fff0cb" strokeWidth="2.5" fill="none" />}
           </g>
         </g>)}
+        {clusters.map(({ anchor, position, members }) => <g key={anchor.id}>
+          {(anchor.x !== position.x || anchor.y !== position.y) && <path d={`M${anchor.x} ${anchor.y} L${position.x} ${position.y}`} stroke="#ffe3a6" strokeWidth="1.5" strokeDasharray="2 4" pointerEvents="none" aria-hidden="true" />}
+          <g className="wm-activity wm-traffic-cluster" role="button" tabIndex={0} aria-label={`${members.length} deniz hareketini göster`}
+            aria-pressed={members.some(a => clusterIds.includes(a.id) || a.id === activityId)} transform={`translate(${position.x} ${position.y})`}
+            onClick={() => inspectCluster(members)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectCluster(members) } }}>
+            <circle r="24" fill="#173540" stroke="#f4d48b" strokeWidth="2" />
+            <text textAnchor="middle" dominantBaseline="central" aria-hidden="true">{members.length}</text>
+          </g>
+        </g>)}
       </svg>
     </MapViewport>
     <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{motionKinds.map(kind => <span key={kind}><i className={`wm-motion-key is-${kind}`} aria-hidden="true" />{MOTION_KIND[kind]}</span>)}</div>
-    {!sel && !activity && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
+    {!sel && !activity && !clusterIds.length && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
+    {clusterIds.length > 0 && <BottomSheet label="Deniz hareketleri" onClose={() => setClusterIds([])} modeless className="bp-atlas bp-royal map-inspection">
+      <header className="bp-bar"><div className="bp-title"><h1>Deniz hareketleri · {inspectedCluster.length}</h1></div><button className="bp-back bp-close" onClick={() => setClusterIds([])} aria-label={t.action.close}><X /></button></header>
+      <div className="bp-scroll wm-sheet wm-traffic-list">
+        {inspectedCluster.length === 0 && <p>Bu hareketler tamamlandı.</p>}
+        {inspectedCluster.map(a => <button type="button" key={a.id} onClick={() => inspectActivity(a.id)}>
+          <strong>{MOTION_KIND[a.kind]} · {a.title}</strong><small>{a.detail}</small>
+        </button>)}
+      </div>
+    </BottomSheet>}
     {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless className="bp-atlas bp-royal map-inspection">
       <header className="bp-bar"><div className="bp-title"><h1>{activity.kind === 'cargo' ? 'Ticaret filosu' : activity.kind === 'war' ? 'Ada savaşı' : 'Sefer hareketi'}</h1></div><button className="bp-back bp-close" onClick={() => setActivityId(null)} aria-label={t.action.close}><X /></button></header>
       <div className="bp-scroll wm-sheet"><h2>{activity.title}</h2><p>{activity.detail}</p>

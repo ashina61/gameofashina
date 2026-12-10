@@ -1,6 +1,6 @@
 /* Touch audit of the compiled game. No QA hook invokes the actions under test. */
 const assert=require('node:assert/strict');const fs=require('node:fs/promises');const {chromium}=require('playwright');require('tsx/cjs');
-const {initialEmpire,shipmentDuration,parseEmpire}=require('../lib/game/empire.ts');const {OBJECTIVES}=require('../lib/game/engine.ts');
+const {initialEmpire,shipmentDuration,parseEmpire}=require('../lib/game/empire.ts');const {OBJECTIVES,travelFactor}=require('../lib/game/engine.ts');
 const {SAVE_KEY,enterGame,skipGuide,seedSave,qaOrigin}=require('./lib/qa.cjs');
 // Wait for GameShell to re-arm its history entry before traversing the next layer.
 async function back(p){
@@ -69,6 +69,64 @@ async function verifyWorkerReopens(context, page, errors, root, width) {
  await second.getByRole('button',{name:/^Şehir: Üsküdar/}).waitFor();
  await closeGame(second);
  return { capitalLoggers:1, colonyMiners:1, persistedTwoReopens:true };
+}
+
+async function verifyCrowdedTraffic(browser, width, root) {
+ const now=Date.now(), empire=initialEmpire(now);
+ const home=empire.cities[0];
+ home.game.claimed=OBJECTIVES.map(o=>o.id);
+ home.game.buildings.divan=3;
+ empire.nextId=3;
+ empire.cities.push({...structuredClone(home),id:'city-2',islandId:'zeytin',name:'Üsküdar'});
+ const duration=shipmentDuration(empire,'city-2',100);
+ empire.shipments.push({id:'dense-wood',from:home.id,to:'city-2',resource:'wood',amount:100,ships:1,eta:now+duration*.9});
+ const { world, seaMinutes }=require('../lib/game/rivals.ts');
+ const deliveryDuration=seaMinutes('sahil','zeytin')*60_000*travelFactor(empire.cities[1].game);
+ world(empire).deliveries.push({id:'dense-market',cityId:'city-2',good:'mermer',amount:100,eta:now+deliveryDuration*.9,from:'Kemerkale'});
+ const target=require('../lib/game/expeditions.ts').NPC_SETTLEMENTS.find(n=>n.islandId==='zeytin');
+ empire.missions=[{id:'dense-army',cityId:home.id,npcId:target.id,kind:'raid',units:{mizrakci:5},departAt:now-60_000,arriveAt:now+540_000,returnAt:now+1_140_000,resolved:false,loot:{gold:0,wood:0}}];
+ parseEmpire(JSON.stringify(empire));
+ const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});
+ try {
+  await skipGuide(context);
+  const page=await context.newPage();
+  page.setDefaultTimeout(15000);
+  await page.addInitScript(time=>{Date.now=()=>time},now);
+  await seedSave(page,empire);
+  await page.goto(qaOrigin());await enterGame(page);
+  await page.locator('[data-nav=map]').tap();
+  const map=page.locator('.world-map'), cluster=map.getByRole('button',{name:'3 deniz hareketini göster',exact:true});
+  await cluster.waitFor();
+  assert.equal(await map.locator('.wm-activity').count(),1);
+  const homeMarker=map.getByRole('button',{name:/^Sahil Adası/});
+  await homeMarker.tap();
+  await map.getByRole('dialog',{name:'Sahil Adası adası',exact:true}).waitFor();
+  await back(page);
+  await map.getByRole('dialog',{name:'Sahil Adası adası',exact:true}).waitFor({state:'hidden'});
+  await map.getByRole('button',{name:'Haritayı yakınlaştır',exact:true}).tap();
+  await page.waitForFunction(()=>Number(document.querySelector('.world-map-scroll .map-viewport')?.dataset.mapScale)>1);
+  await cluster.scrollIntoViewIfNeeded();
+  const prev=await camera(page), before=await stored(page);
+  for(const label of [/100 Kereste/,/Yapay rakipten gelen ticaret yükü/,/Askerî sefer/]){
+   const hit=await cluster.boundingBox();
+   await page.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);
+   const groups=map.getByRole('dialog',{name:'Deniz hareketleri',exact:true});
+   await groups.getByRole('heading',{name:'Deniz hareketleri · 3',exact:true}).waitFor();
+   assert.equal(await groups.locator('.wm-traffic-list button').count(),3);
+   if(width===390&&label.source==='100 Kereste') { await page.waitForTimeout(320); await page.screenshot({path:`${root}/deniz-hareketleri-390.png`}); }
+   await groups.getByRole('button',{name:label}).tap();
+   const details=map.getByRole('dialog',{name:'Harita hareketi',exact:true});
+   await details.getByRole('heading',{name:label.source==='Askerî sefer'?'Sefer hareketi':'Ticaret filosu',exact:true}).waitFor();
+   if(label.source!=='Askerî sefer') await details.getByText(label).waitFor();
+   await back(page);
+   await details.waitFor({state:'hidden'});
+   assert.deepEqual(await camera(page),prev);
+  }
+  const after=await stored(page);
+  assert.deepEqual(after.shipments,before.shipments);
+  assert.deepEqual(after.missions,before.missions);
+  assert.deepEqual(after.world.deliveries,before.world.deliveries);
+ } finally { await context.close(); }
 }
 
 (async()=>{
@@ -207,7 +265,7 @@ for(const width of [360,390,430]){
  await p.getByRole('button',{name:'Koloni kur',exact:true}).waitFor();assert.equal(await p.getByRole('button',{name:'Koloni kur',exact:true}).isDisabled(),true);
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/foreign-${width}.png`});
  const workforceResult=await verifyWorkerReopens(c,p,errors,root,width);
- assert.deepEqual(errors,[]);results.push({width,passed:true,...workforceResult});
+ assert.deepEqual(errors,[]);await c.close();await verifyCrowdedTraffic(b,width,root);results.push({width,passed:true,crowdedTraffic:3,...workforceResult});
  }finally{await b.close();}
 }
 await fs.writeFile(`${root}/results.json`,JSON.stringify(results,null,2));console.log(JSON.stringify(results));

@@ -185,3 +185,11 @@
 .wm-motion-key.is-army { border-top: 2px dashed #ffb393; }
 .wm-motion-key.is-war { border-top: 2px dotted #ffadba; }
 .wm-motion-army > circle { fill: #542d29; }
+
+.wm-traffic-cluster text { fill: #fff1c6; font: 700 22px Georgia,serif; pointer-events: none; }
+.wm-traffic-cluster[aria-pressed="true"] > circle { stroke: #fff4ca; stroke-width: 3px; }
+.wm-traffic-list { display: grid; gap: 8px; }
+.wm-traffic-list > button { display: grid; gap: 3px; min-height: 48px; width: 100%; padding: 7px 10px; border: 1px solid #a78b5c; border-radius: 5px; background: #f2e3c1; color: #382719; text-align: start; }
+.wm-traffic-list > button strong { font: 700 14px/1.25 Georgia,serif; }
+.wm-traffic-list > button small { font: 13px/1.27 Georgia,serif; }
+.wm-traffic-list > button:focus-visible { outline: 2px solid #4b2f1b; outline-offset: 2px; }

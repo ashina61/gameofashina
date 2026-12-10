@@ -62,3 +62,39 @@ export function atlasRoute(from: IslandId, to: IslandId, progress: number, unit 
   return { x: v*v*p.x + 2*v*t*m.x + t*t*q.x, y: v*v*p.y + 2*v*t*m.y + t*t*q.y,
     path: `M${p.x} ${p.y} Q${m.x} ${m.y} ${q.x} ${q.y}` }
 }
+
+type AtlasPoint = { x: number; y: number }
+type AtlasMarker = AtlasPoint & { id: string }
+
+/** Connected components of overlapping marker hit areas. Stable across input order. */
+export function groupAtlasMarkers<T extends AtlasMarker>(markers: readonly T[], clearance = 54): T[][] {
+  const remaining = [...markers].sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+  const groups: T[][] = []
+  const reach = clearance ** 2
+  while (remaining.length) {
+    const group = [remaining.shift()!]
+    for (let i = 0; i < group.length; i++) {
+      const a = group[i]
+      for (let j = remaining.length - 1; j >= 0; j--) {
+        const b = remaining[j]
+        if ((a.x - b.x) ** 2 + (a.y - b.y) ** 2 < reach) group.push(remaining.splice(j, 1)[0])
+      }
+    }
+    groups.push(group)
+  }
+  return groups
+}
+
+/** Keep a counted badge beside the route, without covering island taps or other badges. */
+export function atlasBadgePosition(anchor: AtlasPoint, obstacles: readonly AtlasPoint[], width: number, height: number): AtlasPoint {
+  const valid = ({ x, y }: AtlasPoint) => x >= 24 && y >= 24 && x <= width - 24 && y <= height - 24
+    && obstacles.every(o => (x - o.x) ** 2 + (y - o.y) ** 2 >= 54 ** 2)
+  if (valid(anchor)) return anchor
+  for (const distance of [54, 78, 108, 150]) {
+    for (const [dx, dy] of [[1, 0], [-1, 0], [.7, -.7], [-.7, -.7], [0, -1], [.7, .7], [-.7, .7], [0, 1]]) {
+      const point = { x: anchor.x + dx * distance, y: anchor.y + dy * distance }
+      if (valid(point)) return point
+    }
+  }
+  return anchor
+}
