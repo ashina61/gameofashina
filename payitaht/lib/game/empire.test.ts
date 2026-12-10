@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execute, freePlots, initialGame, parseSave } from './engine'
+import { merchantShipPrice } from './expeditions'
 import {
-  activeCity, advanceEmpire, colonyBlockers, colonyPreparation, COLONY_COST, foundColony, initialEmpire,
+  activeCity, advanceEmpire, buyMerchantShip, colonyBlockers, colonyPreparation, COLONY_COST, foundColony, initialEmpire,
   ISLANDS, parseEmpire, shipResources,
 } from './empire'
 
@@ -78,12 +79,31 @@ test('the next colony step follows built, queued and missing capital requirement
   assert.equal(colonyPreparation(afterPalace).next, 'Başkentte Ticaret Limanı kur.')
   afterPalace.cities[0].game.buildings.liman = 1
   afterPalace.cities[0].game.army.nakliye = 1
-  assert.match(colonyPreparation(afterPalace).next!, /2 ticaret gemisi al/)
+  assert.match(colonyPreparation(afterPalace).next!, /bir gemi al.*1\/3/)
   const ready = preparedEmpire()
   ready.cities[0].game.resources.gold = COLONY_COST.gold - 43
   ready.cities[0].game.resources.wood = COLONY_COST.wood - 22
   assert.equal(colonyPreparation(ready).next, 'Başkentte 43 akçe ve 22 kereste biriktir.')
   assert.deepEqual(colonyPreparation(preparedEmpire()), { blockers: [], next: null })
+})
+
+test('the fleet guide uses the live ship price and does not spend a colony budget', () => {
+  const e = preparedEmpire()
+  const g = e.cities[0].game
+  g.army.nakliye = 1
+  const oneShip = merchantShipPrice(1)
+  g.resources.gold = oneShip - 43.2
+  const saved = structuredClone(e)
+  assert.equal(colonyPreparation(e).next, 'Bir sonraki gemi için başkentte 44 akçe daha biriktir.')
+  assert.equal(buyMerchantShip(e, now).error, `${oneShip} akçe gerekli.`)
+  assert.deepEqual(e, saved)
+  g.resources.gold = oneShip
+  assert.match(colonyPreparation(e).next!, /bir gemi al.*1\/3/)
+  const bought = buyMerchantShip(e, now)
+  assert.equal(bought.error, undefined)
+  assert.equal(bought.empire.cities[0].game.resources.gold, 0)
+  assert.equal(bought.empire.cities[0].game.army.nakliye, 2)
+  assert.equal(colonyPreparation(bought.empire).next, `Bir sonraki gemi için başkentte ${merchantShipPrice(2).toLocaleString('tr-TR')} akçe daha biriktir.`)
 })
 
 test('the colony guide waits for a busy fleet instead of asking for extra ships', () => {

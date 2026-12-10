@@ -15,7 +15,7 @@
  */
 import {
   BUILDING_IDS, LUXURY_IDS, OBJECTIVES, QUEUE_LIMIT, RESEARCH_IDS, WORKER_IDS, advance, buildReason, execute, freePlotsFor, initialGame,
-  luxuryCost, merchantLimit, objectiveDone, offlineProductionWindow, researchReason, takesPlot, workerCapacity, type BuildingId, type Game,
+  luxuryCost, merchantLimit, objectiveDone, offlineProductionWindow, researchReason, takesPlot, workerCapacity, type BuildingId, type Game, type Luxury,
 } from './engine'
 
 export type Profile = 'aktif' | 'gunde3' | 'gunde1'
@@ -32,7 +32,14 @@ export function loginTimes(profile: Profile, day: number): number[] {
 const PRIORITY: BuildingId[] = ['divan', 'konut', 'kereste', 'ambar', 'carsi', 'medrese', 'depo', 'hamam', 'kahvehane', 'saray', 'liman']
 const order = (): BuildingId[] => [...PRIORITY, ...BUILDING_IDS.filter(id => !PRIORITY.includes(id))]
 
-export function botTurn(source: Game, now: number): Game {
+type LuxuryOrder = { building: BuildingId; resource: Luxury; amount: number }
+type AuditTrade = {
+  limit?: (state: Game, order: LuxuryOrder) => number
+  bought?: (order: LuxuryOrder, goldSpent: number) => void
+}
+
+/** Optional observer/policy is used only by the economy audits; the default player model is unchanged. */
+export function botTurn(source: Game, now: number, trade?: AuditTrade): Game {
   let g = advance(source, now)
   for (const o of OBJECTIVES) {
     if (!g.claimed.includes(o.id) && objectiveDone(g, o.id)) {
@@ -60,7 +67,12 @@ export function botTurn(source: Game, now: number): Game {
     const lux = luxuryCost(g, id)
     for (const r of LUXURY_IDS) {
       const short = Math.ceil((lux[r] ?? 0) - g.luxury[r])
-      if (short > 0) run({ type: 'trade', id: r, side: 'buy', amount: Math.min(short, merchantLimit(g)) })
+      if (short <= 0) continue
+      const proposal = { building: id, resource: r, amount: Math.min(short, merchantLimit(g)) }
+      const amount = trade?.limit ? Math.max(0, Math.min(proposal.amount, Math.floor(trade.limit(g, proposal)))) : proposal.amount
+      if (!amount) continue
+      const before = g.resources.gold
+      if (run({ type: 'trade', id: r, side: 'buy', amount })) trade?.bought?.({ ...proposal, amount }, before - g.resources.gold)
     }
   }
   for (let guard = 0; guard < 20 && g.queue.length < QUEUE_LIMIT; guard++) {

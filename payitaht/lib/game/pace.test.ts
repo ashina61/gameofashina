@@ -26,3 +26,25 @@ test('day-end reporting does not turn midnight into a logged-in production windo
   assert.equal(day.hoursUncredited, (lost + through - offlineProductionWindow(played, through).cutoff) / H)
   assert.ok(day.hoursUncredited > 0)
 })
+
+test('the audit observes actual merchant charges without changing the default tempo', () => {
+  const started = initialGame(0)
+  started.buildings.divan = 14
+  started.buildings.carsi = 2
+  started.resources.gold = 20_000
+  started.luxury.mermer = 0
+  const before = JSON.stringify(started)
+  const charges: number[] = []
+  const plain = botTurn(started, 0)
+  const observed = botTurn(started, 0, { bought: (_order, paid) => charges.push(paid) })
+  assert.deepEqual(observed, plain)
+  assert.ok(charges.some(paid => paid > 0), 'the fixture exercises successful merchant purchases')
+  let attempted = 0
+  const limited = botTurn(started, 0, {
+    limit: () => { attempted++; return 0 },
+    bought: () => assert.fail('no merchant order should have been placed'),
+  })
+  assert.ok(attempted > 0)
+  assert.ok(limited.resources.gold > plain.resources.gold)
+  assert.equal(JSON.stringify(started), before)
+})

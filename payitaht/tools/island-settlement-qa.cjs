@@ -5,7 +5,7 @@ const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
 const { enterGame, qaOrigin, seedSave, skipGuide } = require('./lib/qa.cjs')
 
-async function check(browser, width, canFound, resizeBeforeTouch = false) {
+async function check(browser, width, canFound, resizeBeforeTouch = false, shortForShip = false) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' })
   const page = await context.newPage()
   await page.addInitScript(() => {
@@ -25,12 +25,12 @@ async function check(browser, width, canFound, resizeBeforeTouch = false) {
   })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
-  if (canFound) {
+  if (canFound || shortForShip) {
     const e = initialEmpire(Date.now()), g = e.cities[0].game
     g.buildings.divan = 4
     g.buildings.saray = 1; g.placement.saray = 3
     g.buildings.liman = 1; g.placement.liman = 25
-    g.resources.gold = 3000; g.resources.wood = 3000; g.army.nakliye = 4
+    g.resources.gold = shortForShip ? 300 : 3000; g.resources.wood = 3000; g.army.nakliye = shortForShip ? 1 : 4
     // Install only on this document; reopen/reload must use the real save.
     await seedSave(page, e)
   }
@@ -132,7 +132,9 @@ async function check(browser, width, canFound, resizeBeforeTouch = false) {
     if (canFound) assert.equal(await nextStep.count(), 0, 'a ready, non-coastal colony needs no preparation')
     else {
       await nextStep.waitFor()
-      assert.match(await nextStep.innerText(), /Sıradaki adım:.*Divanhane’yi 3.*Saray/)
+      assert.match(await nextStep.innerText(), shortForShip
+        ? /Sıradaki adım:.*gemi için başkentte [1-9][0-9]* akçe daha biriktir/
+        : /Sıradaki adım:.*Divanhane’yi 3.*Saray/)
       assert.ok(await nextStep.evaluate(el => {
         const rect = el.getBoundingClientRect()
         const scroller = el.closest('.wm-sheet')
@@ -144,7 +146,15 @@ async function check(browser, width, canFound, resizeBeforeTouch = false) {
       assert.equal(save.cities.length, 1)
       if (width === 390) {
         await fs.mkdir('visual-review/island-settlement', { recursive: true })
-        await page.screenshot({ path: 'visual-review/island-settlement/colony-next-390.png' })
+        const screenshot = shortForShip ? 'colony-ship-funds-390.png' : 'colony-next-390.png'
+        await page.screenshot({ path: `visual-review/island-settlement/${screenshot}` })
+      }
+      if (shortForShip) {
+        assert.equal(await resources.isDisabled(), true)
+        assert.equal(save.cities[0].game.army.nakliye, 1)
+        assert.deepEqual(errors, [])
+        console.log(`${width}px: real atlas shows a ship's akçe shortage, no purchase or founding`)
+        return
       }
     }
     const preview = atlas.getByRole('region', { name: 'Koloni önizlemesi', exact: true })
@@ -241,6 +251,7 @@ async function main() {
     for (const width of [360, 390, 430]) await check(browser, width, false)
     for (const width of [360, 390, 430]) await check(browser, width, true)
     await check(browser, 430, true, true)
+    for (const width of [360, 390, 430]) await check(browser, width, false, false, true)
   }
   finally { await browser.close() }
 }

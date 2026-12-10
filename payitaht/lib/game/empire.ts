@@ -370,9 +370,17 @@ export function colonyPreparation(empire: Empire): { blockers: string[]; next: s
   if (idle < COLONY_SHIPS) {
     blockers.push(`Boş ticaret gemisi: ${idle}/${COLONY_SHIPS}.`)
     const owned = totalMerchants(empire)
-    next ??= owned < COLONY_SHIPS
-      ? `Ticaret Limanı’ndan ${COLONY_SHIPS - owned} ticaret gemisi al. Koloni için ${COLONY_SHIPS} boş gemi gerekiyor.`
-      : `Seferdeki ticaret gemilerinin dönmesini bekle. ${COLONY_SHIPS - idle} geminin daha boşa çıkması gerekiyor.`
+    if (next === null) {
+      if (owned >= COLONY_SHIPS) {
+        next = `Seferdeki ticaret gemilerinin dönmesini bekle. ${COLONY_SHIPS - idle} geminin daha boşa çıkması gerekiyor.`
+      } else {
+        const price = merchantShipPrice(owned)
+        const short = Math.ceil(price - capital.resources.gold)
+        next = short > 0
+          ? `Bir sonraki gemi için başkentte ${short.toLocaleString('tr-TR')} akçe daha biriktir.`
+          : `Başkentteki Ticaret Limanı’ndan bir gemi al (${price.toLocaleString('tr-TR')} akçe). ${owned}/${COLONY_SHIPS} gemin var.`
+      }
+    }
   }
   const deficits: string[] = []
   for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
