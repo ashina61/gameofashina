@@ -1,3 +1,4 @@
+import { usesStandardPace } from './standard-pace'
 import { SHOWS, SHOW_IDS, emptyShows, showLength, showCooldownMs, showFavor, type ShowId } from '../theatre'
 import { GODS, GOD_IDS, OFFER_RATE, patronChangeMs, powerRestMs, lutufCap, type GodId } from '../gods'
 import { GUILDS, GUILD_IDS, GUILD_MAX, PATRON_COOLDOWN_MS, devotionFor, guildLevel, patronSlots, type GuildId } from '../guilds'
@@ -113,8 +114,14 @@ export function execute(source: Game, command: Command, now: number): { game: Ga
     const reason = researchReason(g, command.id)
     if (reason) return { game: g, error: reason }
     g.resources.knowledge -= RESEARCH[command.id].cost
-    g.study = { id: command.id, kind: 'research', start: now, end: now + RESEARCH[command.id].duration * 1000 }
-    logEvent(g, `${RESEARCH[command.id].name} araştırması başladı.`, now)
+    if (usesStandardPace(g)) {
+      g.research.push(command.id)
+      g.stats.researched++
+      logEvent(g, `${RESEARCH[command.id].name} araştırması tamamlandı.`, now)
+    } else {
+      g.study = { id: command.id, kind: 'research', start: now, end: now + RESEARCH[command.id].duration * 1000 }
+      logEvent(g, `${RESEARCH[command.id].name} araştırması başladı.`, now)
+    }
   } else if (command.type === 'road') {
     /*
      * Yol dosemek/silmek SESSIZ ve BEDAVA: oyuncu haritada bos zemine dokunup

@@ -94,7 +94,7 @@ export function ThreatBanner({ empire, now, onOpen }: { empire: Empire; now: num
   const held = siege && <button type="button" className="threat-banner is-siege is-held" onClick={onOpen}>
     <TriangleAlert aria-hidden="true" />
     <span><strong>{bothHeld ? 'Şehir işgal altında · liman ablukada' : siege.kind === 'occupy' ? `Şehir işgal altında · ${targetName(siege.rivalId)}` : `Liman abluka altında · ${targetName(siege.rivalId)}`}</strong>
-      <small>{bothHeld ? `Kara ve deniz yolları tutuluyor · saatte ${num((empire.sieges ?? []).filter(s => s.cityId === city.id).reduce((sum, s) => sum + siegeTribute(s), 0))} akçe` : `${troopList(siege.troops)} · saatte ${num(siegeTribute(siege))} akçe`} · kurtarmak için dokun</small></span>
+      <small>{bothHeld ? `Kara ve deniz yolları tutuluyor · saatte ${num((empire.sieges ?? []).filter(s => s.cityId === city.id).reduce((sum, s) => sum + siegeTribute(s, city.game), 0))} akçe` : `${troopList(siege.troops)} · saatte ${num(siegeTribute(siege, city.game))} akçe`} · kurtarmak için dokun</small></span>
   </button>
   if (!threat) return held || null
   const lb = threat.battle
@@ -140,7 +140,7 @@ export function SiegePanel({ empire, now, run }: { empire: Empire; now: number; 
         <div><small>Düşman</small><strong>{troopList(s.troops)}</strong></div>
         <div><small>{s.kind === 'occupy' ? 'Şehirdeki kara birliklerin' : 'Limandaki savaş gemilerin'}</small><strong>{troopList(mine)}</strong></div>
       </div>
-      <p className="fine-print"><KumSaatiArt className="size-3" /> Saatte {num(siegeTribute(s))} akçe haraç · en geç {clock(s.since + SIEGE_MAX_MS - now)} sonra çekilirler.</p>
+      <p className="fine-print"><KumSaatiArt className="size-3" /> Saatte {num(siegeTribute(s, city.game))} akçe haraç · en geç {clock(s.since + SIEGE_MAX_MS - now)} sonra çekilirler.</p>
       <GameButton size="sm" variant="destructive" disabled={!Object.keys(mine).length}
         onClick={() => run((e, t) => liberateCity(e, city.id, s.kind, t), s.kind === 'occupy' ? 'Şehir kurtarıldı!' : 'Abluka kırıldı!')}>
         <Swords data-icon="inline-start" />{s.kind === 'occupy' ? 'Şehri kurtar' : 'Ablukayı kır'}</GameButton>

@@ -1,3 +1,4 @@
+import { usesStandardPace } from '../core/standard-pace'
 import { BUILDING_IDS, UNITS, UNIT_IDS, type Army, type Good, type UnitId } from '../engine'
 import { type Troops } from '../battle'
 import { activeCity, type Empire } from '../empire'
@@ -179,7 +180,8 @@ export function recall(empire: Empire, rivalId: string, tone: 'kin' | 'minnet', 
 
 export function rivalLevel(empire: Empire, r: Rival, now: number) {
   const start = empire.world?.start ?? now
-  return clamp(r.base + Math.floor(Math.max(0, now - start) / (5 * HOUR)) + (empire.world?.power?.[r.id] ?? 0), 1, 40)
+  const step = usesStandardPace(empire.cities[0].game) ? 36 : 5
+  return clamp(r.base + Math.floor(Math.max(0, now - start) / (step * HOUR)) + (empire.world?.power?.[r.id] ?? 0), 1, 40)
 }
 export function rivalGarrison(level: number, style: RivalStyle): Army {
   const k = style === 'savasci' ? 1.4 : style === 'tuccar' ? 0.8 : 1

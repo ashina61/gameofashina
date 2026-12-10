@@ -1,3 +1,4 @@
+import type { ProgressionPace } from './core/standard-pace'
 import { parseProfile, type Profile } from './profile'
 import {
   advance, actionPoints, capacity, freePlots, logEvent, initialGame, parseSave, NEWER_SAVE, tradeCapacity, travelFactor, loadingSpeed,
@@ -100,10 +101,10 @@ export type Empire = {
   capitalMovedAt?: number
 }
 
-export function initialEmpire(now: number): Empire {
+export function initialEmpire(now: number, pace?: ProgressionPace): Empire {
   return {
     version: 2, activeCityId: 'city-1',
-    cities: [{ id: 'city-1', islandId: 'sahil', name: 'Sahilhisar', game: initialGame(now) }],
+    cities: [{ id: 'city-1', islandId: 'sahil', name: 'Sahilhisar', game: initialGame(now, pace) }],
     shipments: [], nextId: 2, missions: [], reports: [], npcs: {}, threats: [], nextThreat: {},
   }
 }
@@ -428,7 +429,7 @@ export function foundColony(source: Empire, islandId: IslandId, now: number, coa
   for (const [resource, amount] of Object.entries(nextColonyCost(empire)) as [keyof typeof COLONY_COST, number][]) {
     capital.resources[resource] -= amount
   }
-  const city = initialGame(now)
+  const city = initialGame(now, capital.progressionPace)
   // A colony is a fully playable, independent city. It starts with a compact
   // settlement and provisions, not with copies of the capital's resources.
   city.resources = { ...COLONY_START_RESOURCES }

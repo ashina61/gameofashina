@@ -1,4 +1,5 @@
 'use client'
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import { IlimArt, YolsuzlukArt, KumSaatiArt } from './resource-art'
 import { DefensePanel, DEFENSE, isDefense } from './defense-panel'
 import { HarborPanel } from './harbor-panel'
@@ -148,8 +149,8 @@ function BuildingSummary({ game, id, onBuild, onResearch, onSupply, supplyExpand
   const heads: Record<SummaryBuilding, [string, string]> = {
     divan: ['Nüfus', `${num(population(game))} / ${num(maxPopulation(game))} kişi`],
     ambar: [`${GOOD_NAMES[mostFilled]} · en dolu stok`, `${num(goodAmount(game, mostFilled))} / ${num(storage)}`],
-    kereste: ['Kereste üretimi', `${formatRate(flow?.wood ?? 0)} / dk`],
-    medrese: ['İlim üretimi', `${formatRate(flow?.knowledge ?? 0)} / dk`],
+    kereste: ['Kereste üretimi', `${formatRate((flow?.wood ?? 0) * (usesStandardPace(game) ? 60 : 1))} / ${usesStandardPace(game) ? 'saat' : 'dk'}`],
+    medrese: ['İlim üretimi', `${formatRate((flow?.knowledge ?? 0) * (usesStandardPace(game) ? 60 : 1))} / ${usesStandardPace(game) ? 'saat' : 'dk'}`],
     konut: ['Boş barınma', `${num(Math.max(0, housing(game) - population(game)))} yer`],
   }
   const [metricLabel, metricValue] = heads[id]

@@ -1,3 +1,4 @@
+import { usesStandardPace } from '../core/standard-pace'
 import { threatIntervalMul } from '../events'
 import { UNITS, capacity, logEvent, miracle, LUXURY_IDS, type Game, type UnitId } from '../engine'
 import { ROUND_MS, battleRound, endBattle, replayBattle, troopList, type BattleSide, type Troops } from '../battle'
@@ -254,7 +255,9 @@ function startSiege(empire: Empire, t: Threat, kind: Siege['kind'], troops: Troo
     { id: `siege-${t.id}`, rivalId: t.npcId, cityId: t.cityId, kind, level: t.level, since: at, tick: at, troops: left }]
 }
 /** Kuşatmanın saatlik haracı (akçe; işgalde keresteden de). */
-export function siegeTribute(s: Siege) { return s.level * (s.kind === 'occupy' ? 90 : 50) }
+export function siegeTribute(s: Siege, game?: Game) {
+  return s.level * (game && usesStandardPace(game) ? (s.kind === 'occupy' ? 5 : 3) : (s.kind === 'occupy' ? 90 : 50))
+}
 /** advanceEmpire içinden: kuşatma haracı ve süre dolunca çekilme. */
 export function advanceSieges(empire: Empire, now: number) {
   const keep: Siege[] = []
@@ -263,9 +266,9 @@ export function advanceSieges(empire: Empire, now: number) {
     if (!city) continue
     const g = city.game, end = s.since + SIEGE_MAX_MS
     for (let h = s.tick + 3600_000; h <= Math.min(now, end); h += 3600_000) {
-      const gold = Math.min(Math.max(0, Math.floor(g.resources.gold)), siegeTribute(s))
+      const gold = Math.min(Math.max(0, Math.floor(g.resources.gold)), siegeTribute(s, g))
       g.resources.gold -= gold
-      if (s.kind === 'occupy') g.resources.wood -= Math.min(Math.max(0, Math.floor(g.resources.wood)), s.level * 80)
+      if (s.kind === 'occupy') g.resources.wood -= Math.min(Math.max(0, Math.floor(g.resources.wood)), s.level * (usesStandardPace(g) ? 4 : 80))
       s.tick = h
       logEvent(g, s.kind === 'occupy' ? `İşgalciler ${gold} akçe haraç topladı.` : `Abluka yüzünden liman ${gold} akçe kaybetti.`, h)
     }

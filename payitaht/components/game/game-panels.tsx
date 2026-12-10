@@ -1,4 +1,6 @@
 'use client'
+
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import { PersonArt } from './workforce'
 
 import { PageDetails } from './mobile-page'
@@ -93,7 +95,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
     if (el) el.scrollLeft = RESEARCH_BRANCHES.findIndex(b => b.key === branch) * el.clientWidth
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="research-panel rs">
-    <p className="research-balance"><IlimArt aria-hidden="true" /><span><b>{Math.floor(game.resources.knowledge).toLocaleString('tr-TR')} ilim</b><small>{formatRate(rate, true)} ilim / dk</small></span></p>
+    <p className="research-balance"><IlimArt aria-hidden="true" /><span><b>{Math.floor(game.resources.knowledge).toLocaleString('tr-TR')} ilim</b><small>{formatRate(rate * (usesStandardPace(game) ? 60 : 1), true)} ilim / {usesStandardPace(game) ? 'saat' : 'dk'}</small></span></p>
     {game.study && <JobProgress job={game.study} now={game.updatedAt} />}
     {/* V2 Faz 2.6: sekme ızgarası yerine dal adlarıyla şerit; dallar yan yana kaydırılır. */}
     <div className="rs-strip" role="tablist" aria-label="Araştırma dalları">
@@ -117,7 +119,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
       </ul>
       <div className="rs-cost">
         <span className={short > 0 && state !== 'done' ? 'is-short' : undefined}><IlimArt className="rs-lamp" />{r.cost.toLocaleString('tr-TR')} ilim</span>
-        <span><KumSaatiArt className="size-4" />{r.duration} sn</span>
+        <span><KumSaatiArt className="size-4" />{usesStandardPace(game) ? 'Puanla açılır' : `${r.duration} sn`}</span>
         {state !== 'done' && short > 0 && <span className="rs-when">{rate > 0 ? `Yeterli ilim ~${clockMin(short / rate)} sonra` : 'İlim üretimi yok: Medrese\'ye âlim ata'}</span>}
       </div>
       {state === 'done' ? <p className="report-win"><Check className="size-4" /> Keşfedildi</p>
@@ -138,7 +140,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
       // Dikey defter: her satır kendi ön koşulunu ve mevcut kilidini gösterir.
       const node = (id: ResearchId): ReactNode => {
         const st = researchState(game, id), why = st === 'locked' ? researchReason({ ...game, study: null }, id) : null
-        const note = st === 'done' ? 'Keşfedildi' : st === 'active' ? 'Âlimler çalışıyor' : why ?? `${RESEARCH[id].cost.toLocaleString('tr-TR')} ilim · ${RESEARCH[id].duration} sn`
+        const note = st === 'done' ? 'Keşfedildi' : st === 'active' ? 'Âlimler çalışıyor' : why ?? `${RESEARCH[id].cost.toLocaleString('tr-TR')} ilim · ${usesStandardPace(game) ? 'Puanla açılır' : `${RESEARCH[id].duration} sn`}`
         return <li key={id} className={`is-${st}`}><button type="button" aria-pressed={id === sel} className={`is-${st}`} onClick={() => { setPicked(id); requestAnimationFrame(() => { const card = detail.current; card?.scrollIntoView({ block: 'start', behavior: 'instant' }); card?.focus({ preventScroll: true }) }) }}>
           <span className="rs-node"><ResearchEmblem id={id} size={44} state={st} /><b className="rs-num" data-tiny>{list.indexOf(id) + 1}</b></span>
           <span className="rs-copy"><span className="rs-name">{RESEARCH[id].name}</span><small>{note}</small></span>

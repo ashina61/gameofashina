@@ -1,3 +1,4 @@
+import { usesStandardPace } from './core/standard-pace'
 import { COLONY_COST, capitalCity, type Empire } from './empire'
 import { idleMerchants } from './expeditions'
 import { capacity, LUXURY_NAMES, type BuildingId } from './engine'
@@ -47,7 +48,7 @@ export function expansionPlan(empire: Empire): ExpansionStep[] {
     {
       id: 'expansion-study',
       title: 'Denizcilikte Genişleme araştırmasını bitir',
-      detail: 'Medrese 3 ve Pusula gerekir. Genişleme bitmeden koloni kurulamaz.',
+      detail: usesStandardPace(game) ? 'Medrese 3 ve Pusula gerekir. Yeterli ilimle Genişleme’yi aç.' : 'Medrese 3 ve Pusula gerekir. Genişleme bitmeden koloni kurulamaz.',
       action: 'Araştırmaları aç',
       done: hasColony || game.research.includes('genisleme'),
       target: { ...atCapital, panel: 'research' },

@@ -1,5 +1,7 @@
 'use client'
 
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
+
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { X, Check } from './ui-art'
 
@@ -280,7 +282,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     if (action.type === 'donate') { say.ok('Bağış madene ulaştı.'); return true }
     if (action.type === 'trade') { say.ok(action.side === 'buy' ? 'Tüccarla anlaşıldı. Mal ambarda.' : 'Mal satıldı.'); return true }
     if (action.type === 'move') { say.ok('Bina yeni yerine taşındı.'); return true }
-    say.ok(action.type === 'build' ? 'Ustalar iş başında. İnşaat başladı!' : action.type === 'research' ? 'Yeni bir keşfe doğru. Araştırma başladı!' : action.type === 'recruit' ? 'Talim meydanı açıldı. Eğitim başladı!' : 'Ödül hazinene eklendi.', action.type === 'build' ? 'build' : action.type === 'recruit' ? 'march' : 'ok')
+    say.ok(action.type === 'build' ? 'Ustalar iş başında. İnşaat başladı!' : action.type === 'research' ? game && usesStandardPace(game) ? 'Araştırma tamamlandı.' : 'Yeni bir keşfe doğru. Araştırma başladı!' : action.type === 'recruit' ? 'Talim meydanı açıldı. Eğitim başladı!' : 'Ödül hazinene eklendi.', action.type === 'build' ? 'build' : action.type === 'recruit' ? 'march' : 'ok')
     return true
   }
   function openBuildingPanel(id: BuildingId, target: Exclude<Panel, null>) {

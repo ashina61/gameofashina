@@ -1,6 +1,7 @@
 import { lutufCap, lutufRate } from '../gods'
 import { himmetCap, himmetRate } from '../guilds'
 import { type Zone } from '../layout'
+import { usesStandardPace } from './standard-pace'
 import { type BuildingId, FAITH_CAP, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
 import { BUILDINGS, BUILDING_EFFECTS, LOCAL_PRODUCTION_RESOURCE, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
 import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, rates, unitLuxuryCost, workerCapacity } from './economy'
@@ -14,14 +15,14 @@ export function offlineCapHours(g: Game): number { return Math.min(24, 8 + g.bui
 /** Yokluğun başındaki Ambar seviyesi geçerlidir, sonradan biten yükseltme değil. */
 export function offlineProductionWindow(g: Game, now: number) {
   const capHours = offlineCapHours(g)
-  return { capHours, cutoff: Math.min(now, g.updatedAt + capHours * 3600_000) }
+  return { capHours, cutoff: usesStandardPace(g) ? now : Math.min(now, g.updatedAt + capHours * 3600_000) }
 }
 
 /** A completed building level, before the final mine/forest/priest clamps. Pure so previews share the same rule. */
 export function completedBuildingLevel(g: Game, id: BuildingId): Pick<Game, 'buildings' | 'workers'> {
   const buildings = { ...g.buildings, [id]: g.buildings[id] + 1 }
   const workers = { ...g.workers }
-  if ((WORKER_IDS as readonly string[]).includes(id)) {
+  if (!usesStandardPace(g) && (WORKER_IDS as readonly string[]).includes(id)) {
     const slot = id as WorkerId
     workers[slot] = Math.min(workerCapacity({ ...g, buildings }, slot), workers[slot] + WORKERS_PER_LEVEL)
   }
@@ -38,7 +39,7 @@ export function advance(source: Game, now: number): Game {
   function produce(until: number) {
     const minutes = Math.max(0, Math.min(until, cutoff) - Math.min(cursor, cutoff)) / 60_000
     const speed = rates(g)
-    for (const r of RESOURCE_IDS) g.resources[r] = Math.min(capacity(g), g.resources[r] + speed[r] * minutes)
+    for (const r of RESOURCE_IDS) g.resources[r] = Math.max(0, Math.min(capacity(g), g.resources[r] + speed[r] * minutes))
     const lux = luxuryRates(g)
     for (const r of LUXURY_IDS) g.luxury[r] = Math.max(0, Math.min(capacity(g), g.luxury[r] + lux[r] * minutes))
     // Nüfus tavana doğru büyür; tavan düştüyse hemen iner.

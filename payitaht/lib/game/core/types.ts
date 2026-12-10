@@ -1,3 +1,4 @@
+import { standardIslandSlots, usesStandardPace } from './standard-pace'
 import { type Shows } from '../theatre'
 import { type Gods } from '../gods'
 import { type Guilds } from '../guilds'
@@ -92,7 +93,7 @@ export const govIs = (g: Game, id: GovernmentId) => !anarchy(g) && (g.government
 export type IslandForest = { level: number; wood: number; workers: number }
 export const FOREST_MAX_LEVEL = 25
 export const FOREST_WORKERS_PER_LEVEL = 14
-export function forestCapacity(g: Game) { return Math.floor(g.forest.level * FOREST_WORKERS_PER_LEVEL * (g.research.includes('yardim_eli') ? 1.25 : 1)) }
+export function forestCapacity(g: Game) { return Math.floor((usesStandardPace(g) ? standardIslandSlots(g.forest.level) : g.forest.level * FOREST_WORKERS_PER_LEVEL) * (g.research.includes('yardim_eli') ? 1.25 : 1)) }
 export function forestUpgradeCost(level: number) { return Math.round(400 * 1.5 ** (level - 1)) }
 
 export const BUILDING_IDS = ['divan', 'saray', 'elcilik', 'konut', 'hamam', 'carsi', 'ambar', 'kereste', 'medrese', 'kisla', 'surlar', 'liman', 'tersane', 'kahvehane', 'cami', 'muze', 'marangoz', 'mimar', 'ormanci', 'tasci', 'tophane',
@@ -161,6 +162,7 @@ export const WORKERS_PER_LEVEL = 20
 export const QUEUE_LIMIT = 3
 
 export type Game = {
+  progressionPace?: import('./standard-pace').ProgressionPace
   version: 4; updatedAt: number; resources: Resources; buildings: Record<BuildingId, number>
   /** Hangi yapi hangi arsada; hic kurulmamis yapi icin null. */
   placement: Record<BuildingId, number | null>

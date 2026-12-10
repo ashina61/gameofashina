@@ -1,8 +1,10 @@
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import { capacity, forestCapacity, forestProduction, formatNumber, formatRate, LUXURY_NAMES, luxuryProduction, mineCapacity, type Game } from '@/lib/game/engine'
 
 export type MapResource = 'mine' | 'forest'
 
 export function MapResourceReadout({ game, resource }: { game: Game; resource: MapResource }) {
+  const standard = usesStandardPace(game)
   const forest = resource === 'forest'
   const specialty = game.mine.specialty
   const stock = forest ? game.resources.wood : game.luxury[specialty]
@@ -14,7 +16,7 @@ export function MapResourceReadout({ game, resource }: { game: Game; resource: M
   return <section className="map-resource-readout" aria-label={label}>
     <h3>{label}</h3>
     <dl>
-      <div><dt>{forest ? 'Temel üretim' : 'Brüt üretim'}</dt><dd>{formatRate(rate)} / dk</dd></div>
+      <div><dt>{forest ? 'Temel üretim' : 'Brüt üretim'}</dt><dd>{formatRate(rate * (standard ? 60 : 1))} / {standard ? 'saat' : 'dk'}</dd></div>
       <div><dt>İşçi / sınır</dt><dd>{workers} / {slots}</dd></div>
       <div><dt>Ambar / sınır</dt><dd>{formatNumber(stock)} / {formatNumber(storage)}</dd></div>
     </dl>
