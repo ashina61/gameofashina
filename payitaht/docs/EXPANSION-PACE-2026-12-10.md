@@ -21,3 +21,13 @@ Referans: [Ikariam, Genişleme / Saray / Valilik](https://forum.ikariam.gameforg
 | Sakin / günde 1 | 6 | 6 | 7 | 11 | 17 |
 
 Normal tempoda günde bir girişte gecikme araştırma sayacından ibaret değil. 10, 12, 14 ve 16. gündeki yatırımlar öncesi işgal akçe hazinesini boşalttı. Sakin senaryoda aynı profil bunu yaşamadı. Dolayısıyla ilk koloni garantisi veya ekonomi dengesi tamamlandı denmez. Sonraki ölçüm: ilk koloniye kadar seyrek girişte rakip tepkisi ve ikmal; koruma/diplomasi seçeneklerini aynı kayıt ve giriş sıklığında karşılaştır. Üretim oranlarına, rakip saldırılarına ve Valilik formülüne bu taslakta dokunulmadı; mağaza/canlı yayın yok.
+
+## Erken işgal deneyi (ayrı öneri)
+
+Normal ve Sakin tempoda yalnızca tek şehirli, kışkırtılmamış yeni imparatorluk için kendiliğinden savaş ilanı birinci koloniye veya yedi güne kadar ötelenir; hangisi önce gelirse. Oyuncunun tetiklediği düşmanlıklar, açık hizip savaşı, mevcut saldırı/işgal ve Hareketli mod değişmez. Tek şehirli Normal senaryoda günde bir girişle ilk koloni gün 18 → 6, ikinci 19 → 13, üçüncü 26 → 17, dördüncü 30 güne erişilemedi → 26. Aktif, günde üç ve tüm Sakin kolonileşme tarihlerinde bu tekrarda değişiklik yok. Bu, ilk oyunu işgalden koruyan bir pilot; daha sonraki haraç ve savunma dengesini çözmüş sayılmaz. Bir haftalık üst sınırın, erken koloninin, kışkırtmanın, ve Hareketli mod karşı örneğinin motor regresyonu eklenmiştir.
+
+## İkinci koloni için müdahale penceresi (taslak deneyi)
+
+İlk hafta koruması beş tarih örneğinin tamamında ilk koloniyi 6. güne getirdi. Ama yalnız bu korumayla ikinci koloni 7–29. gün arasında değişti. İkinci parçayla, Normal/Sakin'de ilk 14 gün içinde en fazla iki şehri olan birine kışkırtılmamış savaş ilanı 24 saat önce bildirilir; saldırı yine gerçekleşir. Açık düşmanlık/hizip savaşı, hareketli mod, daha büyük imparatorluklar ve daha geç dönemler eski 2 saat kuralını korur. Gerçek varış, mektup ve şehir günlüğü aynı sayıyı kullanır.
+
+Normal, günde bir giriş, Aralık 1/5/10/15/20: ilk koloni koruma+bildirimde beşinde de 6, ikinci beşinde de 7. Üçüncü koloni 14/10/12/12/28; sonraki dengede iyileşme her örnek için garanti değil. Etkileri simülasyon profilidir, canlı davranış ölçümü değildir.

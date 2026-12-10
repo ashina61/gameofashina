@@ -218,7 +218,7 @@ function revenge(empire: Empire, r: Rival, city: CityRecord, at: number) {
  * denizci limanı abluka eder, savaşçı ya da kin güden şehri işgal eder,
  * diğerleri yağmalar. Şehirde casusu varsa ordusu daha iyi hazırlanır.
  */
-export function declareWar(empire: Empire, r: Rival, city: CityRecord, at: number, intent: 'raid' | 'occupy' | 'blockade') {
+export function declareWar(empire: Empire, r: Rival, city: CityRecord, at: number, intent: 'raid' | 'occupy' | 'blockade', warningHours: 2 | 24 = 2) {
   const L = rivalLevel(empire, r, at)
   const spy = (world(empire).spies ?? []).some(x => x.rivalId === r.id && x.cityId === city.id)
   const k = (intent === 'raid' ? 0.6 : 0.75) * (spy ? 1.15 : 1)
@@ -228,12 +228,12 @@ export function declareWar(empire: Empire, r: Rival, city: CityRecord, at: numbe
   const overseas = r.islandId !== city.islandId
   const fleet = overseas || intent === 'blockade'
     ? Object.fromEntries(Object.entries(rivalFleet(L, r.style)).map(([id, n]) => [id, Math.ceil((n ?? 0) * k)])) as Troops : {}
-  const arriveAt = at + 2 * HOUR
+  const arriveAt = at + warningHours * HOUR
   empire.threats = [...(empire.threats ?? []), { id: `war-${r.id}-${at}`, cityId: city.id, npcId: r.id, level: L, arriveAt, troops, fleet, intent }]
   const aim = intent === 'occupy' ? 'şehrinizi işgal etmek' : intent === 'blockade' ? 'limanınızı abluka etmek' : 'hazinenizi yağmalamak'
   const grudge = recall(empire, r.id, 'kin', at)
-  mail(empire, at, r.ruler, 'Savaş ilanı', `${grudge ? grudge + ' ' : ''}${city.name} üzerine yürüyoruz; niyetimiz ${aim}. Ordumuz iki saate kapınızda.${spy ? ' Casuslarımız surlarınızı iyi tanıyor.' : ''}`, r.id)
-  logEvent(city.game, `${r.ruler} savaş ilan etti! Ordusu iki saate ${city.name} kapısında (${aim.split(' ').pop()}).`, at)
+  mail(empire, at, r.ruler, 'Savaş ilanı', `${grudge ? grudge + ' ' : ''}${city.name} üzerine yürüyoruz; niyetimiz ${aim}. Ordumuz ${warningHours} saat sonra kapınızda.${spy ? ' Casuslarımız surlarınızı iyi tanıyor.' : ''}`, r.id)
+  logEvent(city.game, `${r.ruler} savaş ilan etti! Ordusu ${warningHours} saat sonra ${city.name} kapısında (${aim.split(' ').pop()}).`, at)
   worldNews(empire, at, 'savas', `${r.ruler} (${r.city}) senin şehrin ${city.name} üzerine yürüyor.`, [r.id])
 }
 /** Saatlik dünya olayı: düşman bir hükümdar savaş ilan eder mi? */
@@ -244,7 +244,10 @@ export function considerWar(empire: Empire, at: number, s: number) {
   const cities = empire.cities.filter(c => c.game.buildings.divan >= pace.warDivan && !(empire.threats ?? []).some(t => t.cityId === c.id))
   if (!cities.length) return
   // Kışkırtılmamış savaşçı hükümdarlar dünyanın ilk günlerinde saldırmaz (hareketli tempoda bekleme yok).
-  const seasoned = at - w.start >= pace.graceHours * HOUR
+  // Only unsolicited declarations wait. Grudges and explicit faction war still apply.
+  // End the protection after the first colony or the first week, whichever comes first.
+  const pioneerGrace = (w.pace ?? 'normal') !== 'hareketli' && empire.cities.length === 1 && at - w.start < 7 * 24 * HOUR
+  const seasoned = !pioneerGrace && at - w.start >= pace.graceHours * HOUR
   // Başka bir rakiple savaşan hükümdarın ordusu cephededir.
   const cands = RIVALS.filter(r => !pacified(empire, r.id) && !isAlly(empire, r.id) && !busyAtWar(empire, r.id) &&
     (peek(empire, r.id).relation <= -10 || w.pact?.stance[r.faction] === 'savas' || (r.style === 'savasci' && seasoned && peek(empire, r.id).relation <= 0)))
@@ -257,7 +260,10 @@ export function considerWar(empire: Empire, at: number, s: number) {
     const city = spyCity ?? cities[Math.floor(roll(`warc-${r.id}-${s}`) * cities.length)]
     const intent = r.style === 'denizci' && city.game.buildings.liman > 0 ? 'blockade'
       : r.style === 'savasci' || rel <= -40 ? 'occupy' : 'raid'
-    declareWar(empire, r, city, at, intent)
+    const notice = (w.pace ?? 'normal') !== 'hareketli' && rel > -10 &&
+      w.pact?.stance[r.faction] !== 'savas' && at - w.start < 14 * 24 * HOUR &&
+      empire.cities.length <= 2 ? 24 : 2
+    declareWar(empire, r, city, at, intent, notice)
     return
   }
 }
