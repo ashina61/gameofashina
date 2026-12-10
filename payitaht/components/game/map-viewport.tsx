@@ -6,11 +6,12 @@ import { Minus, Plus } from './ui-art'
 const MIN_ZOOM = .65, MAX_ZOOM = 3
 
 export type MapCamera = { left: number; top: number; scale: number }
+export type MapControls = { centerAt: (x: number, y: number) => void; camera: () => MapCamera }
 
 /** Only the map artwork moves; controls and the surrounding game UI stay fixed. */
-export function MapViewport({ children, width, height, fitWidth = false, fitContain = false, className = '', viewportRef, initialCamera, openingScale = 1 }: {
+export function MapViewport({ children, width, height, fitWidth = false, fitContain = false, className = '', viewportRef, controlsRef, initialCamera, openingScale = 1 }: {
   children: ReactNode; width: number; height: number; fitWidth?: boolean; fitContain?: boolean
-  className?: string; viewportRef?: RefObject<HTMLDivElement | null>; initialCamera?: MapCamera; openingScale?: number
+  className?: string; viewportRef?: RefObject<HTMLDivElement | null>; controlsRef?: RefObject<MapControls | null>; initialCamera?: MapCamera; openingScale?: number
 }) {
   const localRef = useRef<HTMLDivElement>(null)
   const ref = viewportRef ?? localRef
@@ -27,6 +28,38 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     let baseWidth = width, baseHeight = height, viewportWidth = 0, viewportHeight = 0, moved = false
     const points = new Map<number, { x: number; y: number }>()
     let last: { x: number; y: number; gap: number } | null = null
+    let scrollFrame = 0
+    let pending: MapCamera | null = null
+    const cancelScroll = () => {
+      if (scrollFrame) cancelAnimationFrame(scrollFrame)
+      scrollFrame = 0
+      pending = null
+    }
+    const placeScroll = (left: number, top: number) => {
+      cancelScroll()
+      const clamp = (value: number, extent: number, viewport: number) => Math.round(Math.max(0, Math.min(value, extent - viewport)))
+      const target = { left: clamp(left, baseWidth * scale, el.clientWidth), top: clamp(top, baseHeight * scale, el.clientHeight), scale }
+      const apply = (attempt: number) => {
+        el.scrollLeft = target.left
+        el.scrollTop = target.top
+        if (attempt < 24 && (Math.abs(el.scrollLeft - target.left) > 1 || Math.abs(el.scrollTop - target.top) > 1)) {
+          // DOM sizing can lag a mobile page transition. Retry only a
+          // clamped position, and never fight a new user gesture.
+          pending = target
+          delete el.dataset.mapReady
+          scrollFrame = requestAnimationFrame(() => apply(attempt + 1))
+        } else {
+          scrollFrame = 0
+          pending = null
+          el.dataset.mapReady = 'true'
+        }
+      }
+      apply(0)
+    }
+    if (controlsRef) controlsRef.current = {
+      centerAt: (x, y) => placeScroll(x * scale - el.clientWidth / 2, y * scale - el.clientHeight / 2),
+      camera: () => pending ?? { left: el.scrollLeft, top: el.scrollTop, scale },
+    }
     const draw = () => {
       space.style.width = `${baseWidth * scale}px`
       space.style.height = `${baseHeight * scale}px`
@@ -44,8 +77,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       if (scale === old) return
       const mapX = (el.scrollLeft + x) / old, mapY = (el.scrollTop + y) / old
       draw()
-      el.scrollLeft = mapX * scale - x
-      el.scrollTop = mapY * scale - y
+      placeScroll(mapX * scale - x, mapY * scale - y)
     }
     zoom.current = factor => zoomAt(scale * factor, el.clientWidth / 2, el.clientHeight / 2)
     reset.current = () => zoomAt(1, el.clientWidth / 2, el.clientHeight / 2)
@@ -53,28 +85,20 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       const nextWidth = el.clientWidth, nextHeight = el.clientHeight
       if (!nextWidth || !nextHeight || (nextWidth === viewportWidth && nextHeight === viewportHeight)) return
       const preserve = viewportWidth > 0 && viewportHeight > 0
-      const x = (el.scrollLeft + viewportWidth / 2) / (baseWidth * scale)
-      const y = (el.scrollTop + viewportHeight / 2) / (baseHeight * scale)
+      const x = ((pending?.left ?? el.scrollLeft) + viewportWidth / 2) / (baseWidth * scale)
+      const y = ((pending?.top ?? el.scrollTop) + viewportHeight / 2) / (baseHeight * scale)
       viewportWidth = nextWidth
       viewportHeight = nextHeight
       if (fitWidth || fitContain) { baseWidth = Math.min(560, viewportWidth, fitContain ? viewportHeight * width / height : Infinity); baseHeight = baseWidth * height / width }
       draw()
-      if (preserve) {
-        el.scrollLeft = x * baseWidth * scale - viewportWidth / 2
-        el.scrollTop = y * baseHeight * scale - viewportHeight / 2
-      }
+      if (preserve) placeScroll(x * baseWidth * scale - viewportWidth / 2, y * baseHeight * scale - viewportHeight / 2)
+      else if (initialCamera) placeScroll(initialCamera.left, initialCamera.top)
+      else if (openingScale !== 1) placeScroll((baseWidth * scale - viewportWidth) / 2, (baseHeight * scale - viewportHeight) / 2)
+      else el.dataset.mapReady = 'true'
     }
     measure()
     const resize = new ResizeObserver(measure)
     resize.observe(el)
-    if (openingScale !== 1 && !initialCamera) {
-      // A slightly closer island opens on its centre, not against the left edge.
-      el.scrollLeft = Math.max(0, (baseWidth * scale - el.clientWidth) / 2)
-      el.scrollTop = Math.max(0, (baseHeight * scale - el.clientHeight) / 2)
-    } else if (initialCamera) {
-      el.scrollLeft = initialCamera.left
-      el.scrollTop = initialCamera.top
-    }
     const sample = () => {
       const [a, b] = [...points.values()]
       if (!a) return null
@@ -82,7 +106,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     }
     const down = (e: PointerEvent) => {
       if (e.button !== 0) return
-      if (!points.size) moved = false
+      if (!points.size) { moved = false; cancelScroll(); el.dataset.mapReady = 'true' }
       points.set(e.pointerId, { x: e.clientX, y: e.clientY })
       last = sample()
       if (points.size > 1) moved = true
@@ -121,6 +145,9 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     el.addEventListener('wheel', wheel, { passive: false })
     return () => {
       resize.disconnect()
+      cancelScroll()
+      if (controlsRef) controlsRef.current = null
+      delete el.dataset.mapReady
       el.removeEventListener('pointerdown', down)
       el.removeEventListener('pointermove', move)
       window.removeEventListener('pointerup', up)
@@ -128,7 +155,7 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       el.removeEventListener('click', click, true)
       el.removeEventListener('wheel', wheel)
     }
-  }, [width, height, fitWidth, fitContain, ref, initialCamera, openingScale])
+  }, [width, height, fitWidth, fitContain, ref, controlsRef, initialCamera, openingScale])
 
   return <div className={`map-viewport-frame ${className}`}>
     <div className="map-viewport" ref={ref}>

@@ -15,7 +15,7 @@ import { GameButton } from './game-button'
 import { MapResourceReadout } from './map-resource-readout'
 import { ColonyComparison } from './colony-comparison'
 import { MapLayerControl, mapDiplomacy, type MapLayer } from './map-layers'
-import { MapViewport, type MapCamera } from './map-viewport'
+import { MapViewport, type MapCamera, type MapControls } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
@@ -56,6 +56,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const clusterKeyboardOrigin = useRef<SVGElement | null>(null)
   const [motionKeyboardOrigin, setMotionKeyboardOrigin] = useState<SVGElement | null>(null)
   const scroller = useRef<HTMLDivElement>(null)
+  const mapControls = useRef<MapControls>(null)
   const closeIslandSheet = useCallback(() => {
     const keyboard = document.activeElement?.matches('.world-map .map-inspection :focus-visible')
     pickIsland(null)
@@ -98,18 +99,14 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
     const el = scroller.current
     if (!el || initial?.camera) return
     const island = ISLANDS.find(i => i.id === initial?.id) ?? home
-    el.scrollLeft = Math.max(0, (island.x + 0.75) * U - el.clientWidth / 2)
-    el.scrollTop = Math.max(0, (island.y + 0.75) * U - el.clientHeight / 2)
+    mapControls.current?.centerAt((island.x + 0.75) * U, (island.y + 0.75) * U)
   }, [home, initial])
   const selectIsland = (id: IslandId) => {
     setActivityId(null)
     setClusterIds([])
     pickIsland(id)
-    const el = scroller.current
-    if (!el) return
-    const scale = Number(el.dataset.mapScale ?? 1), point = at(id)
-    el.scrollLeft = Math.max(0, point.x * scale - el.clientWidth / 2)
-    el.scrollTop = Math.max(0, point.y * scale - el.clientHeight / 2)
+    const point = at(id)
+    mapControls.current?.centerAt(point.x, point.y)
   }
   const choices = ISLANDS.map(i => ({
     ...i, travel: seaTravelMs(here.islandId, i.id, here.game),
@@ -137,7 +134,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
       </select>
     </label>}
     <MapLayerControl value={layer} onChange={setLayer} />
-    <MapViewport width={W} height={H} viewportRef={scroller} initialCamera={initial?.camera} className="world-map-scroll">
+    <MapViewport width={W} height={H} viewportRef={scroller} controlsRef={mapControls} initialCamera={initial?.camera} className="world-map-scroll">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label="Dünya haritası, adalar">
         <defs>
           <linearGradient id="wm-sea-tone" x1="0" x2="0" y1="0" y2="1">
@@ -239,8 +236,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
     </BottomSheet>}
     {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} layer={layer} onClose={closeIslandSheet}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
-        const el = scroller.current
-        onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) }, coastalSite)
+        onViewIsland(id, mapControls.current?.camera() ?? { left: 0, top: 0, scale: 1 }, coastalSite)
       }} />}
   </div>
 }

@@ -40,6 +40,7 @@ async function check(browser, width, canFound) {
     if (width === 390) {
       await atlas.getByRole('button', { name: 'Haritayı yakınlaştır', exact: true }).click()
       await atlasSelect.selectOption('hisarada')
+      await atlas.locator('.map-viewport[data-map-ready=true]').waitFor()
       savedCamera = await camera()
       await atlas.getByRole('button', { name: 'Adayı gör', exact: true }).tap()
     } else {
@@ -51,6 +52,10 @@ async function check(browser, width, canFound) {
     assert.equal(await island.getByRole('button', { name: /^Boş alan/ }).count(), 4)
     const mine = island.getByRole('button', { name: /madeni$/ })
     assert.equal(await mine.isDisabled(), false)
+    // A newly opened atlas can measure zero before mobile layout settles.
+    // Keep its viewport unmeasurable for one frame, but leave controls mounted.
+    const deferredMapSize = savedCamera && !canFound
+      ? await page.addStyleTag({ content: '.world-map-scroll .map-viewport { display: none !important; }' }) : null
     if (width === 360) {
       // A desktop drag beginning on a flag shouldn't act as a click. Keyboard
       // activation afterwards must still work, without a new pointerdown.
@@ -65,6 +70,12 @@ async function check(browser, width, canFound) {
     } else await hit(flag)
     await atlasSelect.waitFor()
     assert.equal(await atlasSelect.inputValue(), 'hisarada')
+    await atlas.locator('.wm-route-preview').waitFor({ state: 'attached' })
+    if (deferredMapSize) {
+      assert.equal(await atlas.locator('.map-viewport').getAttribute('data-map-ready'), null)
+      await deferredMapSize.evaluate(el => el.remove())
+    }
+    await atlas.locator('.map-viewport[data-map-ready=true]').waitFor()
     await atlas.locator('.wm-route-preview').waitFor()
     if (savedCamera) assert.deepEqual(await camera(), savedCamera)
     else assert.ok((await camera())[0] > 0)
