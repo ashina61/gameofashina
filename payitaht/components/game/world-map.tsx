@@ -12,6 +12,7 @@ import { KumSaatiArt } from './resource-art'
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from 'react'
 import { Anchor, Crown, Eye, X } from './ui-art'
 import { GameButton } from './game-button'
+import { MapResourceReadout } from './map-resource-readout'
 import { MapViewport, type MapCamera } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
@@ -228,6 +229,10 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
             if (!needsSite) onColonize(id, coast?.id)
           }}>Koloni kur</GameButton>}
       </div>
+      {own ? <div className="map-resource-summary">
+        <MapResourceReadout game={own.game} resource="forest" />
+        <MapResourceReadout game={own.game} resource="mine" />
+      </div> : <p className="map-resources-locked">Kereste ve {island.specialty.toLocaleLowerCase('tr')} üretimi koloniyle açılır.</p>}
       <details className="wm-island-details">
         <summary>Ada ayrıntıları</summary>
         <ul className="wm-facts">

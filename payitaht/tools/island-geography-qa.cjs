@@ -158,6 +158,8 @@ async function check(browser, width) {
     }
     assert.equal(await picker.inputValue(), 'yerlesim-8')
     await atlas.getByText('8/8 boş', { exact: true }).waitFor()
+    await atlas.getByText('Kereste ve kahve üretimi koloniyle açılır.', { exact: true }).waitFor()
+    assert.equal(await atlas.locator('.map-resource-readout').count(), 0)
     assert.match(await atlas.getByLabel('Ada seç', { exact: true }).locator('option[value="mercan"]').textContent(), /8 boş yuva/)
     const atlasPin = atlas.getByRole('button', { name: /^Mercan Adası \[/ })
     assert.match(await atlasPin.getAttribute('aria-description'), /8\/8 boş yuva/)
@@ -241,6 +243,14 @@ async function check(browser, width) {
       await ownedAtlas.getByLabel('Ada seç', { exact: true }).selectOption('mercan')
       const ownedCard = ownedAtlas.getByRole('dialog', { name: 'Mercan Adası adası', exact: true })
       await ownedCard.getByText('7/8 boş', { exact: true }).waitFor()
+      for (const name of ['Orman · Kereste', 'Maden · Kahve']) {
+        const summary = ownedCard.getByRole('region', { name, exact: true })
+        await summary.getByText('0 / dk', { exact: true }).waitFor()
+        for (const label of ['İşçi / sınır', 'Ambar / sınır']) {
+          await summary.getByText(label, { exact: true }).waitFor()
+        }
+        assert.ok(await summary.evaluate(el => el.scrollWidth <= el.clientWidth + 1), name)
+      }
       await ownedCard.getByText('Yeni Sahil burada; bu adada ikinci şehir kuramazsın.', { exact: true }).waitFor()
       assert.equal(await ownedCard.getByRole('button', { name: 'Koloni kur', exact: true }).count(), 0)
       await reopened.screenshot({ path: 'visual-review/island-geography/mercan-atlas-owned-390.png' })

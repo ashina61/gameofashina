@@ -140,3 +140,14 @@
   outline: 2px solid #ffdf91; outline-offset: 1px; border-radius: 8px;
   background: #e6c87926;
 }
+
+/* One compact reading order for the island and world production panels. */
+.map-resource-summary { display: grid; gap: 6px; margin-block: 8px; }
+.map-resource-readout { min-width: 0; border-block-end: 1px solid currentColor; padding: 5px 0; }
+.map-resource-readout h3 { margin: 0 0 4px; font: 700 .86rem/1.3 Georgia,serif; }
+.map-resource-readout dl { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 0; }
+.map-resource-readout dl > div { min-width: 0; flex: 1 1 max-content; max-width: 100%; }
+.map-resource-readout dt { font-size: .72rem; line-height: 1.35; }
+.map-resource-readout dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.map-resource-readout > small { display: block; font-weight: 700; }
+.wm-sheet .map-resources-locked { margin-block: 6px 0; }
