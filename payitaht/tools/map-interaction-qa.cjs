@@ -81,6 +81,11 @@ for(const width of [360,390,430]){
  for(const [id,index]of [['cami',2],['kisla',6],['medrese',9],['muze',3],['konut',10],['ambar',11]]){g.buildings[id]=20;g.placement[id]=index;}
  e.nextId=3;e.cities.push({...structuredClone(e.cities[0]),id:'city-2',islandId:'zeytin',name:'Üsküdar'});
  g.forest.workers=0;e.cities[1].game.forest.workers=0;
+ const { world, rivalState } = require('../lib/game/rivals.ts');
+ world(e);
+ Object.assign(rivalState(e,'r-lale'),{relation:40,treaties:['baris']});
+ rivalState(e,'r-cinar').relation=-40;
+
  e.cities[1].game.mine.specialty='kahve';e.cities[1].game.mine.level=3;e.cities[1].game.mine.miners=0;
  e.shipments.push({id:'audit-cargo',from:e.cities[0].id,to:'city-2',resource:'wood',amount:100,ships:1,eta:now+Math.max(300_000,shipmentDuration(e,'city-2',100)/2)});
  parseEmpire(JSON.stringify(e));
@@ -96,6 +101,28 @@ for(const width of [360,390,430]){
  await back(p);await p.locator('.map-inspection').waitFor({state:'hidden'});assert.equal(await p.locator('.island-map').isVisible(),true);
  await p.locator('.island-mine').tap();await p.getByRole('dialog').waitFor();await p.locator('.bp-island-register .bp-close').tap();
  await p.locator('[data-nav=map]').tap();await p.locator('.world-map').waitFor();await p.waitForTimeout(300);await p.screenshot({path:`${root}/world-${width}.png`});
+ const worldView=p.locator('.world-map');
+ const worldLayer=worldView.getByLabel('Harita katmanı',{exact:true});
+ await worldLayer.selectOption('ownership');
+ const homeMark=worldView.getByRole('button',{name:/^Sahil Adası/});
+ assert.match(await homeMark.getAttribute('aria-description'),/Şehrin var · 1 rakip/);
+ await worldView.getByLabel('Ada seç',{exact:true}).selectOption('zeytin');
+ const ownedInfo=worldView.getByRole('region',{name:'Ada sahipliği',exact:true});
+ await ownedInfo.getByText('Senin şehrin: Üsküdar', {exact:false}).waitFor();
+ await worldLayer.selectOption('diplomacy');
+ const dip=worldView.getByRole('region',{name:'Ada diplomasisi',exact:true});
+ await dip.getByText('Barış anlaşması',{exact:true}).waitFor();
+ await dip.getByText('Gergin',{exact:true}).waitFor();
+ if(width===390){
+   await dip.scrollIntoViewIfNeeded();
+   await p.screenshot({path:`${root}/diplomasi-390.png`});
+ }
+ await worldLayer.selectOption('base');
+ await back(p);
+ await worldView.getByRole('dialog',{name:'Zeytin Adası adası',exact:true}).waitFor({state:'hidden'});
+ await worldView.getByLabel('Ada seç',{exact:true}).selectOption('sahil');
+ await back(p);
+
  const marker=p.locator('.wm-activity').first();const hit=await marker.boundingBox();await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);const activityDialog=p.getByRole('dialog',{name:'Harita hareketi',exact:true});await activityDialog.waitFor();await activityDialog.getByText('100 Kereste',{exact:false}).waitFor();
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/shipment-${width}.png`});
  await back(p);await activityDialog.waitFor({state:'hidden'});assert.equal(await p.locator('.world-map').isVisible(),true);
@@ -107,6 +134,14 @@ for(const width of [360,390,430]){
  const savedCamera=await camera(p);
  await p.getByRole('button',{name:'Adayı gör',exact:true}).tap();
  assert.match(await p.locator('.island-bg').getAttribute('src'),/zeytin.webp/);
+ const islandLayer=p.locator('.island-view').getByLabel('Harita katmanı',{exact:true});
+ await islandLayer.selectOption('diplomacy');
+ await p.locator('.island-rival').filter({hasText:'Lalezar'}).getByText('Barış',{exact:true}).waitFor();
+ await p.locator('.island-rival').filter({hasText:'Çınaraltı'}).getByText('Gergin',{exact:true}).waitFor();
+ await islandLayer.selectOption('ownership');
+ await p.locator('.island-city').getByText('Senin şehrin',{exact:true}).waitFor();
+ await p.locator('.island-npc').getByText('Bağımsız yerleşim',{exact:true}).first().waitFor();
+ await islandLayer.selectOption('base');
  await p.locator('.island-mine').tap();
  const mine=p.getByRole('dialog',{name:'Kahve madeni',exact:true});
  assert.equal(await p.locator('.island-mine').getAttribute('aria-pressed'),'true');

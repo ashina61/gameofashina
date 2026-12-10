@@ -166,3 +166,12 @@
 }
 .colony-preview-body h3 { margin: 0; font: 700 .9rem/1.2 Georgia,serif; }
 .wm-sheet .colony-preview-body p { margin: 1px 0 0; font-size: .78rem; }
+
+.map-layer-tools { display:flex; align-items:center; gap:8px; padding:3px 8px; font:700 13px/1.25 Georgia,serif; background:#ead7ab; color:#422918; }
+.map-layer-tools select { min-width:0; min-height:34px; flex:1; max-width:16rem; color:inherit; background:#f6e8c8; border:1px solid #9b774e; }
+.map-layer-tools select:focus-visible { outline:2px solid #522e18; outline-offset:1px; }
+.map-layer-summary { margin-block:8px; padding:6px 0; border-block:1px solid #9b774e; }
+.map-layer-summary h3 { margin:0; font:700 .9rem/1.3 Georgia,serif; }
+.map-layer-summary ul { margin:0; padding-inline-start:18px; }
+.island-label small[data-relation="friendly"] { color:#cef5ad; }
+.island-label small[data-relation="tense"] { color:#ffd3b7; }

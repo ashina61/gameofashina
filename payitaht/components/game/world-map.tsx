@@ -13,6 +13,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import { Anchor, Crown, Eye, X } from './ui-art'
 import { GameButton } from './game-button'
 import { MapResourceReadout } from './map-resource-readout'
+import { MapLayerControl, mapDiplomacy, type MapLayer } from './map-layers'
 import { MapViewport, type MapCamera } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
@@ -38,6 +39,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland: (id: IslandId, camera: MapCamera, coastalSite?: string) => void
 }) {
   const here = activeCity(empire)
+  const [layer, setLayer] = useState<MapLayer>('base')
   const [sel, setSel] = useState<IslandId | null>(initial?.id ?? null)
   const [coastalSite, setCoastalSite] = useState(initial?.coastalSite)
   const pickIsland = useCallback((id: IslandId | null) => { setCoastalSite(undefined); setSel(id) }, [])
@@ -96,6 +98,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         {activities.map(a => <option key={a.id} value={a.id}>{a.title} · {a.detail}</option>)}
       </select>
     </label>}
+    <MapLayerControl value={layer} onChange={setLayer} />
     <MapViewport width={W} height={H} viewportRef={scroller} initialCamera={initial?.camera} className="world-map-scroll">
       <svg viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="group" aria-label="Dünya haritası, adalar">
         <defs>
@@ -129,10 +132,15 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         {ISLANDS.map(i => {
           const cx = (i.x + 0.75) * U, cy = (i.y + 0.75) * U
           const mine = empire.cities.find(c => c.islandId === i.id)
-          const rv = RIVALS.filter(r => r.islandId === i.id).length
+          const islandRivals = RIVALS.filter(r => r.islandId === i.id)
+          const rv = islandRivals.length
+          const ownership = [mine ? 'Şehrin var' : '', rv ? `${rv} rakip` : '', !mine && !rv ? 'Şehir yok' : ''].filter(Boolean).join(' · ')
+          const diplomacy = islandRivals.map(r => mapDiplomacy(empire, r.id))
+          const display = layer === 'ownership' ? ownership : layer === 'diplomacy'
+            ? [...new Set(diplomacy.map(r => r.summary))].join(' · ') || 'Rakip yok' : ''
           const active = i.id === sel
           const plots = coastalPlotCounts(i.id, !!mine)
-          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '')} aria-pressed={active}
+          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '') + (display ? ' · ' + display : '')} aria-pressed={active}
             onClick={() => { setActivityId(null); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); pickIsland(i.id) } }}>
             <rect x={cx - 50} y={cy - 45} width="100" height="112" fill="transparent" />
             <ellipse cx={cx} cy={cy} rx="44" ry="44" className="wm-focus-ring" fill="none" aria-hidden="true" />
@@ -146,7 +154,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
             {mine && <g><circle cx={cx} cy={cy - 2} r="7" fill="#b3261e" stroke="#f6ecd6" strokeWidth="1.5" /><path d={`M${cx - 3} ${cy - 2} l2 2 4 -4`} stroke="#fff" strokeWidth="1.6" fill="none" /></g>}
             {Array.from({ length: rv }, (_, k) => <circle key={k} cx={cx + 10 + k * 7} cy={cy + 10} r="3.5" fill="#24406e" stroke="#f6ecd6" strokeWidth="1" />)}
             <text x={cx} y={cy + 51} className={active ? 'wm-label is-active' : 'wm-label'}>{i.name}</text>
-            <text x={cx} y={cy + 65} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{plots ? `${i.specialty} · ${plots.vacant} boş` : i.specialty}</text>
+            <text x={cx} y={cy + 65} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{display || (plots ? `${i.specialty} · ${plots.vacant} boş` : i.specialty)}</text>
           </g>
         })}
         {activities.map(a => {
@@ -175,7 +183,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         </div>
       </div>
     </BottomSheet>}
-    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} onClose={() => pickIsland(null)}
+    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} layer={layer} onClose={() => pickIsland(null)}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
         const el = scroller.current
         onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) }, coastalSite)
@@ -183,9 +191,9 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   </div>
 }
 
-export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland, context, coastalSite, onChooseCoastalSite }: {
+export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize, onViewIsland, context, coastalSite, onChooseCoastalSite, layer = 'base' }: {
   empire: Empire; now: number; id: IslandId; onClose: () => void
-  onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland?: (id: IslandId) => void; context?: string; coastalSite?: string; onChooseCoastalSite?: (site: string) => void
+  onSelectCity: (id: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void; onViewIsland?: (id: IslandId) => void; context?: string; coastalSite?: string; onChooseCoastalSite?: (site: string) => void; layer?: MapLayer
 }) {
   const here = activeCity(empire)
   const island = ISLANDS.find(i => i.id === id)!
@@ -229,6 +237,14 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
             if (!needsSite) onColonize(id, coast?.id)
           }}>Koloni kur</GameButton>}
       </div>
+      {layer !== 'base' && <section className="map-layer-summary" aria-label={layer === 'ownership' ? 'Ada sahipliği' : 'Ada diplomasisi'}>
+        <h3>{layer === 'ownership' ? 'Ada sahipliği' : 'Ada diplomasisi'}</h3>
+        {layer === 'ownership' && <p>{own ? `Senin şehrin: ${own.name}` : 'Bu adada şehrin yok.'} · 3 bağımsız yerleşim</p>}
+        {rivals.length > 0 ? <ul>{rivals.map(r => {
+          const status = mapDiplomacy(empire, r.id)
+          return <li key={r.id}>{r.city}: <strong>{layer === 'ownership' ? 'Yapay rakip' : status.detail}</strong></li>
+        })}</ul> : <p>Bu adada yapay rakip yok.</p>}
+      </section>}
       {!own && !needsSite && <ColonyPreview island={island} coast={coast} />}
       {own ? <div className="map-resource-summary">
         <MapResourceReadout game={own.game} resource="forest" />

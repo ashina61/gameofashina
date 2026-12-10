@@ -34,6 +34,7 @@ import { clearReports, deleteReport, keepReport, targetInfo, type Report } from 
 import { BattleSummary, BattleView } from './battle-view'
 import { IslandSheet } from './world-map'
 import { IslandResourceSheet } from './island-resource-sheet'
+import { MapLayerControl, mapDiplomacy, type MapLayer } from './map-layers'
 import { MapViewport } from './map-viewport'
 import { RETREAT_MORALE, fieldSize } from '@/lib/game/battle'
 import { t } from '@/lib/i18n/tr'
@@ -47,6 +48,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
   backRef: Ref<() => boolean>; empire: Empire; islandId: IslandId; now: number
   onCity: () => void; returningToAtlas?: boolean; previewCoastalSite?: string; onSelectCity: (id: string) => void; onIsland: (id: IslandId) => void; onMine: (cityId?: string) => void; onForest: (cityId?: string) => void; onNpc: (id: string) => void; onReports: () => void; onColony: (id: IslandId, coastalSite?: string) => void; onColonize: (id: IslandId, coastalSite?: string) => void
 }) {
+  const [layer, setLayer] = useState<MapLayer>('base')
   const [inspection, setInspection] = useState<string | null>(null)
   const [resource, setResource] = useState<'mine' | 'forest' | null>(null)
   useImperativeHandle(backRef, () => () => {
@@ -88,12 +90,13 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         </small></label>
       <GameButton size="sm" variant="outline" onClick={onReports}><ScrollText aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Raporlar{unread > 0 ? ` · ${unread}` : ''}</span></GameButton>
     </div>
+    <MapLayerControl value={layer} onChange={setLayer} />
     <MapViewport key={island.id} width={layout.size[0]} height={mapHeight} fitContain openingScale={paintedLandmarks ? 1.08 : 1} className="island-map-viewport">
     <div className="island-map">
       <img className="island-bg" src={asset(`/images/game/islands/${island.id}.webp`)} alt="" width={layout.size[0]} height={mapHeight} />
       {city && <button className="island-spot island-city" data-coastal-site={coast?.id} style={coast ? locate(coast.at) : place('city')} onClick={() => onSelectCity(city.id)} aria-label={`${city.name} şehri`}>
         <img src={cityBuildingImage('divan', city.game.buildings.divan)} alt="" />
-        <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
+        <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{layer !== 'base' ? 'Senin şehrin' : home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
       <button className="island-spot island-mine" data-painted-landmark={paintedLandmarks ? "mine" : undefined} style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={depositName}>
         {!paintedLandmarks && <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />}
@@ -105,7 +108,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         return <button key={npc.id} className="island-spot island-npc" data-painted-landmark={paintedLandmarks ? npc.kind : undefined} data-guide={`npc-${npc.kind}`} style={place(npc.kind)} onClick={() => { setResource(null); setInspection(null); onNpc(npc.id) }}
           aria-label={`${npc.name}, ${NPC_KINDS[npc.kind].name}, seviye ${state.level}`}>
           {!paintedLandmarks && <img src={asset(`/images/game/buildings/npc-${npc.kind}.webp`)} alt="" />}
-          <span className="island-label"><strong>{npc.name}</strong><small>{NPC_KINDS[npc.kind].name} · Sv. {state.level}</small></span>
+          <span className="island-label"><strong>{npc.name}</strong><small>{layer !== 'base' ? 'Bağımsız yerleşim' : `${NPC_KINDS[npc.kind].name} · Sv. ${state.level}`}</small></span>
           {active.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
       })}
@@ -125,10 +128,11 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         const level = rivalLevel(empire, r, now)
         const rel = empire.world?.rivals[r.id]?.relation ?? 0
         const tags = missions.filter(m => m.npcId === r.id)
+        const diplomacy = mapDiplomacy(empire, r.id)
         return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => { setResource(null); setInspection(null); onNpc(r.id) }}
-          aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`}>
+          aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`} aria-description={layer === 'diplomacy' ? diplomacy.detail : undefined}>
           <img src={cityBuildingImage('divan', Math.min(30, level * 2))} alt="" />
-          <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small>{r.ruler} · YZ · Sv. {level}</small></span>
+          <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small data-relation={layer === 'diplomacy' ? diplomacy.tone : undefined}>{layer === 'diplomacy' ? diplomacy.summary : layer === 'ownership' ? 'Yapay rakip' : `${r.ruler} · YZ · Sv. ${level}`}</small></span>
           {tags.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
       })}
