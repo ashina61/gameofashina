@@ -229,3 +229,7 @@
     url('../../public/images/game/terrain/world-sea.webp') center / cover;
   background-color: #17677b;
 }
+
+/* Zeytin's three closely stacked landmark rows use compact sprites so each
+   named button remains reachable above and below its neighbours. */
+.island-view[data-island="zeytin"] .island-spot:not(.island-city) > img { height: 50px; }
