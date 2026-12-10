@@ -5,9 +5,24 @@ const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
 const { enterGame, qaOrigin, seedSave, skipGuide } = require('./lib/qa.cjs')
 
-async function check(browser, width, canFound) {
+async function check(browser, width, canFound, resizeBeforeTouch = false) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' })
   const page = await context.newPage()
+  await page.addInitScript(() => {
+    const inputs = window.__qaIslandInputs = []
+    for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+      document.addEventListener(type, event => {
+        const button = event.target?.closest?.('button')
+        const top = document.elementFromPoint(event.clientX, event.clientY)
+        inputs.push({
+          type, x: event.clientX, y: event.clientY, pointer: event.pointerType, trusted: event.isTrusted,
+          target: button?.getAttribute('aria-label') ?? event.target?.getAttribute?.('class'),
+          top: top?.getAttribute('class'),
+        })
+        if (inputs.length > 12) inputs.shift()
+      }, true)
+    }
+  })
   const errors = []
   page.on('pageerror', e => errors.push(e.message))
   if (canFound) {
@@ -25,11 +40,39 @@ async function check(browser, width, canFound) {
   const island = page.getByRole('region', { name: 'Hisar Adası ada görünümü', exact: true })
   const resources = atlas.getByRole('button', { name: 'Koloni kur', exact: true })
   const flag = island.getByRole('button', { name: 'Boş alan 1: Koloni şartlarını gör', exact: true })
+  let touch
   const hit = async loc => {
     await loc.waitFor()
     const box = await loc.boundingBox()
     assert.ok(box.width >= 43 && box.height >= 43, JSON.stringify(box))
-    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
+    const x = box.x + box.width / 2, y = box.y + box.height / 2
+    touch = await loc.evaluate((el, { x, y, box }) => {
+      const map = el.closest('.map-viewport')
+      const top = document.elementFromPoint(x, y)
+      return {
+        x, y, box, viewport: [window.innerWidth, window.innerHeight],
+        markerAtPoint: !!top && el.contains(top),
+        hit: top?.closest('button')?.getAttribute('aria-label') ?? top?.getAttribute('class'),
+        mapReady: map?.dataset.mapReady, scroll: [map?.scrollLeft, map?.scrollTop],
+      }
+    }, { x, y, box })
+    if (resizeBeforeTouch) {
+      await page.setViewportSize({ width, height: 590 })
+      // Confirm the old point no longer identifies the first settlement.
+      await page.waitForFunction(({ x, y }) => {
+        const stale = document.elementFromPoint(x, y)?.closest('button')
+        return stale !== document.querySelector('.island-settle')
+      }, { x, y }, { timeout: 5_000 })
+    }
+    // Raw viewport coordinates are stale if the map is resized or shifted
+    // between measurement and input. Tap a stable, hit-testable marker, without
+    // forcing it: Playwright still sends genuine touch input through Chromium.
+    await island.locator('.map-viewport[data-map-ready=true]').waitFor({ timeout: 5_000 })
+    await loc.tap({ timeout: 8_000 })
+    const input = await page.evaluate(() => window.__qaIslandInputs.slice(-3))
+    assert.ok(input.some(event =>
+      event.type === 'pointerup' && event.pointer === 'touch' && event.trusted &&
+      event.target === 'Boş alan 1: Koloni şartlarını gör'), JSON.stringify(input))
   }
   try {
     await page.goto(qaOrigin(), { waitUntil: 'domcontentloaded', timeout: 60_000 })
@@ -70,6 +113,11 @@ async function check(browser, width, canFound) {
     } else await hit(flag)
     await atlasSelect.waitFor()
     assert.equal(await atlasSelect.inputValue(), 'hisarada')
+    if (resizeBeforeTouch) {
+      await atlas.locator('.wm-route-preview').waitFor()
+      console.log(`${width}px: touch after viewport resize opens the correct colony route`)
+      return
+    }
     await atlas.locator('.wm-route-preview').waitFor({ state: 'attached' })
     if (deferredMapSize) {
       assert.equal(await atlas.locator('.map-viewport').getAttribute('data-map-ready'), null)
@@ -152,6 +200,19 @@ async function check(browser, width, canFound) {
     }
     assert.deepEqual(errors, [])
     console.log(`${width}px: marker, selected target, route, ${canFound ? 'colony, mine assignment and second step after reopen' : 'blockers and return'}`)
+  } catch (error) {
+    if (touch) {
+      const dir = 'visual-review/island-settlement'
+      const diagnostic = {
+        width, canFound, resizeBeforeTouch, touch, errors,
+        inputs: await page.evaluate(() => window.__qaIslandInputs).catch(() => []),
+        dialogs: await page.getByRole('dialog').evaluateAll(nodes => nodes.map(el => el.getAttribute('aria-label'))).catch(() => []),
+      }
+      console.error('Settlement touch diagnostic:', JSON.stringify(diagnostic))
+      await fs.mkdir(dir, { recursive: true })
+      await page.screenshot({ path: `${dir}/touch-failure-${width}-${canFound}-${resizeBeforeTouch}.png`, timeout: 3000 }).catch(() => {})
+    }
+    throw error
   } finally { await context.close() }
 }
 
@@ -160,6 +221,7 @@ async function main() {
   try {
     for (const width of [360, 390]) await check(browser, width, false)
     for (const width of [360, 390, 430]) await check(browser, width, true)
+    await check(browser, 430, true, true)
   }
   finally { await browser.close() }
 }
