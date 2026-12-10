@@ -9,6 +9,13 @@ export function standardIslandSlots(level: number) {
 
 export const usesStandardPace = (game: Pick<Game, 'progressionPace'>) => game.progressionPace === 'standard-1x'
 
+/** Engine rates are per minute; this adapter only changes the display unit. */
+export function displayRateBasis(game: Pick<Game, 'progressionPace'>) {
+  return usesStandardPace(game)
+    ? { factor: 60, unit: 'saat', period: 'saatte' } as const
+    : { factor: 1, unit: 'dk', period: 'dakikada' } as const
+}
+
 /** Realm baseline (no speed-world, premium or temporary bonus). */
 export const STANDARD = {
   woodPerWorkerHour: 1,

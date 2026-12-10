@@ -1,4 +1,5 @@
 'use client'
+import { displayRateBasis } from '@/lib/game/core/standard-pace'
 
 import { useState, type ReactNode } from 'react'
 import { asset } from '@/lib/asset'
@@ -37,6 +38,7 @@ function Donation({ game, forest, onDonate }: { game: Game; forest: boolean; onD
 
 function SiteRegister({ game, forest, onWorkers, onDonate, children }: { game: Game; forest: boolean; onWorkers: (n: number) => void; onDonate: (n: number) => void; children?: ReactNode }) {
   const [tab, setTab] = useState<'production' | 'development'>('production')
+  const basis = displayRateBasis(game)
   const site = forest ? game.forest : game.mine
   const cap = forest ? forestCapacity(game) : mineCapacity(game)
   const workers = forest ? game.forest.workers : game.mine.miners
@@ -51,8 +53,8 @@ function SiteRegister({ game, forest, onWorkers, onDonate, children }: { game: G
 
         <MapResourceReadout game={game} resource={forest ? 'forest' : 'mine'} />
         {good >= capacity(game) && <p className="requirement">Ambar dolu. Kaynağı kullan veya depolama kapasitesini artır.</p>}
-        <WorkforceSlider compact label={label} figure={forest ? 'oduncu' : 'madenci'} value={workers} cap={cap} idle={idleWorkers(game)} preview={n => ({ amount: amount(n), icon: <Icon className="workforce-icon" />, text: <><b>{formatRate(amount(n))}</b> {forest ? 'kereste' : LUXURY_NAMES[game.mine.specialty].toLocaleLowerCase('tr')}/dk</> })} onCommit={onWorkers} commitLabel={n => n === 0 ? (forest ? 'Oduncuları geri çağır' : 'Madencileri geri çağır') : `${n} ${forest ? 'oduncu' : 'madenci'} ata`} />
-      </PageSheet><PageDetails title="Üretim hesabı ve işletme"><dl className="island-facts"><div><dt>Görevli / kapasite</dt><dd>{workers} / {cap}</dd></div><div><dt>Şehre gelen üretim</dt><dd>{formatRate(amount(workers))} / dk</dd></div><div><dt>Ambar stoğu</dt><dd>{num(good)} / {num(capacity(game))}</dd></div></dl><p>{forest ? 'Her oduncu şehir çarpanlarından önce dakikada 4 kereste keser.' : 'Her madenci çarpanlardan önce dakikada 3 birim üretir.'} Sayıyı değiştirdiğinde önce üretim önizlemesi görünür. Atama düğmesine basınca üretim değişir.</p><figure className="academy-banner"><img src={asset(`/images/game/ui/island/${forest ? 'forest' : game.mine.specialty === 'mermer' ? 'mine' : `mine-${game.mine.specialty}`}.webp`)} alt="" width={960} height={320} /></figure></PageDetails>{!forest && children}</> : <><Donation game={game} forest={forest} onDonate={onDonate} /><Box title="Ada emeği"><p>Şehirdeki boş halkı bu kaynağa ayırabilirsin. Kapasite ve boş halk, atayabileceğin işçi sayısını sınırlar.</p><p>{game.research.includes('yardim_eli') ? 'Yardım Eli araştırması kapasiteyi %25 artırıyor.' : 'Yardım Eli araştırması kapasiteyi %25 artırır.'}</p><p>Üretim önizlemesi mevcut şehir çarpanlarını içerir. Bağış yalnız bu şehrin kaynak işletmesini geliştirir.</p></Box></>}
+        <WorkforceSlider compact label={label} figure={forest ? 'oduncu' : 'madenci'} value={workers} cap={cap} idle={idleWorkers(game)} preview={n => ({ amount: amount(n), icon: <Icon className="workforce-icon" />, text: <><b>{formatRate(amount(n) * basis.factor)}</b> {forest ? 'kereste' : LUXURY_NAMES[game.mine.specialty].toLocaleLowerCase('tr')}/{basis.unit}</> })} onCommit={onWorkers} commitLabel={n => n === 0 ? (forest ? 'Oduncuları geri çağır' : 'Madencileri geri çağır') : `${n} ${forest ? 'oduncu' : 'madenci'} ata`} />
+      </PageSheet><PageDetails title="Üretim hesabı ve işletme"><dl className="island-facts"><div><dt>Görevli / kapasite</dt><dd>{workers} / {cap}</dd></div><div><dt>Şehre gelen üretim</dt><dd>{formatRate(amount(workers) * basis.factor)} / {basis.unit}</dd></div><div><dt>Ambar stoğu</dt><dd>{num(good)} / {num(capacity(game))}</dd></div></dl><p>{basis.unit === 'saat' ? (forest ? 'Her oduncu şehir çarpanlarından önce saatte 1 kereste keser.' : 'Her madenci çarpanlardan önce saatte 1 birim üretir.') : (forest ? 'Her oduncu şehir çarpanlarından önce dakikada 4 kereste keser.' : 'Her madenci çarpanlardan önce dakikada 3 birim üretir.')} Sayıyı değiştirdiğinde önce üretim önizlemesi görünür. Atama düğmesine basınca üretim değişir.</p><figure className="academy-banner"><img src={asset(`/images/game/ui/island/${forest ? 'forest' : game.mine.specialty === 'mermer' ? 'mine' : `mine-${game.mine.specialty}`}.webp`)} alt="" width={960} height={320} /></figure></PageDetails>{!forest && children}</> : <><Donation game={game} forest={forest} onDonate={onDonate} /><Box title="Ada emeği"><p>Şehirdeki boş halkı bu kaynağa ayırabilirsin. Kapasite ve boş halk, atayabileceğin işçi sayısını sınırlar.</p><p>{game.research.includes('yardim_eli') ? 'Yardım Eli araştırması kapasiteyi %25 artırıyor.' : 'Yardım Eli araştırması kapasiteyi %25 artırır.'}</p><p>Üretim önizlemesi mevcut şehir çarpanlarını içerir. Bağış yalnız bu şehrin kaynak işletmesini geliştirir.</p></Box></>}
     </CourtTabs>
   </div>
 }

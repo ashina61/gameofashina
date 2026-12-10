@@ -1,4 +1,5 @@
 'use client'
+import { displayRateBasis } from '@/lib/game/core/standard-pace'
 
 /**
  * OYUN ÇERÇEVESİ — Ikariam dilinde, tek görünüm.
@@ -145,12 +146,13 @@ export function IkaTopBar({ game, empire, news, modes, activeAdvisor, resourcesO
   }, [game])
   const lux = game.mine.specialty
   const LuxIcon = luxuryIcons[lux]
+  const basis = displayRateBasis(game)
   const chips: { key: string; icon: ReactNode; value: string; num?: number; sub?: string; label: string; full?: boolean; cap?: boolean; negative?: boolean }[] = [
-    { key: 'gold', icon: <AkceArt />, value: compact(game.resources.gold), num: game.resources.gold, sub: `${formatRate(r.gold, true)}/dk`, negative: r.gold < 0, label: full.includes('gold') ? t.hud.storageFull(RESOURCE_NAMES.gold) : RESOURCE_NAMES.gold, full: full.includes('gold') },
-    { key: 'wood', icon: <KeresteArt />, value: compact(game.resources.wood), num: game.resources.wood, sub: `${formatRate(r.wood, true)}/dk`, negative: r.wood < 0, label: full.includes('wood') ? t.hud.storageFull('Kereste') : 'Kereste', full: full.includes('wood') },
-    { key: 'knowledge', icon: <IlimArt />, value: compact(game.resources.knowledge), num: game.resources.knowledge, sub: `${formatRate(r.knowledge, true)}/dk`, negative: r.knowledge < 0, label: full.includes('knowledge') ? t.hud.storageFull('İlim') : 'İlim', full: full.includes('knowledge') },
-    { key: 'lux', icon: <LuxIcon />, value: compact(game.luxury[lux]), num: game.luxury[lux], sub: `${formatRate(luxRate, true)}/dk`, negative: luxRate < 0, label: LUXURY_NAMES[lux] },
-    { key: 'pop', icon: <NufusArt />, value: `${compact(population(game))}`, sub: `${formatRate(growthRate(game), true)}/dk`, label: population(game) >= maxPopulation(game) ? t.hud.housingFull : t.hud.population, cap: population(game) >= maxPopulation(game) },
+    { key: 'gold', icon: <AkceArt />, value: compact(game.resources.gold), num: game.resources.gold, sub: `${formatRate(r.gold * basis.factor, true)}/${basis.unit}`, negative: r.gold < 0, label: full.includes('gold') ? t.hud.storageFull(RESOURCE_NAMES.gold) : RESOURCE_NAMES.gold, full: full.includes('gold') },
+    { key: 'wood', icon: <KeresteArt />, value: compact(game.resources.wood), num: game.resources.wood, sub: `${formatRate(r.wood * basis.factor, true)}/${basis.unit}`, negative: r.wood < 0, label: full.includes('wood') ? t.hud.storageFull('Kereste') : 'Kereste', full: full.includes('wood') },
+    { key: 'knowledge', icon: <IlimArt />, value: compact(game.resources.knowledge), num: game.resources.knowledge, sub: `${formatRate(r.knowledge * basis.factor, true)}/${basis.unit}`, negative: r.knowledge < 0, label: full.includes('knowledge') ? t.hud.storageFull('İlim') : 'İlim', full: full.includes('knowledge') },
+    { key: 'lux', icon: <LuxIcon />, value: compact(game.luxury[lux]), num: game.luxury[lux], sub: `${formatRate(luxRate * basis.factor, true)}/${basis.unit}`, negative: luxRate < 0, label: LUXURY_NAMES[lux] },
+    { key: 'pop', icon: <NufusArt />, value: `${compact(population(game))}`, sub: `${formatRate(growthRate(game) * basis.factor, true)}/${basis.unit}`, label: population(game) >= maxPopulation(game) ? t.hud.housingFull : t.hud.population, cap: population(game) >= maxPopulation(game) },
     { key: 'ap', icon: <HamleArt />, value: `${empire && city ? actionPoints(game) - actionsInUse(empire, city.id) : actionPoints(game)}`, sub: `/${actionPoints(game)}`, label: 'Sefer hakkı' },
   ]
   return <header className={cn("ika-top exact-hud", resourcesOpen && "resources-expanded")} style={{

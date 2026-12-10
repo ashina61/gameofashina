@@ -1,4 +1,5 @@
 'use client'
+import { displayRateBasis } from '@/lib/game/core/standard-pace'
 import { useState } from 'react'
 import { armyUpkeep, capacity, formatRate, idleWorkers, LUXURY_IDS, LUXURY_NAMES, merchantBuyPrice, merchantLimit, merchantSellPrice, rates, scientistUpkeepPerMinute, workerCapacity, type BuildingId, type Command, type Game } from '@/lib/game/engine'
 import { merchantQuote } from '@/lib/game/commerce-preview'
@@ -11,19 +12,20 @@ export const isCommerce = (id: BuildingId) => id === 'carsi' || id === 'ticaret_
 const num = (n: number) => Math.floor(n).toLocaleString('tr-TR')
 export function CommercePanel({ game, onCommand }: { game: Game; onCommand: (command: Command) => void }) {
   const [lot, setLot] = useState(10)
+  const basis = displayRateBasis(game)
   const total = rates(game).gold, without = rates({ ...game, workers: { ...game.workers, carsi: 0 } }).gold
   const Gold = resourceIcons.gold
   return <>
     <Box title="Çarşı esnafı">
       <WorkforceSlider label="Esnaf" figure="esnaf" value={game.workers.carsi} cap={workerCapacity(game, 'carsi')} idle={idleWorkers(game)}
-        preview={n => { const value = rates({ ...game, workers: { ...game.workers, carsi: n } }).gold; return { amount: value, icon: <Gold className="workforce-icon" />, text: <><b>{formatRate(value)}</b> net akçe/dk</> } }}
+        preview={n => { const value = rates({ ...game, workers: { ...game.workers, carsi: n } }).gold; return { amount: value, icon: <Gold className="workforce-icon" />, text: <><b>{formatRate(value * basis.factor)}</b> net akçe/{basis.unit}</> } }}
         onCommit={value => onCommand({ type: 'workers', id: 'carsi', value })}
         note="Onayla atamayı uygular; Geri al mevcut sayıya döner. Gösterilen hız, vergi ve esnaf dâhil şehrin toplam net geliridir." />
       <details className="commerce-details"><summary>Akçe hesabı</summary><dl className="commerce-facts">
-        <div><dt>Toplam net gelir</dt><dd>{formatRate(total)} /dk</dd></div>
-        <div><dt>Esnafın net gelire etkisi</dt><dd>+{formatRate(Math.max(0, total - without))} /dk</dd></div>
-        <div><dt>Âlim maaşları</dt><dd>{formatRate(scientistUpkeepPerMinute(game))} /dk</dd></div>
-        <div><dt>Ordu bakımı</dt><dd>{formatRate(armyUpkeep(game))} /dk</dd></div>
+        <div><dt>Toplam net gelir</dt><dd>{formatRate((total) * basis.factor)} /{basis.unit}</dd></div>
+        <div><dt>Esnafın net gelire etkisi</dt><dd>+{formatRate((Math.max(0, total - without)) * basis.factor)} /{basis.unit}</dd></div>
+        <div><dt>Âlim maaşları</dt><dd>{formatRate((scientistUpkeepPerMinute(game)) * basis.factor)} /{basis.unit}</dd></div>
+        <div><dt>Ordu bakımı</dt><dd>{formatRate((armyUpkeep(game)) * basis.factor)} /{basis.unit}</dd></div>
         <div><dt>Akçe stoğu</dt><dd>{num(game.resources.gold)} / {num(capacity(game))}</dd></div>
       </dl><p>Esnafın etkisi, mevcut gelir ile hiç esnaf atanmamış gelir arasındaki farktır. Maaş ve bakım toplam net gelir hesabına zaten dâhildir.</p></details>
     </Box>

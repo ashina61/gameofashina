@@ -1,5 +1,5 @@
 'use client'
-import { usesStandardPace } from '@/lib/game/core/standard-pace'
+import { displayRateBasis, STANDARD, usesStandardPace } from '@/lib/game/core/standard-pace'
 import { IlimArt, YolsuzlukArt, KumSaatiArt } from './resource-art'
 import { DefensePanel, DEFENSE, isDefense } from './defense-panel'
 import { HarborPanel } from './harbor-panel'
@@ -183,11 +183,12 @@ const WORK: Record<WorkerId, { figure: Figure; res: Resource; unit: string }> = 
   medrese: { figure: 'alim', res: 'knowledge', unit: 'ilim' }, carsi: { figure: 'esnaf', res: 'gold', unit: 'akçe (net)' },
 }
 function Workers({ game, id, unit, perWorker, onCommand }: { game: Game; id: WorkerId; unit: string; perWorker: string; onCommand: (c: Command) => void }) {
+  const basis = displayRateBasis(game)
   const w = WORK[id]
   const Icon = RES_ICON[w.res]
   const at = (n: number) => rates({ ...game, workers: { ...game.workers, [id]: n } })
   return <WorkforceSlider label={unit} figure={w.figure} value={game.workers[id]} cap={workerCapacity(game, id)} idle={idleWorkers(game)}
-    preview={n => { const projected = at(n), v = projected[w.res]; return { amount: v, gold: w.res === 'gold' ? undefined : projected.gold, icon: <Icon className="workforce-icon" />, text: <><b>{w.res === 'knowledge' ? formatRate(v) : num(v)}</b> {w.unit}/dk</> } }}
+    goldUnit={basis.unit} preview={n => { const projected = at(n), v = projected[w.res]; return { amount: v, gold: w.res === 'gold' ? undefined : projected.gold * basis.factor, icon: <Icon className="workforce-icon" />, text: <><b>{w.res === 'knowledge' || basis.factor !== 1 ? formatRate(v * basis.factor) : num(v)}</b> {w.unit}/{basis.unit}</> } }}
     onCommit={n => onCommand({ type: 'workers', id, value: n })} note={perWorker} />
 }
 
@@ -215,6 +216,7 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
         ['Müze ve kültür', game.buildings.muze * BUILDING_EFFECTS.muzeContentment * (game.research.includes('kultur') ? 1.5 : 1) + (game.culture ?? 0) * 50],
       ]
       const other = content - parts.reduce((s, [, n]) => s + n, 0)
+      const basis = displayRateBasis(game)
       const gross = r.gold + scientistUpkeepPerMinute(game) + armyUpkeep(game)
       return <>
         {(!section || section === 'overview') && <DivanOverview game={game} empire={empire} run={run} />}
@@ -222,7 +224,7 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
         <Box title="Şehrin halkı">
           <Table rows={[
             ['Nüfus', <strong key="p">{num(population(game))} / {num(maxPopulation(game))}</strong>],
-            ['Büyüme', growthRate(game) > 0 ? `+${formatRate(growthRate(game))} kişi/dk` : 'Tavanda'],
+            ['Büyüme', growthRate(game) > 0 ? `+${formatRate(growthRate(game) * basis.factor)} kişi/${basis.unit}` : 'Tavanda'],
             ['Barınma (Konaklar)', num(housing(game))],
             ['Boşta halk', num(idleWorkers(game))],
             ['Asker', num(soldiers(game))],
@@ -235,10 +237,10 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
         </>}
         {(!section || section === 'treasury') && <Box title="Hazine">
           <Table rows={[
-            [<Term key="t" label="Vergi ve esnaf" />, `+${num(gross)} akçe/dk`],
-            [<Term key="t" label="Âlim maaşları" />, `${formatRate(-scientistUpkeepPerMinute(game))} akçe/dk`],
-            [<Term key="t" label="Ordu bakımı" />, `${formatRate(-armyUpkeep(game))} akçe/dk`],
-            [<strong key="n"><Term label="Net gelir" /></strong>, <strong key="v">{num(r.gold)} akçe/dk</strong>],
+            [<Term key="t" label="Vergi ve esnaf" />, `+${num(gross * basis.factor)} akçe/${basis.unit}`],
+            [<Term key="t" label="Âlim maaşları" />, `${formatRate(-scientistUpkeepPerMinute(game) * basis.factor)} akçe/${basis.unit}`],
+            [<Term key="t" label="Ordu bakımı" />, `${formatRate(-armyUpkeep(game) * basis.factor)} akçe/${basis.unit}`],
+            [<strong key="n"><Term label="Net gelir" /></strong>, <strong key="v">{num(r.gold * basis.factor)} akçe/{basis.unit}</strong>],
             [<span key="t" className="painted-term"><YolsuzlukArt width={20} height={20} /><Term label="Yolsuzluk" /></span>, `%${Math.round(corruption(game) * 100)}`],
             [<Term key="t" label="Sefer hakkı" />, `aynı anda ${actionPoints(game)} sefer`],
           ]} />
@@ -248,7 +250,7 @@ function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildin
     case 'medrese': {
       return <>
         <Box title="Âlimler">
-          <Workers game={game} id="medrese" unit="Âlim" perWorker="Her âlim saatte 9 akçe maaş alır." onCommand={onCommand} />
+          <Workers game={game} id="medrese" unit="Âlim" perWorker={usesStandardPace(game) ? "Her âlim indirimlerden önce saatte " + STANDARD.scholarMaintenanceHour + " akçe maaş alır." : "Her âlim saatte 9 akçe maaş alır."} onCommand={onCommand} />
           <details className="academy-ledger"><summary>Maaşlar ve tamamlanan araştırmalar</summary><Table rows={[
             ['Âlim maaşı', `${num(scientistUpkeepPerMinute(game) * 60)} akçe/saat`],
             ['Tamamlanan araştırma', `${game.research.length}`],
