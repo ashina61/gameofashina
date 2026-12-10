@@ -151,3 +151,18 @@
 .map-resource-readout dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
 .map-resource-readout > small { display: block; font-weight: 700; }
 .wm-sheet .map-resources-locked { margin-block: 6px 0; }
+
+.colony-preview {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center;
+  gap: 10px; margin-block: 8px; padding: 5px 0;
+  border-block: 1px solid #9b774e;
+}
+.colony-preview-map { position: relative; aspect-ratio: 3 / 4; background: #133d45; }
+.colony-preview-map[data-island="mercan"] { aspect-ratio: 4 / 5; }
+.colony-preview-map > img { display: block; width: 100%; height: 100%; }
+.colony-preview-marker {
+  position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%);
+  border: 2px solid #fff1c3; border-radius: 50%; background: #953b20; box-shadow: 0 0 0 1px #321b13;
+}
+.colony-preview-body h3 { margin: 0; font: 700 .9rem/1.2 Georgia,serif; }
+.wm-sheet .colony-preview-body p { margin: 1px 0 0; font-size: .78rem; }

@@ -27,6 +27,7 @@ import { worldNews } from './ai'
 import { SEASONS, seasonChanges } from './events'
 import { advanceMissions, advanceSieges, advanceThreats, idleMerchants, siegeBlock, type Siege, merchantShipPrice, parseMissionState, shipCargo, totalMerchants, type Mission, type NpcState, type Report, type Threat } from './expeditions'
 export const COLONY_COST = { gold: 1100, wood: 1500 } as const
+export const COLONY_START_RESOURCES = { gold: 250, wood: 400, knowledge: 0 } as const
 const COLONY_SHIPS = 3
 export const MAX_CITIES = 12
 const CITY_NAMES = ['Yeni Sahil', 'Akçaşehir', 'Yeni Liman', 'Yelkenhisar', 'Kervansaray', 'Yeni Hisar', 'Mavikent']
@@ -374,7 +375,7 @@ export function foundColony(source: Empire, islandId: IslandId, now: number, coa
   const city = initialGame(now)
   // A colony is a fully playable, independent city. It starts with a compact
   // settlement and provisions, not with copies of the capital's resources.
-  city.resources = { gold: 250, wood: 400, knowledge: 0 }
+  city.resources = { ...COLONY_START_RESOURCES }
   // Araştırma, yönetim ve yükseltmeler imparatorluk geneli: syncShared başkentten kopyalar.
   city.army.nakliye = 0
   city.mine = { specialty: island.luxury, level: 1, wood: 0, miners: 0 }

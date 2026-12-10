@@ -69,6 +69,12 @@ async function check(browser, width, canFound) {
     if (savedCamera) assert.deepEqual(await camera(), savedCamera)
     else assert.ok((await camera())[0] > 0)
     await resources.waitFor()
+    const preview = atlas.getByRole('region', { name: 'Koloni önizlemesi', exact: true })
+    await preview.getByText('Varsayılan şehir konumu', { exact: true }).waitFor()
+    await preview.getByText('Koloni kaynağı: Kükürt ve kereste', { exact: true }).waitFor()
+    assert.equal(await preview.getAttribute('data-colony-site'), 'default')
+    assert.equal((await preview.locator('.colony-preview-marker').evaluate(el => [el.style.left, el.style.top])).join(), '50%,43%')
+    assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
     if (canFound) {
       assert.equal(await resources.isEnabled(), true)
       await resources.tap()

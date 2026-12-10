@@ -1,5 +1,5 @@
 'use client'
-import { coastalPlotCounts, coastalSettlement, islandReservedSites } from '@/lib/game/island-geography'
+import { coastalPlotCounts, coastalSettlement, islandLandmark, islandReservedSites } from '@/lib/game/island-geography'
 import { KumSaatiArt } from './resource-art'
 
 /**
@@ -17,7 +17,7 @@ import { MapViewport, type MapCamera } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
-import { activeCity, colonyBlockers, COLONY_COST, type Empire } from '@/lib/game/empire'
+import { activeCity, colonyBlockers, COLONY_COST, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel } from '@/lib/game/rivals'
@@ -229,6 +229,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
             if (!needsSite) onColonize(id, coast?.id)
           }}>Koloni kur</GameButton>}
       </div>
+      {!own && !needsSite && <ColonyPreview island={island} coast={coast} />}
       {own ? <div className="map-resource-summary">
         <MapResourceReadout game={own.game} resource="forest" />
         <MapResourceReadout game={own.game} resource="mine" />
@@ -244,4 +245,23 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
       </details>
     </div>
   </BottomSheet>
+}
+
+function ColonyPreview({ island, coast }: {
+  island: (typeof ISLANDS)[number]
+  coast: ReturnType<typeof coastalSettlement>
+}) {
+  const [x, y] = coast?.at ?? islandLandmark(island.id, 'city')
+  return <section className="colony-preview" aria-label="Koloni önizlemesi" data-colony-site={coast?.id ?? 'default'}>
+    <div className="colony-preview-map" aria-hidden="true" data-island={island.id}>
+      <img src={asset(`/images/game/islands/${island.id}.webp`)} alt="" />
+      <i className="colony-preview-marker" style={{ left: `${x * 100}%`, top: `${y * 100}%` }} />
+    </div>
+    <div className="colony-preview-body">
+      <h3>Koloni önizlemesi</h3>
+      <strong>{coast?.name ?? 'Varsayılan şehir konumu'}</strong>
+      <p>Başlangıç erzağı: {COLONY_START_RESOURCES.gold} akçe · {COLONY_START_RESOURCES.wood} kereste</p>
+      <p>Koloni kaynağı: {island.specialty} ve kereste</p>
+    </div>
+  </section>
 }

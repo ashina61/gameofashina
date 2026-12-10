@@ -128,13 +128,20 @@ async function check(browser, width) {
     assert.equal(await vacant.getAttribute('data-coastal-site'), 'yerlesim-8')
     const vacantAnchor = await vacant.evaluate(el => [el.style.left, el.style.top])
     const atlas = page.getByRole('dialog', { name: 'Dünya haritası', exact: true })
+    const preview = atlas.getByRole('region', { name: 'Koloni önizlemesi', exact: true })
     for (let plot = 1; plot <= 8; plot++) {
       const site = `yerlesim-${plot}`
       const flag = island.getByRole('button', { name: new RegExp(`^Boş alan ${plot}:`) })
+      const coordinates = await flag.evaluate(el => [el.style.left, el.style.top])
       await flag.tap()
       const choice = atlas.getByLabel('Koloni yeri', { exact: true })
       await choice.waitFor()
       assert.equal(await choice.inputValue(), site, `${width}px: flag ${plot} selects the wrong coastal site`)
+      assert.equal(await preview.getAttribute('data-colony-site'), site)
+      assert.deepEqual(await preview.locator('.colony-preview-marker').evaluate(el => [el.style.left, el.style.top]), coordinates)
+      await preview.getByText('Başlangıç erzağı: 250 akçe · 400 kereste', { exact: true }).waitFor()
+      await preview.getByText('Koloni kaynağı: Kahve ve kereste', { exact: true }).waitFor()
+      assert.ok(await preview.evaluate(el => el.scrollWidth <= el.clientWidth + 1))
       await atlas.getByRole('button', { name: 'Adayı gör', exact: true }).tap()
       await atlas.waitFor({ state: 'detached' })
       await island.locator(`[data-coastal-site="${site}"][aria-current="location"]`).waitFor()
@@ -154,6 +161,7 @@ async function check(browser, width) {
     if (width === 390) {
       assert.equal(await picker.inputValue(), '')
       assert.equal(await atlas.getByRole('button', { name: 'Koloni kur', exact: true }).isDisabled(), true)
+      assert.equal(await preview.count(), 0)
       await picker.selectOption('yerlesim-8')
     }
     assert.equal(await picker.inputValue(), 'yerlesim-8')
@@ -176,6 +184,9 @@ async function check(browser, width) {
       assert.equal(await cityCount(), before)
     }
     if (width === 390) {
+      await preview.locator('img').evaluate(img => img.decode())
+      await preview.scrollIntoViewIfNeeded()
+      await page.screenshot({ path: 'visual-review/island-geography/mercan-colony-preview-390.png' })
       await page.screenshot({ path: 'visual-review/island-geography/mercan-atlas-empty-390.png' })
       await atlas.getByRole('button', { name: 'Koloni kur', exact: true }).tap()
       await atlas.waitFor({ state: 'detached' })
@@ -243,6 +254,7 @@ async function check(browser, width) {
       await ownedAtlas.getByLabel('Ada seç', { exact: true }).selectOption('mercan')
       const ownedCard = ownedAtlas.getByRole('dialog', { name: 'Mercan Adası adası', exact: true })
       await ownedCard.getByText('7/8 boş', { exact: true }).waitFor()
+      assert.equal(await ownedCard.getByRole('region', { name: 'Koloni önizlemesi', exact: true }).count(), 0)
       for (const name of ['Orman · Kereste', 'Maden · Kahve']) {
         const summary = ownedCard.getByRole('region', { name, exact: true })
         await summary.getByText('0 / dk', { exact: true }).waitFor()
