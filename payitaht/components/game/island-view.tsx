@@ -81,7 +81,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
     : <span className="island-mission">{m.kind === 'spy' ? <Eye aria-hidden="true" /> : m.kind === 'support' ? <ShieldCheck aria-hidden="true" /> : m.units.nakliye ? <Ship aria-hidden="true" /> : <Swords aria-hidden="true" />}{clock(m.arriveAt - now)}</span>
   return <section className="island-view" data-island={island.id} aria-label={`${island.name} ada görünümü`}>
     <div className="island-toolbar">
-      <GameButton size="sm" variant="outline" data-guide={returningToAtlas ? undefined : 'to-city'} onClick={onCity}><ArrowLeft aria-hidden="true" data-icon="inline-start" /><span className="sr-only">{returningToAtlas ? 'Dünya haritasına dön' : 'Şehre dön'}</span></GameButton>
+      <GameButton size="sm" variant="outline" data-map-preview-back data-guide={returningToAtlas ? undefined : 'to-city'} onClick={onCity}><ArrowLeft aria-hidden="true" data-icon="inline-start" /><span className="sr-only">{returningToAtlas ? 'Dünya haritasına dön' : 'Şehre dön'}</span></GameButton>
       <label className="island-title"><select className="island-select" value={island.id} aria-label="Ada seç" onChange={e => { setInspection(null); setResource(null); onIsland(e.target.value as IslandId) }}>
         {ISLANDS.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
         <small className="island-key-facts">

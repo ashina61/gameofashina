@@ -53,6 +53,16 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const at = (id: IslandId) => { const i = ISLANDS.find(x => x.id === id)!; return { x: (i.x + 0.75) * U, y: (i.y + 0.75) * U } }
   const [activityId, setActivityId] = useState<string | null>(null)
   const [clusterIds, setClusterIds] = useState<string[]>([])
+  const clusterKeyboardOrigin = useRef<SVGElement | null>(null)
+  const [motionKeyboardOrigin, setMotionKeyboardOrigin] = useState<SVGElement | null>(null)
+  const scroller = useRef<HTMLDivElement>(null)
+  const closeIslandSheet = useCallback(() => {
+    const keyboard = document.activeElement?.matches('.world-map .map-inspection :focus-visible')
+    pickIsland(null)
+    if (keyboard && sel) requestAnimationFrame(() => {
+      scroller.current?.querySelector<SVGElement>(`.wm-island[data-map-island="${sel}"]`)?.focus({ preventScroll: true })
+    })
+  }, [pickIsland, sel])
   const activities = atlasActivities(empire, now)
   const motionKinds = MOTION_ORDER.filter(kind => activities.some(a => a.kind === kind))
   // Use a consistent bend per category regardless of sailing direction.
@@ -78,12 +88,11 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   useImperativeHandle(backRef, () => () => {
     if (activity) { setActivityId(null); return true }
     if (clusterIds.length) { setClusterIds([]); return true }
-    if (sel) { pickIsland(null); return true }
+    if (sel) { closeIslandSheet(); return true }
     return false
-  }, [activity, clusterIds, sel, pickIsland])
-  const inspectActivity = (id: string) => { pickIsland(null); setClusterIds([]); setActivityId(id) }
-  const inspectCluster = (members: AtlasActivity[]) => { pickIsland(null); setActivityId(null); setClusterIds(members.map(a => a.id)) }
-  const scroller = useRef<HTMLDivElement>(null)
+  }, [activity, clusterIds, sel, closeIslandSheet])
+  const inspectActivity = (id: string, origin: SVGElement | null = null) => { pickIsland(null); setClusterIds([]); setMotionKeyboardOrigin(origin); setActivityId(id) }
+  const inspectCluster = (members: AtlasActivity[], keyboardOrigin: SVGElement | null = null) => { clusterKeyboardOrigin.current = keyboardOrigin; pickIsland(null); setActivityId(null); setClusterIds(members.map(a => a.id)) }
   // Önizlemeden dönünce kamera korunur; Ada bayrağından gelince hedefe odaklanır.
   useEffect(() => {
     const el = scroller.current
@@ -172,7 +181,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
             ? [...new Set(diplomacy.map(r => r.summary))].join(' · ') || 'Rakip yok' : ''
           const active = i.id === sel
           const plots = coastalPlotCounts(i.id, !!mine)
-          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '') + (display ? ' · ' + display : '')} aria-pressed={active}
+          return <g key={i.id} className="wm-island" data-map-island={i.id} role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '') + (display ? ' · ' + display : '')} aria-pressed={active}
             onClick={() => { setActivityId(null); setClusterIds([]); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); setClusterIds([]); pickIsland(i.id) } }}>
             <rect x={cx - 50} y={cy - 45} width="100" height="112" fill="transparent" />
             <ellipse cx={cx} cy={cy} rx="44" ry="44" className="wm-focus-ring" fill="none" aria-hidden="true" />
@@ -201,7 +210,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
           {(anchor.x !== position.x || anchor.y !== position.y) && <path d={`M${anchor.x} ${anchor.y} L${position.x} ${position.y}`} stroke="#ffe3a6" strokeWidth="1.5" strokeDasharray="2 4" pointerEvents="none" aria-hidden="true" />}
           <g className="wm-activity wm-traffic-cluster" role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${members.length} deniz hareketini göster`}
             aria-pressed={members.some(a => clusterIds.includes(a.id) || a.id === activityId)} transform={`translate(${position.x} ${position.y})`}
-            onClick={() => inspectCluster(members)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectCluster(members) } }}>
+            onClick={() => inspectCluster(members)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectCluster(members, e.currentTarget) } }}>
             <circle r="24" fill="#173540" stroke="#f4d48b" strokeWidth="2" />
             <text textAnchor="middle" dominantBaseline="central" aria-hidden="true">{members.length}</text>
           </g>
@@ -214,12 +223,12 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
       <header className="bp-bar"><div className="bp-title"><h1>Deniz hareketleri · {inspectedCluster.length}</h1></div><button className="bp-back bp-close" onClick={() => setClusterIds([])} aria-label={t.action.close}><X /></button></header>
       <div className="bp-scroll wm-sheet wm-traffic-list">
         {inspectedCluster.length === 0 && <p>Bu hareketler tamamlandı.</p>}
-        {inspectedCluster.map(a => <button type="button" key={a.id} onClick={() => inspectActivity(a.id)}>
+        {inspectedCluster.map(a => <button type="button" key={a.id} onClick={e => inspectActivity(a.id, e.detail === 0 ? clusterKeyboardOrigin.current : null)}>
           <strong>{MOTION_KIND[a.kind]} · {a.title}</strong><small>{a.detail}</small>
         </button>)}
       </div>
     </BottomSheet>}
-    {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless mapFocus className="bp-atlas bp-royal map-inspection">
+    {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless mapFocus mapFocusOrigin={motionKeyboardOrigin} className="bp-atlas bp-royal map-inspection">
       <header className="bp-bar"><div className="bp-title"><h1>{activity.kind === 'cargo' ? 'Ticaret filosu' : activity.kind === 'war' ? 'Ada savaşı' : 'Sefer hareketi'}</h1></div><button className="bp-back bp-close" onClick={() => setActivityId(null)} aria-label={t.action.close}><X /></button></header>
       <div className="bp-scroll wm-sheet"><h2>{activity.title}</h2><p>{activity.detail}</p>
         {activity.eta !== undefined && <p role="timer">Varışa {Math.max(1, Math.ceil((activity.eta - now) / 60_000))} dk</p>}
@@ -228,7 +237,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         </div>
       </div>
     </BottomSheet>}
-    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} layer={layer} onClose={() => pickIsland(null)}
+    {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} layer={layer} onClose={closeIslandSheet}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
         const el = scroller.current
         onViewIsland(id, { left: el?.scrollLeft ?? 0, top: el?.scrollTop ?? 0, scale: Number(el?.dataset.mapScale ?? 1) }, coastalSite)
@@ -275,7 +284,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
         {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}
       <div className="batch-row">
-        {onViewIsland && <GameButton variant={own?.id === here.id || blockers.length > 0 ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>}
+        {onViewIsland && <GameButton data-map-open-island variant={own?.id === here.id || blockers.length > 0 ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>}
         {own
           ? (own.id !== here.id || !!context) && <GameButton onClick={() => onSelectCity(own.id)}>Şehre git</GameButton>
           : <GameButton disabled={blockers.length > 0 || needsSite} aria-describedby="atlas-colony-requirements" onClick={() => {

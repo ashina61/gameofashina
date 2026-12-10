@@ -104,16 +104,22 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   const [viewIsland, setViewIsland] = useState<IslandId | null>(null)
   const [atlasRegister, setAtlasRegister] = useState<'cargo' | 'army' | null>(null)
   const [atlasSelection, setAtlasSelection] = useState<AtlasSelection | null>(null)
-  const [atlasOrigin, setAtlasOrigin] = useState<{ view: 'city' | 'island'; island: IslandId | null } | null>(null)
+  const [atlasOrigin, setAtlasOrigin] = useState<{ view: 'city' | 'island'; island: IslandId | null; keyboard?: boolean } | null>(null)
+  function focusMapControl(selector: string) {
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }))
+  }
   function returnToAtlas() {
     if (!atlasOrigin) return
     setView(atlasOrigin.view); setViewIsland(atlasOrigin.island); setAtlasOrigin(null); setPanel('map')
+    if (atlasOrigin.keyboard) focusMapControl('.world-map [data-map-open-island]')
   }
   function inspectIslandColony(id: IslandId, coastalSite?: string) {
+    const keyboard = document.activeElement?.matches('.island-view [aria-haspopup="dialog"]:focus-visible, .island-view .map-inspection button:focus-visible')
     const savedCamera = atlasOrigin && atlasSelection?.id === id ? atlasSelection.camera : undefined
     if (atlasOrigin) returnToAtlas()
     else openPanel('map')
     setAtlasSelection({ id, camera: savedCamera, coastalSite })
+    if (keyboard) focusMapControl('.world-map .map-inspection .bp-close')
   }
   function closeIsland() {
     if (atlasOrigin) returnToAtlas()
@@ -471,7 +477,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       {panel === 'people' && <PeoplePage game={game} cityName={empire ? activeCity(empire).name : 'Şehir'} onAssign={(id, value) => act({ type: 'workers', id, value })} onBuilding={openBuilding} onForest={() => { setViewIsland(null); setView('island'); setPanel('forest') }} onIsland={() => { setViewIsland(null); setView('island'); setPanel('island') }} />}
       {panel === 'cities' && empire && <SettlementsPage initialTab={atlasRegister === 'cargo' ? 'cargo' : 'cities'} run={runOp} game={game} empire={empire} onBuilding={openBuilding} onSelectCity={visitCity} onCargo={dispatchCargo} onMap={() => openPanel('map')} />}
       {panel === 'map' && empire && <WorldMap backRef={atlasPreview} empire={empire} now={game.updatedAt} initial={atlasSelection}
-        onOpenActivity={(kind, cityId) => { if (cityId) visitCity(cityId); openPanel(kind === 'cargo' ? 'cities' : 'army'); setAtlasRegister(kind) }} onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={(id, camera, coastalSite) => { setAtlasSelection({ id, camera, coastalSite }); setAtlasOrigin({ view, island: viewIsland }); setViewIsland(id); setPanel(null); setView('island') }} />}
+        onOpenActivity={(kind, cityId) => { if (cityId) visitCity(cityId); openPanel(kind === 'cargo' ? 'cities' : 'army'); setAtlasRegister(kind) }} onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={(id, camera, coastalSite) => { setAtlasSelection({ id, camera, coastalSite }); const keyboard = document.activeElement?.matches('[data-map-open-island]:focus-visible'); setAtlasOrigin({ view, island: viewIsland, keyboard }); setViewIsland(id); setPanel(null); setView('island'); if (keyboard) focusMapControl('.island-view [data-map-preview-back]') }} />}
       {panel === 'army' && empire && <ArmyRegister initialTab={atlasRegister === 'army' ? 'missions' : 'land'} game={game} empire={empire} run={runOp} onRecruit={(id, count) => act({ type: 'recruit', id, count })} onBuild={openBuilding} onIsland={() => { setViewIsland(null); setView('island'); setPanel(null) }} />}
       {panel === 'diplomacy' && empire && <WorldPanel empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} initial={envoyTab ?? ((empire.world?.proposals ?? []).some(p => p.until > game.updatedAt) ? 'offers' : (empire.world?.messages ?? []).some(m => !m.read) ? 'mail' : 'diplo')} />}
       {panel === 'island' && empire && <IslandPanel game={game} islandName={islandOf(activeCity(empire)).name} onMiners={value => act({ type: 'miners', value })} onDonate={amount => act({ type: 'donate', amount })} onTrade={(id, side, amount) => act({ type: 'trade', id, side, amount })}><TemplePanel game={game} now={game.updatedAt} onCommand={act} /></IslandPanel>}

@@ -8,17 +8,17 @@
  */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
-export function BottomSheet({ label, onClose, children, modeless = false, mapFocus = false, className = '' }: { label: string; onClose: () => void; children: ReactNode; modeless?: boolean; mapFocus?: boolean; className?: string }) {
+export function BottomSheet({ label, onClose, children, modeless = false, mapFocus = false, mapFocusOrigin, className = '' }: { label: string; onClose: () => void; children: ReactNode; modeless?: boolean; mapFocus?: boolean; mapFocusOrigin?: HTMLElement | SVGElement | null; className?: string }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<number | null>(null)
   const sheet = useRef<HTMLDivElement>(null)
   // Move keyboard focus into a map inspector without moving its scrollable map.
   // Touch keeps its existing modeless interaction.
   useEffect(() => {
-    const from = document.activeElement
+    const from = mapFocusOrigin ?? document.activeElement
     const panel = sheet.current
     if (!mapFocus || !panel || !(from instanceof HTMLElement || from instanceof SVGElement) ||
-      !from.matches('.map-viewport [aria-haspopup="dialog"]:focus-visible')) return
+      (!mapFocusOrigin && !from.matches('.map-viewport [aria-haspopup="dialog"]:focus-visible'))) return
     const frame = requestAnimationFrame(() => panel.querySelector<HTMLElement>('.bp-close')?.focus({ preventScroll: true }))
     return () => {
       cancelAnimationFrame(frame)
@@ -27,7 +27,7 @@ export function BottomSheet({ label, onClose, children, modeless = false, mapFoc
           !document.querySelector('[data-map-focus="true"]')) from.focus({ preventScroll: true })
       })
     }
-  }, [mapFocus])
+  }, [mapFocus, mapFocusOrigin])
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return
