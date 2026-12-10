@@ -210,9 +210,12 @@ async function main() {
         // sekmesinin sıfır boyutlu doku, canvas çakışması sayılmaz.
         if (key.startsWith('bina:') || key.startsWith('yapı-paneli:')) {
           const dock = await page.evaluate(() => {
-            const d = [...document.querySelectorAll('.bp-dock')].find(el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getClientRects().length)
-            if (!d) return null
-            const btn = d.querySelector('button')
+            // The quote can contain its own buttons (e.g. material sources).
+            // Probe the upgrade action itself, not the first button in the first quote.
+            const actions = [...document.querySelectorAll('.bp-dock .bp-upgrade-button')]
+              .filter(el => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getClientRects().length)
+            if (actions.length > 1) return 'Birden fazla görünür Yükselt düğmesi'
+            const [btn] = actions
             if (!btn) return null
             btn.scrollIntoView({ block: 'center' })
             const r = btn.getBoundingClientRect()

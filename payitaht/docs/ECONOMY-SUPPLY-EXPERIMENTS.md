@@ -30,3 +30,18 @@ Divanhane 15→20 için 3/6 saatlik asgari süreler ve %10/%20 mermer indirimi a
 Divanhane'den yerel mermer madenine veya Çarşı'daki mermer teklifine tek dokunuşla gidilebilir. Teklif açılınca oyun akçesi harcanmaz. Oyuncu bir parti onaylarsa eksik miktarı aşmayan, Ambara sığan ve Divanhane için gereken akçeyi ayıran alım gerçekleşir. Onay anında bu koşullar tekrar kontrol edilir.
 
 160 mermer eksiği olan test şehrinde: yerel altı işçi 9 dakikada açığı kapatır. Mermer üretmeyen kolonide mevcut 600 fazla akçe 100 mermeri anında getirir ve 60 açık kalır. Başkentten 160 mermerin deniz nakliyesi 3 dk 32 sn sürer ancak aynı şehirden ikinci yük mevcut sefer bitmeden yollanamaz. Kayıt nakliye sırasında yeniden açıldığında yük yalnız bir kez teslim edilir. Bu bir iki-şehir örneğidir, tüm adaların ekonomik dengesi değildir.
+
+### 30 günlük iki şehir karşılaştırması
+
+`node --import tsx tools/two-city-supply-sim.ts`: Başkent ve yeni koloni Divanhane 14'te başlayan yapay bir orta oyun kaydı. Zeytin ve Hisar ayrı ayrı aynı kaynak bütçesinden yürütüldü. Gerçek motor komutlarına sırasıyla (a) temel bot, (b) bütçeyi koruyan bir ek mermer partisi, (c) aynı parti ve yalnız başkentin yükseltme ihtiyacından fazla mermer varsa nakliye uygulanır. Gün sonu okuması oturum sayılmaz. Mutlak günler bu kayıt içindir.
+
+| Giriş | Yöntem | Koloni Divan 20 | 30. gün koloni / başkent | Nakliye |
+| --- | --- | ---: | --- | --- |
+| Günde bir | Temel | 22 | 21 / 21 | 0 |
+| Günde bir | Korumalı parti | 17 | 22 / 21 | 0 |
+| Günde bir | Parti ve nakliye | 17 | 22 / 21 | 0 |
+| Günde üç | Temel | 8 | 25 / 31 | 0 |
+| Günde üç | Korumalı parti | 6 | 26 / 30 | 0 |
+| Günde üç | Parti ve nakliye | 6 | 27 / 30 | 5 seferde 15.306 mermer |
+
+Bu kayıtta iki ada da aynı ilerleme sonuçlarını verdi. Seyrek giren için erken fayda bölünmüş Çarşı alımından geldi; başkentte gönderilebilir fazla olmadığı için nakliye hiç tetiklenmedi. Daha sık giren senaryoda nakliye 20. seviyeyi daha erkene çekmedi, fakat 30. gün koloniyi bir seviye ileri taşıdı. Paket ve bu ölçüm fiyatı, üretimi ve zamanlayıcıları değiştirmiyor.

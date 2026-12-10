@@ -47,7 +47,16 @@ async function main() {
       assert.match(await details.innerText(),/Ada madeni: Mevcut üretimle/)
       assert.ok((await details.innerText()).includes(num(f.totalCost)+' akçe'))
       assert.ok((await details.innerText()).includes(num(f.affordable)+' mermer alabilirsin'), JSON.stringify({quote:f, text:await details.innerText()}))
-      assert.equal(await panel.locator('.bp-action-footer button').isDisabled(),true)
+      const upgrade = panel.locator('.bp-action-footer .bp-upgrade-button')
+      assert.equal(await upgrade.isDisabled(),true)
+      const hitCheck = () => upgrade.evaluate(el => {
+        const r=el.getBoundingClientRect(), scroll=el.closest('.bp').querySelector('.bp-scroll')
+        const y=r.top+r.height/2, x=r.left+r.width/2
+        // Even a disabled button must remain fully visible and unobscured.
+        return r.height>=44 && r.top>=scroll.getBoundingClientRect().bottom-1 &&
+          r.bottom<=innerHeight && el.contains(document.elementFromPoint(x,y))
+      })
+      assert.equal(await hitCheck(),true,'expanded quote must not obscure the actual upgrade action')
       const check=()=>details.evaluate(el=>{ const s=el.closest('.bp-scroll'); const r=el.getBoundingClientRect(); return r.left>=-1 && r.right<=innerWidth+1 && s.scrollWidth<=s.clientWidth+1 })
       assert.equal(await check(),true)
       if (width===390) {
@@ -56,6 +65,7 @@ async function main() {
       }
       await details.evaluate(el=>{const all=[el,...el.querySelectorAll('*')], sizes=all.map(x=>parseFloat(getComputedStyle(x).fontSize));all.forEach((x,i)=>x.style.setProperty('font-size',sizes[i]*1.5+'px','important'))})
       assert.equal(await check(),true,'large text remains within the scroll region')
+      assert.equal(await hitCheck(),true,'large quote text must not obscure upgrade')
       assert.deepEqual(await stock(),before,'reading an offer or mine estimate does not buy or start a build')
       await details.getByRole('button',{name:'Mermer madenine git',exact:true}).tap()
       const mine=page.getByRole('dialog',{name:'Ada madeni',exact:true})
