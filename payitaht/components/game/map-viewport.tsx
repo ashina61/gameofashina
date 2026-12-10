@@ -1,7 +1,9 @@
 'use client'
 
-import { useEffect, useRef, type ReactNode, type RefObject } from 'react'
-import { Minus, Plus, RotateCcw } from './ui-art'
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from 'react'
+import { Minus, Plus } from './ui-art'
+
+const MIN_ZOOM = .65, MAX_ZOOM = 3
 
 export type MapCamera = { left: number; top: number; scale: number }
 
@@ -16,10 +18,13 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
   const content = useRef<HTMLDivElement>(null)
   const zoom = useRef<(factor: number) => void>(() => {})
   const reset = useRef<() => void>(() => {})
+  const zoomIn = useRef<HTMLButtonElement>(null), zoomOut = useRef<HTMLButtonElement>(null)
+  const zoomReading = useRef<HTMLSpanElement>(null), zoomReadingId = useId()
 
   useEffect(() => {
     const el = ref.current!, space = spacer.current!, art = content.current!
-    let scale = initialCamera?.scale ?? openingScale, baseWidth = width, baseHeight = height, moved = false
+    let scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, initialCamera?.scale ?? openingScale))
+    let baseWidth = width, baseHeight = height, viewportWidth = 0, viewportHeight = 0, moved = false
     const points = new Map<number, { x: number; y: number }>()
     let last: { x: number; y: number; gap: number } | null = null
     const draw = () => {
@@ -29,10 +34,14 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       art.style.height = `${baseHeight}px`
       art.style.transform = `scale(${scale})`
       el.dataset.mapScale = String(scale)
+      if (zoomReading.current) zoomReading.current.textContent = `${Math.round(scale * 100)}%`
+      if (zoomIn.current) zoomIn.current.disabled = scale >= MAX_ZOOM
+      if (zoomOut.current) zoomOut.current.disabled = scale <= MIN_ZOOM
     }
     const zoomAt = (next: number, x: number, y: number) => {
       const old = scale
-      scale = Math.max(.65, Math.min(3, next))
+      scale = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, next))
+      if (scale === old) return
       const mapX = (el.scrollLeft + x) / old, mapY = (el.scrollTop + y) / old
       draw()
       el.scrollLeft = mapX * scale - x
@@ -41,19 +50,30 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     zoom.current = factor => zoomAt(scale * factor, el.clientWidth / 2, el.clientHeight / 2)
     reset.current = () => zoomAt(1, el.clientWidth / 2, el.clientHeight / 2)
     const measure = () => {
-      if (fitWidth || fitContain) { baseWidth = Math.min(560, el.clientWidth, fitContain ? el.clientHeight * width / height : Infinity); baseHeight = baseWidth * height / width }
+      const nextWidth = el.clientWidth, nextHeight = el.clientHeight
+      if (!nextWidth || !nextHeight || (nextWidth === viewportWidth && nextHeight === viewportHeight)) return
+      const preserve = viewportWidth > 0 && viewportHeight > 0
+      const x = (el.scrollLeft + viewportWidth / 2) / (baseWidth * scale)
+      const y = (el.scrollTop + viewportHeight / 2) / (baseHeight * scale)
+      viewportWidth = nextWidth
+      viewportHeight = nextHeight
+      if (fitWidth || fitContain) { baseWidth = Math.min(560, viewportWidth, fitContain ? viewportHeight * width / height : Infinity); baseHeight = baseWidth * height / width }
       draw()
+      if (preserve) {
+        el.scrollLeft = x * baseWidth * scale - viewportWidth / 2
+        el.scrollTop = y * baseHeight * scale - viewportHeight / 2
+      }
     }
+    measure()
     const resize = new ResizeObserver(measure)
     resize.observe(el)
     if (openingScale !== 1 && !initialCamera) {
-      measure()
       // A slightly closer island opens on its centre, not against the left edge.
       el.scrollLeft = Math.max(0, (baseWidth * scale - el.clientWidth) / 2)
       el.scrollTop = Math.max(0, (baseHeight * scale - el.clientHeight) / 2)
-    } else {
-      draw()
-      if (initialCamera) { el.scrollLeft = initialCamera.left; el.scrollTop = initialCamera.top }
+    } else if (initialCamera) {
+      el.scrollLeft = initialCamera.left
+      el.scrollTop = initialCamera.top
     }
     const sample = () => {
       const [a, b] = [...points.values()]
@@ -90,7 +110,8 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
     const wheel = (e: WheelEvent) => {
       e.preventDefault()
       const box = el.getBoundingClientRect()
-      zoomAt(scale * Math.exp(-e.deltaY * .002), e.clientX - box.left, e.clientY - box.top)
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? el.clientHeight : 1)
+      zoomAt(scale * Math.exp(-delta * .002), e.clientX - box.left, e.clientY - box.top)
     }
     el.addEventListener('pointerdown', down)
     el.addEventListener('pointermove', move, { passive: false })
@@ -116,9 +137,11 @@ export function MapViewport({ children, width, height, fitWidth = false, fitCont
       </div>
     </div>
     <div className="map-zoom-controls" aria-label="Harita yakınlaştırma">
-      <button type="button" aria-label="Haritayı uzaklaştır" onClick={() => zoom.current(1 / 1.25)}><Minus /></button>
-      <button type="button" aria-label="Harita yakınlaştırmasını sıfırla" onClick={() => reset.current()}><RotateCcw /></button>
-      <button type="button" aria-label="Haritayı yakınlaştır" onClick={() => zoom.current(1.25)}><Plus /></button>
+      <button type="button" ref={zoomOut} aria-label="Haritayı uzaklaştır" onClick={() => zoom.current(1 / 1.25)}><Minus /></button>
+      <button type="button" className="map-zoom-reading" aria-label="Harita yakınlaştırmasını sıfırla" aria-describedby={zoomReadingId} onClick={() => reset.current()}>
+        <span id={zoomReadingId} ref={zoomReading}>{Math.round((initialCamera?.scale ?? openingScale) * 100)}%</span>
+      </button>
+      <button type="button" ref={zoomIn} aria-label="Haritayı yakınlaştır" onClick={() => zoom.current(1.25)}><Plus /></button>
     </div>
   </div>
 }
