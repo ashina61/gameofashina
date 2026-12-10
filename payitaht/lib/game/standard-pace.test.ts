@@ -118,3 +118,23 @@ test('last standard forest level does not charge unneeded timber', async () => {
   assert.equal(done.forest.level,25)
   assert.equal(forestCapacity(done),566)
 })
+
+test('a new standard Palace requires Expansion but old worlds and started projects stay valid', async () => {
+  const { buildReason } = await import('./engine')
+  const g = initialGame(start,'standard-1x')
+  g.buildings.divan = 3
+  g.resources = {gold:4000,wood:4000,knowledge:500}
+  const plot = freePlotsFor(g,'saray')[0]
+  assert.match(buildReason(g,'saray') ?? '', /Genişleme/)
+  const rejected = execute(g, {type:'build',id:'saray',plot},start)
+  assert.match(rejected.error ?? '', /Genişleme/)
+  assert.deepEqual(rejected.game.resources,g.resources)
+  delete g.progressionPace
+  const previous = execute(g,{type:'build',id:'saray',plot},start).game
+  assert.equal(previous.queue.length,1)
+  previous.progressionPace = 'standard-1x'
+  assert.equal(advance(previous, previous.queue[0].end).buildings.saray,1)
+  g.progressionPace = 'standard-1x'
+  g.research.push('pusula','genisleme')
+  assert.equal(execute(g, {type:'build',id:'saray',plot},start).error,undefined)
+})

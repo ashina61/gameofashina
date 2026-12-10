@@ -233,6 +233,9 @@ export function buildReason(g: Game, id: BuildingId): string | null {
   const capital = g.empire?.capital ?? true
   if (only === 'capital' && !capital) return 'Saray yalnızca başkentte kurulur; kolonide Valilik kur.'
   if (only === 'colony' && capital) return 'Valilik yalnızca kolonilerde kurulur; başkentte Saray var.'
+  if (usesStandardPace(g) && id === 'saray' && g.buildings.saray === 0 && !g.research.includes('genisleme')) {
+    return 'Saray inşaatı için Medrese’de Genişleme araştırmasını tamamla.'
+  }
   // Hic kurulmamis yapi once KENDI BOLGESINDE bir arsaya yerlestirilmeli.
   if (takesPlot(id) && g.placement[id] === null && freePlotsFor(g, id).length === 0) {
     return id === ISLET_BUILDING ? 'Korsan Kalesi için Korsan Adası boş olmalı.'

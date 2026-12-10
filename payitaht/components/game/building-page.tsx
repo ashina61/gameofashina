@@ -128,6 +128,8 @@ export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyE
     {queued > 0 && <p className="bp-note"><KumSaatiArt className="size-4" /> İnşaat sırasında {queued + 1}. sırada.</p>}
     {fullQueue && <ConstructionWait game={game} onAction={onWait} showQueueLink />}
     {reason && queued < 0 && !fullQueue && !marbleIsBlocker && <p className="bp-warn"><LockKeyhole className="size-4" /> {reason}</p>}
+    {id === 'saray' && reason?.startsWith('Saray inşaatı için Medrese’de Genişleme') && onWait &&
+      <GameButton variant="outline" onClick={() => onWait('research')}>Araştırma defterini aç</GameButton>}
     {showMarbleSupply && <MarbleSupply game={game} onSupply={onSupply} expanded={supplyExpanded} />}
     </>}
     {part !== 'quote' && <button type="button" className="bp-upgrade-button" disabled={!!reason}
