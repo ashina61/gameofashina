@@ -51,3 +51,26 @@ test('only gives a local ETA with assigned miners and storage that can fit the r
   assert.equal(full.fits, false)
   assert.equal(full.minutes, null)
 })
+
+test('a confirmed Divanhane merchant order rechecks current stock and reserved akçe', () => {
+  const g = initialGame(0)
+  g.buildings.divan = 18
+  g.buildings.ambar = 15
+  g.buildings.carsi = 2
+  const budget = cost(g, 'divan').gold
+  g.resources.gold = budget + 600
+  const before = structuredClone(g)
+  const order = { type: 'trade', id: 'mermer', side: 'buy', amount: 100, reserveDivan: true } as const
+  const bought = execute(g, order, 0)
+  assert.equal(bought.error, undefined)
+  assert.equal(bought.game.luxury.mermer, g.luxury.mermer + 100)
+  assert.equal(bought.game.resources.gold, budget)
+  assert.deepEqual(g, before)
+  const repeated = execute(bought.game, order, 0)
+  assert.match(repeated.error ?? '', /bütçe/)
+  assert.deepEqual(repeated.game, bought.game)
+  const almostFull = { ...g, luxury: { ...g.luxury, mermer: luxuryCost(g, 'divan').mermer! - 35 } }
+  assert.match(execute(almostFull, order, 0).error ?? '', /ihtiyacı değişti/)
+  assert.match(execute(g, { ...order, id:'kahve' }, 0).error ?? '', /ihtiyacı değişti/)
+  assert.equal(execute(g, { ...order, id:'kahve', reserveDivan:false }, 0).error, undefined)
+})

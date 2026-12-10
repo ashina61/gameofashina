@@ -63,3 +63,5 @@
 .bp-marble-supply summary{min-height:44px;padding:.6rem .1rem;cursor:pointer;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
 .bp-marble-supply summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .bp-marble-supply p{margin:.2rem 0 .6rem;line-height:1.45;overflow-wrap:anywhere}
+.bp-supply-links{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0 .2rem}
+.bp-supply-links button{min-height:44px;max-width:100%;white-space:normal;text-align:center}

@@ -26,7 +26,7 @@ export type Command =
   /** Ada madenine kereste bağışla (maden seviyesi yükselir). */
   | { type: 'donate'; amount: number }
   /** Çarşıdaki tüccardan lüks kaynak al ya da sat. */
-  | { type: 'trade'; id: Luxury; side: 'buy' | 'sell'; amount: number }
+  | { type: 'trade'; id: Luxury; side: 'buy' | 'sell'; amount: number; reserveDivan?: boolean }
   /** Cami'ye imam ata. */
   | { type: 'priests'; value: number }
   /** Adanın harikasına kereste bağışla. */
@@ -160,6 +160,12 @@ export function execute(source: Game, command: Command, now: number): { game: Ga
     if (amount > merchantLimit(g)) return { game: g, error: `Tüccar tek seferde en fazla ${merchantLimit(g)} birim işler.` }
     if (command.side === 'buy') {
       const price = Math.ceil(amount * merchantBuyPrice(g))
+      if (command.reserveDivan) {
+        const required = luxuryCost(g, 'divan').mermer ?? 0
+        const missing = Math.max(0, Math.ceil(required - g.luxury.mermer))
+        if (command.id !== 'mermer' || required > capacity(g) || amount > missing) return { game: g, error: 'Mermer ihtiyacı değişti. Teklifi yeniden kontrol et.' }
+        if (g.resources.gold - price < cost(g, 'divan').gold) return { game: g, error: 'Yükseltme akçesi ayrıldığında bu partiye bütçe yetmiyor.' }
+      }
       if (g.resources.gold < price) return { game: g, error: `${price} akçe gerekli.` }
       if (g.luxury[command.id] + amount > capacity(g)) return { game: g, error: 'Ambarda yer yok.' }
       g.resources.gold -= price

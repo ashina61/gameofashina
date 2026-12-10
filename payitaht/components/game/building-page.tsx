@@ -81,20 +81,27 @@ const name = (id: Resource | Luxury) => (LUXURY_IDS as readonly string[]).includ
  * Üstte maliyet jetonları (eksik olan kırmızı) ve süre, altında Yükselt.
  * İnşaat sürüyorsa ilerleme çubuğu; en yüksek seviyede kısa not.
  */
-function MarbleSupply({ game }: { game: Game }) {
+type SupplyTarget = 'island' | 'merchant'
+type OpenSupply = (target: SupplyTarget) => void
+
+function MarbleSupply({ game, onSupply, expanded }: { game: Game; onSupply?: OpenSupply; expanded?: boolean }) {
   const f = materialForecast(game, 'divan', 'mermer')
   if (!f.missing) return null
   const eta = f.minutes === null ? null : time(f.minutes * 60)
-  return <details className="bp-marble-supply">
+  return <details className="bp-marble-supply" open={expanded || undefined}>
     <summary>{num(f.missing)} mermer eksik · Tedarik seçenekleri</summary>
     {!f.fits ? <p>Yükseltmenin mermeri Ambar'a sığmıyor. Önce Ambar'ı geliştir.</p> : <>
       <p><b>Ada madeni:</b> {game.mine.specialty !== 'mermer' ? 'Bu ada mermer üretmiyor. Mermer üreten şehirden nakliye yapabilirsin.' : eta ? `Mevcut üretimle yaklaşık ${eta}. Çevrimdışıyken Ambar sınırı geçerli.` : 'Mermer üretmek için maden işçisi ata.'}</p>
       <p><b>Çarşı:</b> {f.batches ? `Toplam ${num(f.batches)} parti, ${num(f.totalCost)} akçe. ${f.affordable ? `Yükseltme akçesini ayırınca ilk partide ${num(f.affordable)} mermer alabilirsin.` : 'Yükseltme akçesi ayrıldığında alım için bütçe kalmıyor.'}` : 'Tüccardan almak için önce Çarşı kur.'}</p>
+      {onSupply && <div className="bp-supply-links">
+        {game.mine.specialty === 'mermer' && <GameButton variant="outline" onClick={() => onSupply('island')}>Mermer madenine git</GameButton>}
+        {game.buildings.carsi > 0 && <GameButton variant="outline" onClick={() => onSupply('merchant')}>Çarşı’da mermer</GameButton>}
+      </div>}
     </>}
   </details>
 }
 
-export function UpgradeDock({ game, id, onBuild, part = 'all' }: { game: Game; id: BuildingId; onBuild: () => void; part?: 'all' | 'quote' | 'action' }) {
+export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyExpanded }: { game: Game; id: BuildingId; onBuild: () => void; part?: 'all' | 'quote' | 'action'; onSupply?: OpenSupply; supplyExpanded?: boolean }) {
   const level = game.buildings[id], max = MAX_LEVEL[id]
   const active = activeJob(game)?.id === id ? activeJob(game) : null
   const queued = game.queue.findIndex(job => job.id === id)
@@ -115,7 +122,7 @@ export function UpgradeDock({ game, id, onBuild, part = 'all' }: { game: Game; i
     {part !== 'action' && <><CostTokens items={needs.map(([r, n]) => ({ key: r, icon: <ResIcon id={r} />, name: name(r), need: n, have: stock(game, r) }))} />
     {queued > 0 && <p className="bp-note"><KumSaatiArt className="size-4" /> İnşaat sırasında {queued + 1}. sırada.</p>}
     {reason && queued < 0 && !marbleIsBlocker && <p className="bp-warn"><LockKeyhole className="size-4" /> {reason}</p>}
-    {showMarbleSupply && <MarbleSupply game={game} />}
+    {showMarbleSupply && <MarbleSupply game={game} onSupply={onSupply} expanded={supplyExpanded} />}
     </>}
     {part !== 'quote' && <button type="button" className="bp-upgrade-button" disabled={!!reason}
       title={reason ?? undefined} aria-description={reason ?? undefined}
@@ -128,7 +135,7 @@ export function UpgradeDock({ game, id, onBuild, part = 'all' }: { game: Game; i
 
 type SummaryBuilding = (typeof SUMMARY_BUILDINGS)[number]
 
-function BuildingSummary({ game, id, onBuild, onResearch }: { game: Game; id: SummaryBuilding; onBuild: () => void; onResearch?: () => void }) {
+function BuildingSummary({ game, id, onBuild, onResearch, onSupply, supplyExpanded }: { game: Game; id: SummaryBuilding; onBuild: () => void; onResearch?: () => void; onSupply?: OpenSupply; supplyExpanded?: boolean }) {
   const level = game.buildings[id]
   const flow = id === 'kereste' || id === 'medrese' ? rates(game) : null
   const storage = capacity(game)
@@ -160,7 +167,7 @@ function BuildingSummary({ game, id, onBuild, onResearch }: { game: Game; id: Su
       <span>{gain.label}</span><b>{formatUpgradeValue(gain.now, '')} → {formatUpgradeValue(gain.next, gain.unit)}</b>
       {forecast?.note && <small>{forecast.note}</small>}
     </div>}
-    <UpgradeDock game={game} id={id} onBuild={onBuild} part="quote" />
+    <UpgradeDock game={game} id={id} onBuild={onBuild} part="quote" onSupply={onSupply} supplyExpanded={supplyExpanded} />
   </section>
 }
 
@@ -327,12 +334,12 @@ export function IkaPage({ title, subtitle, badge, hero, onClose, children, label
   </div>
 }
 
-export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMove, onCommand, onRecruit, onNav, onBuildingNav, run, children, toolbar }: {
+export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMove, onCommand, onRecruit, onNav, onBuildingNav, run, children, toolbar, onSupply, supplyExpanded }: {
   game: Game; empire: Empire | undefined; id: BuildingId; run?: Run
   onClose: () => void; onBuild: () => void; onFlip: () => void; onMove: () => void
   onCommand: (c: Command) => void; onRecruit: (id: UnitId, count: number) => void
   onNav: (panel: 'research' | 'diplomacy' | 'alliance' | 'island' | 'forest' | 'people' | 'cities') => void; onBuildingNav: (id: BuildingId) => void
-  children?: ReactNode; toolbar?: ReactNode
+  children?: ReactNode; toolbar?: ReactNode; onSupply?: OpenSupply; supplyExpanded?: boolean
 }) {
   const b = BUILDINGS[id], level = game.buildings[id], max = MAX_LEVEL[id]
   const forecast = Array.from({ length: Math.min(4, max - level) }, (_, step) => {
@@ -375,11 +382,11 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
     >
     <RoyalManagement key={id} game={game} empire={empire} id={id} city={city} help={help} onNav={onNav}
       overview={<BuildingView game={game} empire={empire} id={id} section="overview" onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />}
-      summary={id === 'divan' ? <BuildingSummary game={game} id={id} onBuild={onBuild} /> : undefined}
+      summary={id === 'divan' ? <BuildingSummary game={game} id={id} onBuild={onBuild} onSupply={onSupply} supplyExpanded={supplyExpanded} /> : undefined}
       people={<BuildingView game={game} empire={empire} id={id} section="people" onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />}
       administration={<><BuildingView game={game} empire={empire} id="divan" section="treasury" onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />{children}</>}
       spies={<><ArmyPanel game={game} onRecruit={onRecruit} onBuild={onBuildingNav} home="elcilik" register />{children}<GameButton variant="outline" onClick={() => onBuildingNav('siginak')}>Gizli Sığınak</GameButton></>}
-      development={<><UpgradeDock game={game} id={id} onBuild={onBuild} part={fixedAction ? 'quote' : 'all'} /><Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
+      development={<><UpgradeDock game={game} id={id} onBuild={onBuild} part={fixedAction ? 'quote' : 'all'} onSupply={onSupply} /><Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
         {forecast.length > 0 && <Box title="Sonraki seviyeler"><Table head={['Sv.', 'Maliyet', 'Süre']} rows={forecast.map(f => [`${f.level}`, <span key="c" className="bp-mini-costs">{RESOURCE_IDS.filter(r => f.price[r] > 0).map(r => <span key={r}><ResIcon id={r} />{num(f.price[r])}</span>)}</span>, time(f.seconds)])} /></Box>}
         <BuildingVisualProgress id={id} level={level} facing={game.flips.includes(id) ? 'right' : undefined} />
         <details className="building-description"><summary>Yapı bilgisi ve düzenleme</summary><p>{b.description}</p>
