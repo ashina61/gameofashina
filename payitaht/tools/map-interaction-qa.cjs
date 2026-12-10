@@ -110,7 +110,10 @@ for(const width of [360,390,430]){
  await p.locator('.island-mine').tap();
  const mine=p.getByRole('dialog',{name:'Kahve madeni',exact:true});
  assert.equal(await p.locator('.island-mine').getAttribute('aria-pressed'),'true');
- await mine.getByText('Üretim / dk',{exact:true}).waitFor();
+ const mineSummary=mine.getByRole('region',{name:'Maden · Kahve',exact:true});
+ await mineSummary.getByText('Brüt üretim',{exact:true}).waitFor();
+ await mineSummary.getByText('0 / dk',{exact:true}).waitFor();
+ await mineSummary.getByText('Ambar / sınır',{exact:true}).waitFor();
  await p.waitForTimeout(350);await p.screenshot({path:`${root}/resource-${width}.png`});
  await back(p);await mine.waitFor({state:'hidden'});
  assert.match(await p.locator('.island-bg').getAttribute('src'),/zeytin.webp/);
