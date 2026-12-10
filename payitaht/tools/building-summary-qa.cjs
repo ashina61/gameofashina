@@ -216,7 +216,12 @@ async function main() {
           assert.equal(await panel.getByRole('button',{name:'Araştırmalara git',exact:true}).count(),1)
         } else {
           assert.equal(await button.isDisabled(),true)
-          assert.match(await panel.getByRole('region',{name:'Bina özeti'}).locator('.bp-warn').innerText(),state==='full'?/İnşaat sırası dolu/:/Yeterli kaynak yok/)
+          const summary = panel.getByRole('region', { name: 'Bina özeti' })
+          if (state === 'full') {
+            const notice = summary.getByRole('complementary', { name: 'İnşaat bekleme bilgisi' })
+            assert.match(await notice.innerText(), /İnşaat sırası dolu.*İlk yuva Divanhane bitince açılır/s)
+            assert.match(await notice.locator('time').getAttribute('datetime'), /^PT[1-9]\d*S$/)
+          } else assert.match(await summary.locator('.bp-warn').innerText(), /Yeterli kaynak yok/)
         }
         await c.close()
         results.push({state,width:360})
