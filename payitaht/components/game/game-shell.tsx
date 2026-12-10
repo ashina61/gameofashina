@@ -136,6 +136,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   useAlerts(empire)
   const notify = useNotifySetting()
   const [panel, setPanel] = useState<Panel>(null)
+  const [showExpansion, setShowExpansion] = useState(false)
   // A link inside an open building is a child of that building, not a global tab.
   const [buildingReturn, setBuildingReturn] = useState<{ id: BuildingId; panel: Exclude<Panel, null>; supply?: boolean; keyboard?: boolean } | null>(null)
   const [supplyExpanded, setSupplyExpanded] = useState(false)
@@ -239,7 +240,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  function openPanel(value: Panel) { setBuildingReturn(null); setAtlasRegister(null); setEnvoyTab(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); if (value === 'island' && view === 'city') { setView('island'); return } setNpc(null); setSelected(null); setPlot(null); setMoving(null); if (value === 'map') { if (atlasOrigin) { returnToAtlas(); return } if (panel !== 'map') setAtlasSelection(null) } setPanel(value) }
+  function openPanel(value: Panel) { setShowExpansion(false); setBuildingReturn(null); setAtlasRegister(null); setEnvoyTab(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); if (value === 'island' && view === 'city') { setView('island'); return } setNpc(null); setSelected(null); setPlot(null); setMoving(null); if (value === 'map') { if (atlasOrigin) { returnToAtlas(); return } if (panel !== 'map') setAtlasSelection(null) } setPanel(value) }
   function openBuilding(id: BuildingId) { setSupplyExpanded(false); setBuildingReturn(null); setAtlasOrigin(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); setNpc(null); setPanel(null); setPlot(null); setMoving(null); setView('city'); setBuildingDetails(false); setSelected(id) }
   function chooseConstruction(id: BuildingId) {
     if (!game || game.buildings[id] > 0 || game.placement[id] !== null || !takesPlot(id)) { openBuilding(id); return }
@@ -459,7 +460,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
         <div className="quest-chip-main"><span className="quest-chip-text"><strong>{BUILDINGS[placement.id].name} için arsa seç</strong><small>{freePlotsFor(game, placement.id).length} uygun arsa · Şehirde işaretli bir arsaya dokun.</small></span></div>
         <button type="button" className="quest-chip-go" onClick={() => setPlacement(null)}>{t.action.cancel}</button>
       </aside> : expanding
-        ? <ExpansionChip steps={expansion} onOpen={() => openPanel('objectives')} onGo={goExpansion} />
+        ? <ExpansionChip steps={expansion} onOpen={() => { openPanel('objectives'); setShowExpansion(true) }} onGo={goExpansion} />
         : foundingCity && <QuestChip game={game} placement={null} onCancelPlacement={() => setPlacement(null)}
           onOpen={() => openPanel('objectives')} onGo={target} onClaim={id => act({ type: 'claim', id })} />)}
       {guided && !away && !moving && (!placement || placement.id === guided.building) && <GuideSpot step={guided} choosingPlot={!!placement && !selected} />}</> : <div className="game-loading"><img src={cityBuildingImage('divan', 8)} alt="" width={150} height={150} /><h1>Şehrin uyanıyor…</h1><p>Sahilhisar kapılarını açıyor.</p></div>}
@@ -511,7 +512,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       {panel === 'changelog' && <ChangelogPage />}
       {panel === 'merchant' && <MarbleMerchant game={game} onCommand={act} />}
       {panel === 'economy' && <TreasuryPage game={game} cityName={currentCityName} onBuilding={id => { setView('city'); setViewIsland(null); openBuilding(id) }} onPeople={() => { setView('city'); openPanel('people') }} onForest={() => { setViewIsland(null); setView('island'); setPanel('forest') }} onIsland={() => { setViewIsland(null); setView('island'); setPanel('island') }} />}
-      {panel === 'objectives' && <ObjectivesPage game={game} empire={empire} foundingCity={foundingCity} cityName={currentCityName}
+      {panel === 'objectives' && <ObjectivesPage game={game} empire={empire} showExpansion={showExpansion} foundingCity={foundingCity} cityName={currentCityName}
         onExpansion={goExpansion} onClaim={id => act({ type: 'claim', id })} onGo={target} onFoundingCity={() => visitCity(empire!.cities[0].id)} run={runOp} />}
       {panel === 'settings' && <SettingsPanel empire={empire} run={runOp} warning={warning} native={native}
         pwa={{ installed, installAvailable, install, offlineState, prepareOffline, canPrepareOffline }} notify={notify}

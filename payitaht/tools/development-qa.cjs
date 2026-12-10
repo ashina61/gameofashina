@@ -18,11 +18,13 @@ async function main() {
     const stages=Object.fromEntries([1,4,5,10,15,20].map(level=>{const e=structuredClone(base);e.cities[0].game.buildings.divan=level;return [level,e]}));
     const ready=structuredClone(base),c=ready.cities[0].game;c.buildings.divan=3;
     c.claimed=OBJECTIVES.slice(0,8).map(o=>o.id);for(const id of ['saray','liman']){c.placement[id]=freePlotsFor(c,id)[0];c.buildings[id]=1;}
-    c.army.nakliye=3;
+    c.army.nakliye=3;c.research.push('pusula', 'genisleme');
     const founded=foundColony(ready,'zeytin',now);if(founded.error)throw Error(founded.error);
+    const research=structuredClone(ready),r=research.cities[0].game;
+    r.research=['pusula'];r.buildings.medrese=3;r.placement.medrese=freePlotsFor(r,'medrese')[0];
     const workforce=structuredClone(ready),w=workforce.cities[0].game;
     w.placement.medrese=freePlotsFor(w,'medrese')[0];w.buildings.medrese=1;w.workers.medrese=0;
-    console.log(JSON.stringify({stages,ready,workforce,colony:founded.empire}));
+    console.log(JSON.stringify({stages,ready,research,workforce,colony:founded.empire}));
   `], { maxBuffer: 4 * 1024 * 1024 }).toString())
   const browser = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   const errors = [], missing = [], results = []
@@ -81,7 +83,7 @@ async function main() {
       results.push({ workforce: 'preview then commit' })
       await context.close()
     }
-    for (const [width, textScale] of [[360, 1], [390, 1], [430, 1], [390, 1.3]]) for (const scenario of ['ready', 'colony']) {
+    for (const [width, textScale] of [[360, 1], [390, 1], [430, 1], [390, 1.3]]) for (const scenario of ['ready', 'colony', 'research']) {
       const { context, page } = await open(fixtures[scenario], width, 844)
       await page.getByRole('button', { name: /Gelişim planını aç/ }).click()
       await page.clock.runFor(500)
@@ -91,7 +93,7 @@ async function main() {
         const sizes = elements.map(element => parseFloat(getComputedStyle(element).fontSize))
         elements.forEach((element, index) => element.style.setProperty('font-size', `${sizes[index] * scale}px`, 'important'))
       }, textScale)
-      assert.equal(await page.locator('.expansion-plan li').count(), 9)
+      assert.equal(await page.locator('.expansion-plan li').count(), 10)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
       const action = page.locator('.expansion-current button')
       const rect = await action.boundingBox()
@@ -101,6 +103,11 @@ async function main() {
         await page.getByRole('button', { name: 'Ada seç', exact: true }).click()
         await page.clock.runFor(300)
         await page.locator('.bp-mapview').waitFor()
+      } else if (scenario === 'research') {
+        await page.getByRole('button', { name: 'Araştırmaları aç', exact: true }).click()
+        await page.clock.runFor(300)
+        await page.locator('.research-panel').waitFor()
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')).cities[0].game.study), null)
       } else {
         await page.getByRole('button', { name: 'Madene git', exact: true }).click()
         await page.clock.runFor(300)

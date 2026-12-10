@@ -23,4 +23,13 @@ export function formatRate(n: number, signed = false) {
   const s = (Object.is(v, -0) ? 0 : v).toLocaleString('tr-TR', { maximumFractionDigits: 1 })
   return signed && v > 0 ? `+${s}` : s
 }
-export function timeLeft(job: Job, now: number) { const seconds = Math.max(0, Math.ceil((job.end - now) / 1000)); return `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}` }
+/** Read long jobs in calendar units without changing short countdowns. */
+export function durationText(seconds: number) {
+  const h = Math.floor(seconds / 3600), m = Math.floor(seconds / 60) % 60
+  return h >= 24 ? `${Math.floor(h / 24)} g${h % 24 ? ` ${h % 24} sa` : ''}`
+    : h ? `${h} sa ${m} dk` : m ? `${m} dk ${seconds % 60} sn` : `${seconds} sn`
+}
+export function timeLeft(job: Job, now: number) {
+  const seconds = Math.max(0, Math.ceil((job.end - now) / 1000))
+  return seconds >= 3600 ? durationText(seconds) : `${Math.floor(seconds / 60).toString().padStart(2, '0')}:${(seconds % 60).toString().padStart(2, '0')}`
+}

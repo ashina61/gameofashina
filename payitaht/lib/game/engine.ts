@@ -21,4 +21,4 @@ export { offlineCapHours, offlineProductionWindow, advance, freePlots, freePlots
 export { execute } from './core/commands'
 export type { Command } from './core/commands'
 export { GAME_SCHEMA, GAME_MIGRATIONS, migrateGame, NEWER_SAVE, parseSave } from './core/save'
-export { formatNumber, formatShort, formatRate, timeLeft } from './core/format'
+export { formatNumber, formatShort, formatRate, durationText, timeLeft } from './core/format'

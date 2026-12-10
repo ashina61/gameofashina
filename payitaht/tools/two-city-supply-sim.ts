@@ -13,6 +13,7 @@ function seed(island: IslandId) {
   }
   set(home,'divan',14); set(home,'saray',2); set(home,'liman',3); set(home,'carsi',5); set(home,'ambar',10); set(home,'konut',8)
   home.army.nakliye=4; home.resources={gold:18000,wood:18000,knowledge:700}
+  home.research.push('pusula', 'genisleme')
   const result=foundColony(e,island,0)
   if(result.error) throw new Error(result.error)
   const colony=result.empire.cities[1].game

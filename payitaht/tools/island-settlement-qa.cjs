@@ -27,6 +27,7 @@ async function check(browser, width, canFound, resizeBeforeTouch = false, shortF
   page.on('pageerror', e => errors.push(e.message))
   if (canFound || shortForShip) {
     const e = initialEmpire(Date.now()), g = e.cities[0].game
+    g.research.push('pusula', 'genisleme')
     g.buildings.divan = 4
     g.buildings.saray = 1; g.placement.saray = 3
     g.buildings.liman = 1; g.placement.liman = 25

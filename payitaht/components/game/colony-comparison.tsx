@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { activeCity, COLONY_COST, COLONY_SHIPS, type Empire } from '@/lib/game/empire'
+import { activeCity, nextColonyCost, COLONY_SHIPS, type Empire } from '@/lib/game/empire'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { coastalPlotCounts } from '@/lib/game/island-geography'
 import { seaTravelMs } from '@/lib/game/expeditions'
@@ -28,6 +28,7 @@ export function ColonyComparison({ empire, island }: { empire: Empire; island: I
   if (!candidates.length) return null
   const other = candidates.find(i => i.id === otherId)
   const currentTravel = seaTravelMs(from.islandId, island.id, from.game)
+  const price = nextColonyCost(empire)
   return <details className="wm-colony-compare">
     <summary>Koloni yerlerini karşılaştır</summary>
     <div className="wm-colony-compare-body">
@@ -48,7 +49,7 @@ export function ColonyComparison({ empire, island }: { empire: Empire; island: I
           </tbody>
         </table>
         <p>Deniz yolu {from.name} şehrinden hesaplanır. İki adada da kereste üretilir.</p>
-        <p><strong>İki adada aynı kurulum bedeli:</strong> {COLONY_COST.gold} akçe ve {COLONY_COST.wood} kereste (başkentten). {COLONY_SHIPS} boş ticaret gemisi gerekir.</p>
+        <p><strong>İki adada aynı kurulum bedeli:</strong> {price.gold} akçe ve {price.wood} kereste (başkentten). {COLONY_SHIPS} boş ticaret gemisi gerekir.</p>
       </>}
     </div>
   </details>

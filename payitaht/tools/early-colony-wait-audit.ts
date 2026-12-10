@@ -81,7 +81,7 @@ function earlyColonyAudit(profile: Profile, target: IslandId, mode: Mode) {
               const order = execute(game, { type: 'build', id, plot }, at)
               if (!order.error) city.game = order.game
             }
-            if (city.game.buildings.saray > 0 && city.game.buildings.liman > 0) continue
+            if (city.game.buildings.saray > 0 && city.game.buildings.liman > 0 && city.game.research.includes('genisleme')) continue
           }
         } else {
           noteColony(city.game)

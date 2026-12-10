@@ -61,8 +61,8 @@ function RuleTitle({ children, count }: { children: ReactNode; count?: string })
 }
 
 /** A bespoke game screen; the engine remains responsible for every condition and payout. */
-export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, onGo, onExpansion, onFoundingCity, run }: {
-  game: Game; empire: Empire | undefined; foundingCity: boolean; cityName: string
+export function ObjectivesPage({ game, empire, showExpansion, foundingCity, cityName, onClaim, onGo, onExpansion, onFoundingCity, run }: {
+  game: Game; empire: Empire | undefined; showExpansion?: boolean; foundingCity: boolean; cityName: string
   onExpansion: (target: ExpansionTarget) => void
   onClaim: (id: string) => void; onGo: (id: string) => void; onFoundingCity: () => void; run: Run
 }) {
@@ -141,7 +141,7 @@ export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, 
       }}><Icon painted aria-hidden="true" /><span>{label}</span>{counts[key] > 0 && <b className="quest-tab-count" aria-label={`${counts[key]} ödül hazır`}>{counts[key]}</b>}</button>)}</div>
     <section className="quest-court-book" role="tabpanel" id={`${id}-${tab}-page`} aria-labelledby={`${id}-${tab}-tab`}>
       {tab === 'city' && <>
-        {foundingCity && first ? <>{foundation}{expansion.length > 0 && <PageDetails title="Koloni yolculuğu"><ExpansionPlan steps={expansion} onGo={onExpansion} /></PageDetails>}</> : <>
+        {foundingCity && first && !showExpansion ? <>{foundation}{expansion.length > 0 && <PageDetails title="Koloni yolculuğu"><ExpansionPlan steps={expansion} onGo={onExpansion} /></PageDetails>}</> : <>
           <ExpansionPlan steps={expansion} onGo={onExpansion} />
           {expansion.length ? <PageDetails title="Kurucu şehrin fermanları">{foundation}</PageDetails> : foundation}
         </>}

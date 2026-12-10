@@ -12,6 +12,7 @@ async function check(browser, width) {
   try {
     if (width === 390) {
       const e = initialEmpire(Date.now()), g = e.cities[0].game
+      g.research.push('pusula', 'genisleme')
       g.buildings.divan = 4; g.buildings.saray = 1; g.placement.saray = 3
       g.buildings.liman = 1; g.placement.liman = 25
       g.resources.gold = 3000; g.resources.wood = 3000; g.army.nakliye = 4

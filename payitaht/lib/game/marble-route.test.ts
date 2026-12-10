@@ -17,6 +17,7 @@ test('mermer: a partial purchase preserves upgrade money; proven alternatives ar
   assert.equal(mine.minutes, 9)
   assert.equal(materialForecast(advance(home, now + mine.minutes * 60_000), 'divan', 'mermer').missing, 0)
 
+  home.research.push('pusula', 'genisleme')
   const founding = foundColony(start, 'zeytin', now)
   assert.equal(founding.error, undefined)
   const e = founding.empire, dest = e.cities[1].game

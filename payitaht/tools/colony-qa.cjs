@@ -7,13 +7,14 @@ const { freePlots } = require('../lib/game/engine.ts')
 const { COLONY_COST, initialEmpire } = require('../lib/game/empire.ts')
 const { SAVE_KEY, seedSave, skipGuide, enterGame, qaOrigin } = require('./lib/qa.cjs')
 
-async function check(browser, width, deficits) {
+async function check(browser, width, deficits, locked = false) {
   const context = await browser.newContext({ viewport: { width, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 1 })
   const page = await context.newPage()
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   const save = initialEmpire(Date.now())
   const capital = save.cities[0].game
+  if (!locked) capital.research.push('pusula', 'genisleme')
   capital.buildings.saray = 1
   capital.placement.saray = freePlots(capital, 'sehir')[0]
   capital.buildings.liman = 1
@@ -41,7 +42,12 @@ async function check(browser, width, deficits) {
       const body = el.closest('.bp-scroll').getBoundingClientRect()
       return box.x >= 0 && box.right <= innerWidth && box.bottom <= Math.min(body.bottom, innerHeight)
     }, button, { timeout: 5000 })
-    if (deficits) {
+    if (locked) {
+      assert.ok(await found.isDisabled())
+      await sheet.getByText('Başkentte Genişleme araştırması tamamlanmalı.', { exact: true }).waitFor()
+      assert.equal((await readSave()).cities.length, 1)
+      if (process.env.COLONY_LOCK_SCREENSHOT) await page.screenshot({path: process.env.COLONY_LOCK_SCREENSHOT})
+    } else if (deficits) {
       assert.ok(await found.isDisabled())
       await sheet.getByText(/Başkentte \d+ akçe eksik/).waitFor()
       await sheet.getByText(/Başkentte \d+ kereste eksik/).waitFor()
@@ -62,7 +68,7 @@ async function check(browser, width, deficits) {
       assert.equal(await page.locator('.island-view').count(), 0)
     }
     assert.deepEqual(errors, [])
-    console.log(`${width}px: ${deficits ? 'both shortages visible, founding blocked' : 'first colony opened, capital reachable directly from island'}`)
+    console.log(`${width}px: ${locked ? 'fully funded colony blocked without completed Expansion' : deficits ? 'both shortages visible, founding blocked' : 'first colony opened, capital reachable directly from island'}`)
   } finally { await context.close() }
 }
 
@@ -72,6 +78,7 @@ async function main() {
     await check(browser, 360, true)
     await check(browser, 390, false)
     await check(browser, 430, false)
+    await check(browser, 390, false, true)
   } finally { await browser.close() }
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })

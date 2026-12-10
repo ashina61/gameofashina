@@ -19,7 +19,7 @@ import { MapViewport, type MapCamera, type MapControls } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
-import { activeCity, colonyPreparation, COLONY_COST, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
+import { activeCity, colonyPreparation, colonyPalaceLevel, nextColonyCost, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel } from '@/lib/game/rivals'
@@ -253,6 +253,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
   const chooseSite = !!plots && !own && !!onChooseCoastalSite
   const needsSite = chooseSite && (!coastalSite || !coast)
   const prep = own ? null : colonyPreparation(empire)
+  const colonyCost = nextColonyCost(empire)
   const blockers = prep?.blockers ?? []
   const next = prep?.next ?? (!blockers.length && needsSite ? 'Haritada boş bir koloni yuvası seç.' : null)
   const rivals = RIVALS.filter(r => r.islandId === id)
@@ -278,7 +279,8 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
             {islandReservedSites(id).map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
           </select>
         </label> : coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
-        <p>Koloni bedeli: <strong>{COLONY_COST.gold} akçe, {COLONY_COST.wood} kereste</strong> (başkentten)</p>
+        <p><strong>{colonyPalaceLevel(empire)}. koloni</strong> · Başkentte Saray {colonyPalaceLevel(empire)} gerekir.</p>
+        <p>Koloni bedeli: <strong>{colonyCost.gold} akçe, {colonyCost.wood} kereste</strong> (başkentten)</p>
         {next && <p className="atlas-colony-next"><strong>Sıradaki adım:</strong> {next}</p>}
         {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}

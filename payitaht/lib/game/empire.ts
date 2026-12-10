@@ -335,9 +335,15 @@ export function buyMerchantShip(source: Empire, now: number): { empire: Empire; 
   return { empire }
 }
 
-/** Yeni koloni için gereken Saray seviyesi (Genişleme araştırması bir seviye düşürür). */
+/** Başkent + her bitmiş Saray seviyesi başına bir koloni. */
 export function colonyPalaceLevel(empire: Empire) {
-  return Math.max(1, empire.cities.length - (capitalCity(empire).game.research.includes('genisleme') ? 1 : 0))
+  return empire.cities.length
+}
+
+/** İlk sefer aynı kalır; her ek koloni başlangıç erzağının yarısı kadar ek ikmal ister. */
+export function nextColonyCost(empire: Empire) {
+  const factor = 1 + 0.5 * (empire.cities.length - 1)
+  return { gold: Math.ceil(COLONY_COST.gold * factor), wood: Math.ceil(COLONY_COST.wood * factor) }
 }
 
 /** The atlas and the founding command use the same current capital and fleet requirements. */
@@ -358,9 +364,17 @@ export function colonyPreparation(empire: Empire): { blockers: string[]; next: s
     if (capital.buildings[id] === 0) return `Başkentte ${BUILDINGS[id].name} kur.`
     return `Başkentte ${BUILDINGS[id].name} binasını ${level}. seviyeye yükselt.`
   }
+  if (!capital.research.includes('genisleme')) {
+    blockers.push('Başkentte Genişleme araştırması tamamlanmalı.')
+    const required = RESEARCH.genisleme.required
+    next = capital.study?.id === 'genisleme' ? 'Genişleme araştırmasının bitmesini bekle.'
+      : !capital.research.includes('pusula') ? 'Medrese’de önce Pusula, ardından Genişleme araştırmasını tamamla.'
+      : capital.buildings.medrese < required ? `Başkentte Medrese’yi ${required}. seviyeye çıkar; ardından Genişleme’yi araştır.`
+      : 'Medrese’de Denizcilik dalından Genişleme araştırmasını tamamla.'
+  }
   if (capital.buildings.saray < palaceNeed) {
     blockers.push(`Başkentte Saray ${palaceNeed}. seviye olmalı.`)
-    next = buildHint('saray', palaceNeed)
+    next ??= buildHint('saray', palaceNeed)
   }
   if (capital.buildings.liman < 1) {
     blockers.push('Başkentte Ticaret Limanı gerekli.')
@@ -383,7 +397,7 @@ export function colonyPreparation(empire: Empire): { blockers: string[]; next: s
     }
   }
   const deficits: string[] = []
-  for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
+  for (const [resource, amount] of Object.entries(nextColonyCost(empire)) as [keyof typeof COLONY_COST, number][]) {
     const deficit = Math.ceil(amount - capital.resources[resource])
     if (deficit > 0) {
       const shortage = `${deficit.toLocaleString('tr-TR')} ${resource === 'gold' ? 'akçe' : 'kereste'}`
@@ -411,7 +425,7 @@ export function foundColony(source: Empire, islandId: IslandId, now: number, coa
   const [error] = colonyBlockers(empire)
   if (error) return { empire, error }
   const capital = capitalCity(empire).game
-  for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
+  for (const [resource, amount] of Object.entries(nextColonyCost(empire)) as [keyof typeof COLONY_COST, number][]) {
     capital.resources[resource] -= amount
   }
   const city = initialGame(now)

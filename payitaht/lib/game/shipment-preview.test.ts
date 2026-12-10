@@ -8,6 +8,7 @@ function prepared() {
   g.buildings.saray = 2; g.placement.saray = freePlots(g, 'sehir')[0]
   g.buildings.liman = 1; g.placement.liman = freePlots(g, 'liman')[0]
   g.army.nakliye = 4; g.resources.gold = 3000; g.resources.wood = 3000
+  g.research.push('pusula', 'genisleme')
   const world = foundColony(e, 'zeytin', now).empire
   world.activeCityId = 'city-1'
   return world

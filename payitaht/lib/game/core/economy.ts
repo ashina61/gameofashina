@@ -527,7 +527,7 @@ export function cost(g: Game, id: BuildingId): Resources {
 }
 /** 5. seviyeden sonra her seviyenin süre çarpanı. */
 export const LATE_PACE = 1.16
-/** Tek bir yükseltme en çok 12 saat sürer (bir gece). */
+/** Olağan işlerin tavanı; ileri Divanhane ve Saray dönüm noktaları ayrı. */
 export const MAX_BUILD_SECONDS = 12 * 3600
 export function duration(g: Game, id: BuildingId) {
   const level = g.buildings[id]
@@ -537,9 +537,14 @@ export function duration(g: Game, id: BuildingId) {
   // Uzun soluk: ilk beş seviye dakikalar sürer (oyuncu hızla ısınır); sonra
   // her seviye %16 daha uzun sürer — 15. seviye yarım saat, 25. seviye saatler.
   const pace = level <= 5 ? 1 : LATE_PACE ** (level - 5)
-  return Math.min(MAX_BUILD_SECONDS, Math.round((20 + level * 10) * growth * pace *
+  const normal = Math.min(MAX_BUILD_SECONDS, Math.round((20 + level * 10) * growth * pace *
     (g.research.includes('architecture') ? .75 : 1) * (govIs(g, 'ayan') ? 0.8 : govIs(g, 'loncalar') ? 1.05 : 1) *
     (1 - Math.min(0.3, blessing(g, 'kayra') * GODS.kayra.per))))
+  // Keep onboarding and ordinary buildings fast. Expansion milestones can't
+  // collapse to minutes once the prerequisite supplies can be banked.
+  if (id === 'divan' && level >= 10) return Math.max(normal, 3 * 3600 * (level - 8))
+  if (id === 'saray' && level >= 1) return Math.max(normal, (level === 1 ? 24 : level === 2 ? 48 : level === 3 ? 108 : 120) * 3600)
+  return normal
 }
 export function logEvent(g: Game, text: string, time: number) { g.log = [{ text, time }, ...g.log].slice(0, 60) }
 /**

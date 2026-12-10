@@ -22,6 +22,7 @@ build(capital, 'liman', 2)
 capital.army.nakliye = 5
 capital.resources.gold = 8000
 capital.resources.wood = 8000
+capital.research.push('pusula', 'genisleme')
 const found = foundColony(startingEmpire, 'zeytin', now)
 assert.equal(found.error, undefined)
 const fixture = found.empire

@@ -37,7 +37,7 @@ import {
   actionPoints, activeJob, armyUpkeep, buildReason, capacity, contentment, corruption, cost, duration, GOOD_NAMES, goodAmount,
   growthRate, housing, idleWorkers, luxuryCost, maxPopulation, population, rates,
   scientistUpkeepPerMinute, soldiers, takesPlot, tavernLevel,
-  wineServed, workerCapacity, type BuildingId, type Command, type Game, type Luxury, type Resource, type UnitId, type WorkerId, formatRate,
+  wineServed, workerCapacity, type BuildingId, type Command, type Game, type Luxury, type Resource, type UnitId, type WorkerId, formatRate, durationText as time,
 } from '@/lib/game/engine'
 import { activeCity, type Empire } from '@/lib/game/empire'
 import { MuseumPanel } from './culture-panels'
@@ -57,7 +57,6 @@ import { HuzurArt, KahveArt, NufusArt } from './resource-art'
 
 const num = (n: number) => Math.floor(n).toLocaleString('tr-TR')
 const RES_ICON = resourceIcons
-const time = (s: number) => s >= 3600 ? `${Math.floor(s / 3600)} sa ${Math.floor(s / 60) % 60} dk` : s >= 60 ? `${Math.floor(s / 60)} dk ${s % 60} sn` : `${s} sn`
 
 /** Ikariam'ın içerik kutusu: kahverengi başlık şeridi + parşömen gövde. */
 export function Box({ title, children, className }: { title: ReactNode; children: ReactNode; className?: string }) {
