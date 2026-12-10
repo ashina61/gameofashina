@@ -54,6 +54,32 @@ async function check(browser, width, standard = true) {
     assert.equal(after.study,null)
     assert.ok(after.research.includes('tools'))
     assert.equal(Math.floor(after.resources.knowledge),10)
+    if (width === 390 && process.env.STANDARD_FOREST_TIMER === '1') {
+      await page.evaluate(() => window.__payitahtQa.panel('forest'))
+      await page.getByRole('tab',{name:'Gelişim',exact:true}).tap()
+      await page.getByText('0 / 499',{exact:true}).waitFor()
+      await page.getByRole('button',{name:'500 kereste bağışla',exact:true}).tap()
+      await page.waitForFunction(key => JSON.parse(localStorage.getItem(key)).cities[0].game.forest.upgradeEnd,SAVE_KEY)
+      const pending = (await saved()).forest
+      assert.equal(pending.level,1)
+      assert.equal(pending.wood,1)
+      assert.ok(pending.upgradeEnd - now >= 1457000)
+      await page.getByText(/24 dk.*sn kaldı/).waitFor()
+      if (process.env.FOREST_TIMER_SCREENSHOT) {
+        await page.clock.runFor(4200)
+        await page.screenshot({path:process.env.FOREST_TIMER_SCREENSHOT})
+      }
+      await page.close()
+      const reopened = await context.newPage()
+      await reopened.clock.install({time:pending.upgradeEnd + 1000})
+      await reopened.goto(qaOrigin(), {waitUntil:'domcontentloaded'})
+      await enterGame(reopened)
+      await reopened.waitForFunction(key => JSON.parse(localStorage.getItem(key)).cities[0].game.forest.level===2,SAVE_KEY)
+      const settled = await reopened.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game.forest,SAVE_KEY)
+      assert.equal(settled.upgradeEnd,undefined)
+      assert.equal(settled.wood,1)
+      console.log(width,'forest price/timer and one completion after reload')
+    }
     console.log(width,'Town Hall exact timer, hourly research, no double countdown')
   } finally { await context.close() }
 }

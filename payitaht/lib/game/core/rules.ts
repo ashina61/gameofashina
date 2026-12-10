@@ -2,7 +2,7 @@ import { lutufCap, lutufRate } from '../gods'
 import { himmetCap, himmetRate } from '../guilds'
 import { type Zone } from '../layout'
 import { usesStandardPace } from './standard-pace'
-import { type BuildingId, FAITH_CAP, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
+import { type BuildingId, FAITH_CAP, FOREST_MAX_LEVEL, startStandardForestUpgrade, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
 import { BUILDINGS, BUILDING_EFFECTS, LOCAL_PRODUCTION_RESOURCE, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
 import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, rates, unitLuxuryCost, workerCapacity } from './economy'
 
@@ -70,7 +70,21 @@ export function advance(source: Game, now: number): Game {
   for (const job of g.drills) if (job.end <= now) jobs.push(job)
   g.drills = g.drills.filter(job => job.end > now)
   jobs.sort((a, b) => a.end - b.end)
+  function finishForestBy(until: number) {
+    while (g.forest.upgradeEnd !== undefined && g.forest.upgradeEnd <= until) {
+      const done = g.forest.upgradeEnd
+      produce(Math.max(cursor, done))
+      delete g.forest.upgradeEnd
+      g.forest.level++
+      logEvent(g, `Ada ormanı ${g.forest.level}. seviyeye ulaştı.`, done)
+      if (g.forest.level === FOREST_MAX_LEVEL) {
+        g.resources.wood = Math.min(capacity(g), g.resources.wood + g.forest.wood)
+        g.forest.wood = 0
+      } else startStandardForestUpgrade(g, done)
+    }
+  }
   for (const job of jobs) {
+    finishForestBy(job.end)
     produce(Math.max(cursor, job.end))
     if (job.kind === 'build') {
       const id = job.id as BuildingId
@@ -97,6 +111,7 @@ export function advance(source: Game, now: number): Game {
       logEvent(g, `${count} ${UNITS[id].name} sancağın altına girdi.`, job.end)
     }
   }
+  finishForestBy(now)
   produce(now)
   g.mine.miners = clampMiners(g)
   g.forest.workers = clampForest(g)

@@ -1,10 +1,22 @@
 import type { BuildingId, Game } from './types'
 
 export type ProgressionPace = 'standard-1x'
-/** Early official sawmill capacity anchors; higher values use a smooth solo-world approximation. */
+/** Luxury-site capacity is a Payitaht curve, not the sawmill table. */
 export function standardIslandSlots(level: number) {
   const early = [0, 30, 40, 52, 66]
   return early[level] ?? Math.round(66 * 1.19 ** (Math.min(level, 20) - 4))
+}
+
+// Gameforge 13.0.0 FAQ, Sawmill – Forest, new columns (level 1 through 25).
+// These are published reference values; current in-game values can differ.
+const FOREST_1X = {
+  workers: [30, 40, 52, 66, 81, 97, 115, 134, 154, 174, 196, 218, 241, 264, 289, 314, 340, 366, 393, 420, 449, 477, 506, 536, 566],
+  wood: [0, 499, 906, 1463, 2216, 3220, 4550, 6299, 8582, 11550, 15388, 20333, 26679, 34799, 45159, 58342, 75080, 96286, 123100, 156945, 199595, 253260, 320690, 405305, 511358],
+  seconds: [0, 1457, 2056, 2742, 3524, 4412, 5420, 6558, 7843, 9289, 10915, 12737, 14779, 17062, 19611, 22454, 25621, 29146, 33063, 37413, 42240, 47590, 53516, 60075, 67328],
+} as const
+export function standardForestLevel(level: number) {
+  const i = Math.max(0, Math.min(Math.floor(level) - 1, FOREST_1X.wood.length - 1))
+  return { workers: FOREST_1X.workers[i], wood: FOREST_1X.wood[i], seconds: FOREST_1X.seconds[i] }
 }
 
 export const usesStandardPace = (game: Pick<Game, 'progressionPace'>) => game.progressionPace === 'standard-1x'

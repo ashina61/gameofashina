@@ -132,7 +132,7 @@ function fillMissing(g: Record<string, unknown>): Record<string, unknown> {
   const f = (g.future ?? {}) as Record<string, unknown>
   const future = { ekonomi: f.ekonomi ?? 0, bilim: f.bilim ?? 0, askeri: f.askeri ?? 0, denizcilik: f.denizcilik ?? 0, mitoloji: f.mitoloji ?? 0 }
   const fo = (g.forest ?? {}) as Record<string, unknown>
-  const forest = { level: fo.level ?? 1, wood: fo.wood ?? 0, workers: fo.workers ?? 0 }
+  const forest = { level: fo.level ?? 1, wood: fo.wood ?? 0, workers: fo.workers ?? 0, ...(fo.upgradeEnd !== undefined ? { upgradeEnd: fo.upgradeEnd } : {}) }
   const gv = (g.government ?? {}) as Record<string, unknown>
   const government = { id: gv.id ?? 'saltanat', changedAt: gv.changedAt ?? 0, anarchyUntil: gv.anarchyUntil ?? 0 }
   const st = (g.stats ?? {}) as Record<string, unknown>
@@ -310,6 +310,8 @@ export function parseSave(raw: string): Game {
   const stats = g.stats as Game['stats']
   if (!Number.isInteger(forest.level) || forest.level < 1 || forest.level > FOREST_MAX_LEVEL || !finite(forest.wood) ||
       !Number.isInteger(forest.workers) || forest.workers < 0 ||
+      (forest.upgradeEnd !== undefined && (g.progressionPace !== 'standard-1x' ||
+        !Number.isSafeInteger(forest.upgradeEnd) || forest.upgradeEnd <= (g.updatedAt as number) || forest.level >= FOREST_MAX_LEVEL)) ||
       !GOVERNMENT_IDS.includes(government.id) || !finite(government.changedAt) || !finite(government.anarchyUntil) ||
       !(['builds', 'trained', 'researched', 'donated'] as const).every(k => finite(stats[k])) || (stats.raids !== undefined && !finite(stats.raids)) ||
       (g.tavern !== undefined && !(Number.isInteger(g.tavern) && (g.tavern as number) >= 0)) ||

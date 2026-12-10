@@ -30,3 +30,7 @@ Referans: [Gameforge, Infinite Horizons – Town Hall verileri](https://forum.ik
 | Günde bir | 10 / 10 / 12 / 14 / 23 | 10 / 10 / 10 / 10 / 10 |
 
 10 Aralık aktif temel planda üçüncüye kadar 378 oturumun 377'sinde akçe, 319'unda kereste eksikti; 149'u kuşatma altındaydı; boş gemi veya Ambar kapasitesi eksiği hiç görülmedi. 5 Aralık'taki günde üç profilinde daha fazla vergi payı keresteyi geciktirerek bir gün kaybettirdi. Bu bir ayar seçeneği, oyun komutu değil: hiçbir gerçek kayıt yazılmadı. Sabit 90 hedefini veya genel fiyat/süre değişikliğini uygulamak yerine, eldeki net akçe/kereste ve gerekirse haracı görünür kılmak ve sonrasında oyuncu seçimini ölçmek gerekir.
+
+### Orman geliştirmesi
+
+[Gameforge 13.0.0 FAQ, Sawmill – Forest](https://forum.ikariam.gameforge.com/forum/thread/108303-versjon-13-0-0-infinite-horizons-milestone-2/) örnek tablosu: 1–25. orman kademeleri için yeni kapasite, kereste ve süre sütunları. Örneğin 1→2: 499 kereste, 1.457 sn, tamamlanınca 30→40 oduncu. 2→3: 906 kereste ve 2.056 sn. Bu yalnız 1× yeni deneme profilinde, ayrı ada sayacı; şehir inşaatından yer kaplamaz. Artan bağış sonraki seviyeyi karşılayabilir ve son seviye için gerekmeyen miktar düşülmez. Çevrimdışı ilerler ve eski kayıtta bağış hâlâ önceki kuralla çalışır. Tablonun tamamı için yayıncı, oyundaki değerlerin küçük farklar gösterebileceğini belirtir. Lüks maden ayrı Payitaht eğrisi olarak kalır.

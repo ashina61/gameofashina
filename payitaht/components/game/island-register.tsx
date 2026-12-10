@@ -1,9 +1,10 @@
 'use client'
-import { displayRateBasis } from '@/lib/game/core/standard-pace'
+import { displayRateBasis, usesStandardPace } from '@/lib/game/core/standard-pace'
+import { forestDonationQuote } from '@/lib/game/core/types'
 
 import { useState, type ReactNode } from 'react'
 import { asset } from '@/lib/asset'
-import { FOREST_MAX_LEVEL, MINE_MAX_LEVEL, LUXURY_IDS, LUXURY_NAMES, forestCapacity, forestProduction, forestUpgradeCost, mineCapacity, mineUpgradeCost, luxuryProduction, idleWorkers, capacity, formatRate, merchantBuyPrice, merchantSellPrice, merchantLimit, type Game, type Command, type Luxury } from '@/lib/game/engine'
+import { durationText, FOREST_MAX_LEVEL, MINE_MAX_LEVEL, LUXURY_IDS, LUXURY_NAMES, forestCapacity, forestProduction, forestUpgradeCost, mineCapacity, mineUpgradeCost, luxuryProduction, idleWorkers, capacity, formatRate, merchantBuyPrice, merchantSellPrice, merchantLimit, type Game, type Command, type Luxury } from '@/lib/game/engine'
 import { Box } from './building-page'
 import { CourtTabs } from './court-kit'
 import { PageDetails, PageSheet } from './mobile-page'
@@ -20,18 +21,22 @@ function Donation({ game, forest, onDonate }: { game: Game; forest: boolean; onD
   const [gift, setGift] = useState(500)
   const site = forest ? game.forest : game.mine
   const max = forest ? FOREST_MAX_LEVEL : MINE_MAX_LEVEL
-  const need = forest ? forestUpgradeCost(site.level) : mineUpgradeCost(site.level)
+  const need = forest ? forestUpgradeCost(site.level, game) : mineUpgradeCost(site.level)
   const projected = forest ? { ...game, forest: { ...game.forest, level: site.level + 1 } } : { ...game, mine: { ...game.mine, level: site.level + 1 } }
+  const standardForest = forest && usesStandardPace(game)
+  const donation = forest ? forestDonationQuote(game, gift) : gift
+  const finishing = standardForest && game.forest.upgradeEnd !== undefined ? game.forest.upgradeEnd : null
   const slots = forest ? forestCapacity(projected) : mineCapacity(projected)
   return <Box title={forest ? 'Ormanı büyüt' : 'Madeni genişlet'}>
     {site.level >= max ? <p>En yüksek seviye · {max}. Bağış tamamlandı.</p> : <>
-      <p><b>{site.level + 1}. seviye</b> için toplanan kereste</p>
-      <div className="island-donation-progress"><b>{num(site.wood)} / {num(need)}</b><span role="progressbar" aria-label="Toplanan kereste" aria-valuemin={0} aria-valuemax={need} aria-valuenow={Math.min(need, site.wood)}><i style={{ width: `${Math.min(100, site.wood / need * 100)}%` }} /></span></div>
-      <p>{num(Math.max(0, need - site.wood))} kereste daha gerekli. Yeni kapasite: <b>{slots} {forest ? 'oduncu' : 'madenci'}</b>.</p>
+      <p><b>{site.level + 1}. seviye</b>{finishing !== null ? ` · ${durationText(Math.max(0, Math.ceil((finishing - game.updatedAt) / 1000)))} kaldı` : ' için toplanan kereste'}</p>
+      {finishing === null && <div className="island-donation-progress"><b>{num(site.wood)} / {num(need)}</b><span role="progressbar" aria-label="Toplanan kereste" aria-valuemin={0} aria-valuemax={need} aria-valuenow={Math.min(need, site.wood)}><i style={{ width: `${Math.min(100, site.wood / need * 100)}%` }} /></span></div>}
+      <p>{finishing === null && `${num(Math.max(0, need - site.wood))} kereste daha gerekli. `}Yeni kapasite: <b>{slots} {forest ? 'oduncu' : 'madenci'}</b>.</p>
       <div className="island-gifts" role="group" aria-label="Kereste bağış miktarı">{(forest ? [250, 500, 1000] : [100, 500, 2000]).map(n => <button key={n} type="button" aria-pressed={gift === n} onClick={() => setGift(n)}>{num(n)}</button>)}</div>
-      <GameButton className="island-donate" disabled={game.resources.wood < gift} onClick={() => onDonate(gift)}><KeresteArt aria-hidden="true" />{num(gift)} kereste bağışla</GameButton>
-      {game.resources.wood < gift && <p className="requirement">Bağış için {num(gift - game.resources.wood)} kereste daha gerekli.</p>}
-      <p className="fine-print">Eşik tamamlanınca seviye hemen yükselir. Fazla bağış sonraki seviyeye aktarılır; son seviyede artan kereste ambarına döner.</p>
+      <GameButton className="island-donate" disabled={donation === 0 || game.resources.wood < donation} onClick={() => onDonate(donation)}><KeresteArt aria-hidden="true" />{donation === 0 ? 'Kalan kademeler karşılandı' : `${num(donation)} kereste bağışla`}</GameButton>
+      {game.resources.wood < donation && <p className="requirement">Bağış için {num(donation - game.resources.wood)} kereste daha gerekli.</p>}
+      {finishing !== null && site.wood > 0 && <p>Sıradaki geliştirmeye ayrılan: {num(site.wood)} kereste.</p>}
+      <p className="fine-print">{standardForest ? 'Gerekli kereste toplandığında orman geliştirmesi başlar. Artan bağış sonraki seviyeye ayrılır.' : 'Eşik tamamlanınca seviye hemen yükselir. Fazla bağış sonraki seviyeye aktarılır; son seviyede artan kereste ambarına döner.'}</p>
     </>}
   </Box>
 }
