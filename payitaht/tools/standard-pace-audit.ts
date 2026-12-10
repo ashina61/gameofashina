@@ -11,6 +11,7 @@ const launch: ResearchId[] = ['tools','pusula','genisleme','storage','ormancilik
 function audit(profile: Profile, pace?: ProgressionPace, startAt = start, strategy: 'city-first' | 'reserve' = 'city-first') {
   let empire = setPace(initialEmpire(startAt, pace), 'normal', startAt).empire
   const reached: Record<string, number> = {}
+  const actualLandingDays: Record<string, number> = {}
   const snapshots = new Map<number, unknown>()
   const targetIslands = ISLANDS.filter(i => i.id !== empire.cities[0].islandId)
   let failed = 0
@@ -19,11 +20,17 @@ function audit(profile: Profile, pace?: ProgressionPace, startAt = start, strate
   for (let day = 0; day < 30; day++) {
     for (const offset of loginTimes(profile, day)) {
       const at = startAt + offset
+      const citiesBeforeArrival = empire.cities.length
+      const incoming = empire.colonyVoyage
       empire = advanceEmpire(empire, at)
+      if (empire.cities.length > citiesBeforeArrival) {
+        reached['colony-'+(empire.cities.length-1)] ??= day + 1
+        if (incoming) actualLandingDays['colony-'+(empire.cities.length-1)] = (incoming.eta - startAt) / DAY + 1
+      }
       const home = empire.cities[0]
       const homeId = home.id
       const target = targetIslands[empire.cities.length - 1]
-      if (empire.cities.length === 3) {
+      if (empire.cities.length === 3 && !empire.colonyVoyage) {
         const cost = nextColonyCost(empire), g = home.game
         const gold = Math.max(0, Math.ceil(cost.gold - g.resources.gold)), wood = Math.max(0, Math.ceil(cost.wood - g.resources.wood))
         const palace = g.buildings.saray < 3, fleet = idleMerchants(empire) < 3
@@ -38,18 +45,19 @@ function audit(profile: Profile, pace?: ProgressionPace, startAt = start, strate
       for (const tier of [5, 10, 15, 20, 32]) if (home.game.buildings.divan >= tier) reached['divan-'+tier] ??= day+1
       if (home.game.research.includes('genisleme')) reached.expansion ??= day + 1
       if (target && !colonyBlockers(empire).length) {
+        const before = empire.cities.length
         const result = foundColony(empire, target.id, at)
         empire = result.empire
         if (result.error) {
           if (empire.cities.length === 3) third.rejected++
           failed++
         }
-        else {
+        else if (empire.cities.length > before) {
           reached['colony-'+(empire.cities.length-1)] ??= day + 1
           empire.activeCityId = homeId
         }
       }
-      if (empire.cities[0].game.buildings.liman > 0 && idleMerchants(empire) < 3) {
+      if (!empire.colonyVoyage && empire.cities[0].game.buildings.liman > 0 && idleMerchants(empire) < 3) {
         const r = buyMerchantShip(empire, at)
         if (!r.error) empire = r.empire
       }
@@ -98,7 +106,7 @@ function audit(profile: Profile, pace?: ProgressionPace, startAt = start, strate
       snapshots.set(day+1,{divan:g.buildings.divan,research:g.research.length,cities:s.cities.length,wood:Math.floor(g.resources.wood),marble:Math.floor(g.luxury.mermer),gold:Math.floor(g.resources.gold)})
     }
   }
-  return { profile, strategy, start: new Date(startAt).toISOString().slice(0,10), third, thirdDaily, pace: pace ?? 'accelerated', reached, snapshots:Object.fromEntries(snapshots), failed, next: colonyBlockers(empire) }
+  return { profile, strategy, start: new Date(startAt).toISOString().slice(0,10), third, thirdDaily, actualLandingDays, pace: pace ?? 'accelerated', reached, snapshots:Object.fromEntries(snapshots), failed, next: colonyBlockers(empire) }
 }
 if (process.argv.includes('--colony-diagnostics')) {
   for (const day of [1, 5, 10, 15, 20]) for (const profile of profiles) {

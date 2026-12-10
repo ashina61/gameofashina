@@ -6,13 +6,21 @@ import { RESOURCE_NAMES, LUXURY_NAMES, travelFactor } from './engine'
 
 export type AtlasActivity = {
   id: string; kind: 'cargo' | 'army' | 'war'; title: string; detail: string
-  from: IslandId; to: IslandId; progress: number; eta?: number; cityId?: string
+  from: IslandId; to: IslandId; progress: number; eta?: number; cityId?: string; settlement?: boolean
 }
 const progress = (remaining: number, duration: number) => duration > 0 ? Math.max(0, Math.min(1, 1 - remaining / duration)) : 1
 
 /** Display data only: no simulated journeys or changes to the saved economy. */
 export function atlasActivities(empire: Empire, now: number): AtlasActivity[] {
   const result: AtlasActivity[] = []
+  const voyage = empire.colonyVoyage
+  if (voyage && voyage.eta > now) {
+    const from = empire.cities.find(c => c.id === voyage.from)
+    const to = ISLANDS.find(i => i.id === voyage.islandId)
+    if (from && to) result.push({ id: 'colony:voyage', kind: 'cargo', settlement: true, cityId: from.id,
+      from: from.islandId, to: to.id, eta: voyage.eta, progress: progress(voyage.eta - now, voyage.eta - voyage.departAt),
+      title: `${from.name} → ${to.name}`, detail: `Koloni seferi · ${voyage.ships} gemi` })
+  }
   for (const shipment of empire.shipments) {
     const from = empire.cities.find(c => c.id === shipment.from), to = empire.cities.find(c => c.id === shipment.to)
     if (!from || !to || shipment.eta <= now) continue

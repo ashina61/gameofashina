@@ -19,7 +19,7 @@ import { MapViewport, type MapCamera, type MapControls } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
-import { activeCity, colonyPreparation, colonyPalaceLevel, nextColonyCost, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
+import { activeCity, colonyPreparation, colonyPalaceLevel, colonyVoyageDuration, nextColonyCost, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel } from '@/lib/game/rivals'
@@ -111,7 +111,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const choices = ISLANDS.map(i => ({
     ...i, travel: seaTravelMs(here.islandId, i.id, here.game),
     owned: empire.cities.some(c => c.islandId === i.id),
-  })).map(i => ({ ...i, plots: coastalPlotCounts(i.id, i.owned) })).sort((a, b) => a.travel - b.travel)
+  })).map(i => ({ ...i, plots: coastalPlotCounts(i.id, i.owned), voyage: i.owned ? 0 : colonyVoyageDuration(empire, i.id) })).sort((a, b) => a.travel - b.travel)
   const preview = sel && sel !== home.id ? at(sel) : null
   const origin = at(home.id)
   return <div className="world-map">
@@ -121,7 +121,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         <option value="">{ISLANDS.length} ada · yakından uzağa</option>
         {choices.map(i => <option key={i.id} value={i.id}>
           {i.plots ? `${i.name} · ${i.plots.vacant} boş yuva · ${i.specialty}` :
-            `${i.name} · ${i.specialty} · ${i.id === home.id ? 'Buradasın' : '~' + clock(i.travel)}${i.owned && i.id !== home.id ? ' · Şehrin' : ''}`}
+            `${i.name} · ${i.specialty} · ${i.id === home.id ? 'Buradasın' : i.voyage > 0 ? clock(i.voyage) + ' koloni' : '~' + clock(i.travel)}${i.owned && i.id !== home.id ? ' · Şehrin' : ''}`}
         </option>)}
       </select>
     </div>
@@ -226,17 +226,17 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
       </div>
     </BottomSheet>}
     {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless mapFocus mapFocusOrigin={motionKeyboardOrigin} className="bp-atlas bp-royal map-inspection">
-      <header className="bp-bar"><div className="bp-title"><h1>{activity.kind === 'cargo' ? 'Ticaret filosu' : activity.kind === 'war' ? 'Ada savaşı' : 'Sefer hareketi'}</h1></div><button className="bp-back bp-close" onClick={() => setActivityId(null)} aria-label={t.action.close}><X /></button></header>
+      <header className="bp-bar"><div className="bp-title"><h1>{activity.settlement ? 'Koloni seferi' : activity.kind === 'cargo' ? 'Ticaret filosu' : activity.kind === 'war' ? 'Ada savaşı' : 'Sefer hareketi'}</h1></div><button className="bp-back bp-close" onClick={() => setActivityId(null)} aria-label={t.action.close}><X /></button></header>
       <div className="bp-scroll wm-sheet"><h2>{activity.title}</h2><p>{activity.detail}</p>
         {activity.eta !== undefined && <p role="timer">Varışa {Math.max(1, Math.ceil((activity.eta - now) / 60_000))} dk</p>}
-        <div className="batch-row"><GameButton onClick={() => selectIsland(activity.to)}>Hedef adayı göster</GameButton>
-          {activity.kind !== 'war' && <GameButton variant="outline" onClick={() => onOpenActivity(activity.kind === 'cargo' ? 'cargo' : 'army', activity.cityId)}>{activity.kind === 'cargo' ? 'Nakliye defteri' : 'Sefer defteri'}</GameButton>}
+        <div className="batch-row"><GameButton onClick={() => { selectIsland(activity.to); if (activity.settlement) setCoastalSite(empire.colonyVoyage?.coastalSite) }}>Hedef adayı göster</GameButton>
+          {activity.kind !== 'war' && !activity.settlement && <GameButton variant="outline" onClick={() => onOpenActivity(activity.kind === 'cargo' ? 'cargo' : 'army', activity.cityId)}>{activity.kind === 'cargo' ? 'Nakliye defteri' : 'Sefer defteri'}</GameButton>}
         </div>
       </div>
     </BottomSheet>}
     {sel && <IslandSheet key={sel} empire={empire} now={now} id={sel} coastalSite={coastalSite} onChooseCoastalSite={setCoastalSite} layer={layer} onClose={closeIslandSheet}
       onSelectCity={onSelectCity} onColonize={onColonize} onViewIsland={id => {
-        onViewIsland(id, mapControls.current?.camera() ?? { left: 0, top: 0, scale: 1 }, coastalSite)
+        onViewIsland(id, mapControls.current?.camera() ?? { left: 0, top: 0, scale: 1 }, empire.colonyVoyage?.islandId === id ? empire.colonyVoyage.coastalSite : coastalSite)
       }} />}
   </div>
 }
@@ -248,12 +248,15 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
   const here = activeCity(empire)
   const island = ISLANDS.find(i => i.id === id)!
   const own = empire.cities.find(c => c.islandId === id)
-  const coast = coastalSettlement(id, coastalSite)
+  const coast = coastalSettlement(id, empire.colonyVoyage?.islandId === id ? empire.colonyVoyage.coastalSite : coastalSite)
   const plots = coastalPlotCounts(id, !!own)
-  const chooseSite = !!plots && !own && !!onChooseCoastalSite
+  const chooseSite = !!plots && !own && !!onChooseCoastalSite && empire.colonyVoyage?.islandId !== id
   const needsSite = chooseSite && (!coastalSite || !coast)
   const prep = own ? null : colonyPreparation(empire)
   const colonyCost = nextColonyCost(empire)
+  const voyage = empire.colonyVoyage
+  const settlingHere = voyage?.islandId === id
+  const voyageDuration = colonyVoyageDuration(empire, id)
   const blockers = prep?.blockers ?? []
   const next = prep?.next ?? (!blockers.length && needsSite ? 'Haritada boş bir koloni yuvası seç.' : null)
   const rivals = RIVALS.filter(r => r.islandId === id)
@@ -267,7 +270,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
       {context && <p className="map-inspection-context">{island.name} · {own ? `Bu adadaki şehrin ${own.name}. Ada başına bir şehir kurulabilir.` : 'Bu adaya koloni kurarak orman ve madenini işlet. Yerleşim bölgeleri ayrı şehir hakkı vermez.'}</p>}
       <dl className="wm-decision">
         <div><dt>Kaynak</dt><dd>{island.specialty}</dd></div>
-        <div><dt>Deniz yolu</dt><dd>{id === here.islandId ? 'Buradasın' : '~' + clock(travel)}</dd></div>
+        <div><dt>{!own && voyageDuration > 0 ? 'Koloni rotası' : 'Deniz yolu'}</dt><dd>{id === here.islandId ? 'Buradasın' : !own && voyageDuration > 0 ? clock(voyageDuration) : '~' + clock(travel)}</dd></div>
         <div><dt>{plots ? 'Koloni yuvası' : 'Yerleşim'}</dt><dd>{plots ? `${plots.vacant}/${plots.total} boş` : own ? own.name : rivals.length + ' rakip'}</dd></div>
       </dl>
       {plots && own && !context && <p className="map-inspection-context">{own.name} burada; bu adada ikinci şehir kuramazsın.</p>}
@@ -280,9 +283,11 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
           </select>
         </label> : coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
         <p><strong>{colonyPalaceLevel(empire)}. koloni</strong> · Başkentte Saray {colonyPalaceLevel(empire)} gerekir.</p>
-        <p>Koloni bedeli: <strong>{colonyCost.gold} akçe, {colonyCost.wood} kereste</strong> (başkentten)</p>
-        {next && <p className="atlas-colony-next"><strong>Sıradaki adım:</strong> {next}</p>}
-        {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
+        {settlingHere ? <p>Erzak, sefer çıkışında başkentten ayrıldı.</p> : <p>Koloni bedeli: <strong>{colonyCost.gold} akçe, {colonyCost.wood} kereste</strong> (başkentten)</p>}
+        {settlingHere && <p className="atlas-colony-next" role="status"><strong>Koloni gemileri yolda · {clock(Math.max(0, voyage.eta - now))} kaldı.</strong></p>}
+        {!voyage && voyageDuration > 0 && <p>3 gemi varışa kadar ayrılır.</p>}
+        {next && !settlingHere && <p className="atlas-colony-next"><strong>Sıradaki adım:</strong> {next}</p>}
+        {!settlingHere && blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}
       <div className="batch-row">
         {onViewIsland && <GameButton data-map-open-island variant={own?.id === here.id || blockers.length > 0 ? undefined : 'outline'} onClick={() => onViewIsland(id)}><Eye data-icon="inline-start" />Adayı gör</GameButton>}
@@ -290,7 +295,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
           ? (own.id !== here.id || !!context) && <GameButton onClick={() => onSelectCity(own.id)}>Şehre git</GameButton>
           : <GameButton disabled={blockers.length > 0 || needsSite} aria-describedby="atlas-colony-requirements" onClick={() => {
             if (!needsSite) onColonize(id, coast?.id)
-          }}>Koloni kur</GameButton>}
+          }}>{settlingHere ? 'Gemi yolda' : voyageDuration > 0 ? 'Koloni seferine çık' : 'Koloni kur'}</GameButton>}
       </div>
       {layer !== 'base' && <section className="map-layer-summary" aria-label={layer === 'ownership' ? 'Ada sahipliği' : 'Ada diplomasisi'}>
         <h3>{layer === 'ownership' ? 'Ada sahipliği' : 'Ada diplomasisi'}</h3>

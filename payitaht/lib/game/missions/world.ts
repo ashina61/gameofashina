@@ -269,7 +269,7 @@ export function totalMerchants(empire: Empire) { return empire.cities.reduce((n,
 export function idleMerchants(empire: Empire) {
   const sailing = (empire.missions ?? []).reduce((n, m) => n + (m.units.nakliye ?? 0), 0)
   const loaded = empire.shipments.reduce((n, s) => n + shipmentShips(empire, s), 0)
-  return Math.max(0, totalMerchants(empire) - sailing - loaded)
+  return Math.max(0, totalMerchants(empire) - sailing - loaded - (empire.colonyVoyage?.ships ?? 0))
 }
 /** Sıradaki geminin fiyatı: her gemiyle artar (Ikariam'daki gibi). */
 export function merchantShipPrice(total: number) { return Math.round(480 * Math.pow(1.15, total) / 10) * 10 }
@@ -324,5 +324,5 @@ export function transportsNeeded(units: Partial<Record<UnitId, number>>) {
 /** Bu şehirde kullanılan hamle puanı: yoldaki görevler + seferdeki nakliye. */
 export function actionsInUse(empire: Empire, cityId: string) {
   return (empire.missions ?? []).filter(m => m.cityId === cityId && !(m.stationed && (m.kind === 'spy' || m.kind === 'support'))).length +
-    empire.shipments.filter(s => s.from === cityId).length
+    empire.shipments.filter(s => s.from === cityId).length + Number(empire.colonyVoyage?.from === cityId)
 }

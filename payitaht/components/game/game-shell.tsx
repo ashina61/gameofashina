@@ -57,7 +57,7 @@ import { ObjectivesPage } from './objectives-page'
 
 import { asset } from '@/lib/asset'
 import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
-import { activeCity, islandOf, type IslandId } from '@/lib/game/empire'
+import { activeCity, colonyVoyageDuration, islandOf, type IslandId } from '@/lib/game/empire'
 import type { Cargo } from '@/lib/game/empire'
 import { t } from '@/lib/i18n/tr'
 
@@ -321,6 +321,10 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   function foundIsland(islandId: IslandId, coastalSite?: string) {
     const error = colonize(islandId, coastalSite)
     if (error) { say.no(error); return }
+    if (empire && colonyVoyageDuration(empire, islandId) > 0) {
+      say.ok('Koloni gemileri yola çıktı. Varış süresini haritada görebilirsin.', 'sail')
+      return
+    }
     setPanel(null); setSelected(null); setPlot(null); setAtlasOrigin(null); setAtlasSelection(null); setView('city'); setViewIsland(null)
     say.ok('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.')
   }

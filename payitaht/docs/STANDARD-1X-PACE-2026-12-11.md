@@ -34,3 +34,9 @@ Referans: [Gameforge, Infinite Horizons – Town Hall verileri](https://forum.ik
 ### Orman geliştirmesi
 
 [Gameforge 13.0.0 FAQ, Sawmill – Forest](https://forum.ikariam.gameforge.com/forum/thread/108303-versjon-13-0-0-infinite-horizons-milestone-2/) örnek tablosu: 1–25. orman kademeleri için yeni kapasite, kereste ve süre sütunları. Örneğin 1→2: 499 kereste, 1.457 sn, tamamlanınca 30→40 oduncu. 2→3: 906 kereste ve 2.056 sn. Bu yalnız 1× yeni deneme profilinde, ayrı ada sayacı; şehir inşaatından yer kaplamaz. Artan bağış sonraki seviyeyi karşılayabilir ve son seviye için gerekmeyen miktar düşülmez. Çevrimdışı ilerler ve eski kayıtta bağış hâlâ önceki kuralla çalışır. Tablonun tamamı için yayıncı, oyundaki değerlerin küçük farklar gösterebileceğini belirtir. Lüks maden ayrı Payitaht eğrisi olarak kalır.
+
+### Koloni seferi
+
+1× denemesinde Saray/Genişleme ve ikmal koşulları korunur. Kuruluş artık düğmeye basıldığı anda gerçekleşmez. Hedef/arsa ve gerçek varış zamanı kayda yazılır, 3 ticaret gemisi ve başkentte 1 sefer hakkı tutulur; erzak yalnız kalkışta alınır. Oyuncu başka adayı gezebilir ancak ikinci gemi gönderemez; gemiler gerçek varışta serbest kalır ve şehir seçimi zorla değişmez. Yakın ve uzak rota beklemesi Payitaht haritasından, liman yüklemesinden ve yolculuk bonuslarından türetilir: yayımlanmış Ikariam süreleri veya kolonileşme ikmal miktarı olarak sunulmaz. Eski hızlı kayıtların anında kolonisi ve liman akışı değişmez.
+
+Aynı beş başlangıçta, seyrek oyuncunun ilk oynayabildiği koloni günü 7→8, ikinci 8→10. Aktif ilk iki koloni için aynı günler korundu (3–4 ve 5–6). Günde üç profilde tatil/dönem etkisine göre ilk iki varışa erişim 3–5 ve 5–7. Karşılaştırma, oyuncunun ilk gördüğü oturumu esas alır; gemi bunun daha öncesinde kendi kayıtlı saatinde varabilir. Araç kesin varış gününü ayrıca verir. Bu kontrollü denemedir, 1× dünyasının her stratejisini temsil etmez.

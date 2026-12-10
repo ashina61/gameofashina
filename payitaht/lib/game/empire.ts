@@ -1,4 +1,4 @@
-import type { ProgressionPace } from './core/standard-pace'
+import { usesStandardPace, type ProgressionPace } from './core/standard-pace'
 import { parseProfile, type Profile } from './profile'
 import {
   advance, actionPoints, capacity, freePlots, logEvent, initialGame, parseSave, NEWER_SAVE, tradeCapacity, travelFactor, loadingSpeed,
@@ -26,7 +26,7 @@ import { parseMilestones } from './milestones'
 import { advanceWorld, parseWorld, type World } from './rivals'
 import { worldNews } from './ai'
 import { SEASONS, seasonChanges } from './events'
-import { advanceMissions, advanceSieges, advanceThreats, idleMerchants, siegeBlock, type Siege, merchantShipPrice, parseMissionState, shipCargo, totalMerchants, type Mission, type NpcState, type Report, type Threat } from './expeditions'
+import { actionsInUse, advanceMissions, advanceSieges, advanceThreats, idleMerchants, siegeBlock, type Siege, merchantShipPrice, parseMissionState, shipCargo, totalMerchants, type Mission, type NpcState, type Report, type Threat } from './expeditions'
 export const COLONY_COST = { gold: 1100, wood: 1500 } as const
 export const COLONY_START_RESOURCES = { gold: 250, wood: 400, knowledge: 0 } as const
 export const COLONY_SHIPS = 3
@@ -70,9 +70,12 @@ function migrateEmpireRaw(raw: string, version: number | undefined): string {
   if (version === undefined || version < 2) raw = raw.replace(/"uzum"/g, '"kahve"')
   return raw
 }
+export type ColonyVoyage = { from: string; islandId: IslandId; coastalSite?: string; departAt: number; eta: number; ships: number }
 export type Empire = {
   version: 2; activeCityId: string; cities: CityRecord[]
   shipments: Shipment[]; nextId: number
+  /** Optional in standard worlds: one settlement expedition paid for at departure. */
+  colonyVoyage?: ColonyVoyage
   /** Adadaki yerleşimlere giden casus/sefer görevleri. */
   missions?: Mission[]
   /** Savaş ve casusluk raporları (en yeni başta, en fazla 30). */
@@ -198,6 +201,16 @@ export function parseEmpire(source: string): Empire {
       (obj.capitalMovedAt !== undefined && !finite(obj.capitalMovedAt))) {
     throw new Error('Başkent kaydı okunamadı.')
   }
+  const voyage = obj.colonyVoyage
+  if (voyage !== undefined && (!voyage || typeof voyage !== 'object' ||
+      voyage.from !== cap || !cities.find(c => c.id === cap && usesStandardPace(c.game)) ||
+      cities.length >= MAX_CITIES || cities.some(c => c.islandId === voyage.islandId) ||
+      !ISLANDS.some(i => i.id === voyage.islandId) ||
+      (voyage.coastalSite !== undefined && (typeof voyage.coastalSite !== 'string' || !coastalSettlement(voyage.islandId, voyage.coastalSite))) ||
+      !Number.isSafeInteger(voyage.departAt) || voyage.departAt < 0 || !Number.isSafeInteger(voyage.eta) || voyage.eta <= voyage.departAt ||
+      voyage.eta <= Math.max(...cities.map(c => c.game.updatedAt)) || voyage.ships !== COLONY_SHIPS)) {
+    throw new Error('Koloni seferi kaydı okunamadı.')
+  }
   dropRemovedGoods(obj, cities)
   const shipments: Shipment[] = obj.shipments.map(s => {
     if (!s || typeof s.id !== 'string' || s.id.length > 80 || !ids.has(s.from) || !ids.has(s.to) ||
@@ -219,6 +232,7 @@ export function parseEmpire(source: string): Empire {
     version: 2, activeCityId: obj.activeCityId, cities, shipments, nextId: obj.nextId, ...extra,
     ...(st ? { stats: { ...st } } : {}), ...(daily ? { daily } : {}), ...(milestones ? { milestones } : {}), ...(worldState ? { world: worldState } : {}),
     ...(profile ? { profile } : {}),
+    ...(voyage ? { colonyVoyage: { ...voyage } } : {}),
     ...(obj.capitalId ? { capitalId: obj.capitalId } : {}), ...(obj.capitalMovedAt !== undefined ? { capitalMovedAt: obj.capitalMovedAt } : {}),
   }
 }
@@ -282,7 +296,22 @@ export function syncShared(empire: Empire, now: number) {
 }
 
 export function advanceEmpire(source: Empire, now: number): Empire {
+  return advanceEmpireClock(source, now, true)
+}
+
+function advanceEmpireClock(source: Empire, now: number, landVoyage: boolean): Empire {
   const empire = structuredClone(source)
+  const voyage = empire.colonyVoyage
+  if (landVoyage && voyage && now >= voyage.eta) {
+    // Settle at the actual arrival, before calculating the rest of an absence.
+    // Keep the fleet committed through the pre-landing tick. Disabling the
+    // settlement step for that tick prevents re-entry.
+    const before = advanceEmpireClock(empire, voyage.eta, false)
+    delete before.colonyVoyage
+    const island = ISLANDS.find(i => i.id === voyage.islandId)!
+    registerColony(before, island, voyage.eta, voyage.coastalSite, false)
+    return now === voyage.eta ? before : advanceEmpireClock(before, now, false)
+  }
   // Yolsuzluk ve Saray/Valilik kuralı için her şehir imparatorluktaki yerini bilir.
   for (const city of empire.cities) {
     city.game.empire = { cities: empire.cities.length, capital: city.id === capitalId(empire) }
@@ -351,6 +380,7 @@ export function nextColonyCost(empire: Empire) {
 export function colonyPreparation(empire: Empire): { blockers: string[]; next: string | null } {
   if (empire.cities.length >= MAX_CITIES) return { blockers: ['Şehir sınırına ulaştın.'], next: null }
   const capital = capitalCity(empire).game
+  if (empire.colonyVoyage) return { blockers: ['Koloni seferi yolda; aynı anda yalnız bir sefer yapılabilir.'], next: 'Önce yoldaki gemilerin varmasını bekle.' }
   const palaceNeed = colonyPalaceLevel(empire)
   const blockers: string[] = []
   let next: string | null = null
@@ -397,6 +427,10 @@ export function colonyPreparation(empire: Empire): { blockers: string[]; next: s
       }
     }
   }
+  if (usesStandardPace(capital) && actionsInUse(empire, capitalId(empire)) >= actionPoints(capital)) {
+    blockers.push('Başkentte boş sefer hakkı yok.')
+    next ??= 'Başkentteki seferlerden birinin tamamlanmasını bekle.'
+  }
   const deficits: string[] = []
   for (const [resource, amount] of Object.entries(nextColonyCost(empire)) as [keyof typeof COLONY_COST, number][]) {
     const deficit = Math.ceil(amount - capital.resources[resource])
@@ -429,7 +463,26 @@ export function foundColony(source: Empire, islandId: IslandId, now: number, coa
   for (const [resource, amount] of Object.entries(nextColonyCost(empire)) as [keyof typeof COLONY_COST, number][]) {
     capital.resources[resource] -= amount
   }
-  const city = initialGame(now, capital.progressionPace)
+  if (usesStandardPace(capital)) {
+    empire.colonyVoyage = { from: capitalId(empire), islandId, ...(coastalSite !== undefined ? { coastalSite } : {}), departAt: Math.ceil(now), eta: Math.ceil(now) + colonyVoyageDuration(empire, islandId), ships: COLONY_SHIPS }
+    logEvent(capital, `${island.name} için koloni gemileri yola çıktı.`, now)
+  } else registerColony(empire, island, now, coastalSite, true)
+  return { empire }
+}
+
+/** Payitaht's 1× settling route, based on distance and the departure city's bonuses. */
+export function colonyVoyageDuration(empire: Empire, islandId: IslandId): number {
+  const capital = capitalCity(empire), from = islandOf(capital), to = ISLANDS.find(i => i.id === islandId)
+  if (!usesStandardPace(capital.game) || !to || from.id === to.id) return 0
+  const distance = Math.hypot(from.x - to.x, from.y - to.y)
+  const factor = travelFactor(capital.game) * (capital.game.research.includes('haritacilik') ? .85 : 1)
+  const loading = nextColonyCost(empire).wood / loadingSpeed(capital.game)
+  return Math.round(Math.max(15, (12 + distance * 8 + loading) * factor) * 60_000)
+}
+function registerColony(empire: Empire, island: typeof ISLANDS[number], now: number, coastalSite: string | undefined, select: boolean) {
+  const capital = capitalCity(empire)
+  const islandId = island.id
+  const city = initialGame(now, capital.game.progressionPace)
   // A colony is a fully playable, independent city. It starts with a compact
   // settlement and provisions, not with copies of the capital's resources.
   city.resources = { ...COLONY_START_RESOURCES }
@@ -441,9 +494,9 @@ export function foundColony(source: Empire, islandId: IslandId, now: number, coa
   const id = `city-${empire.nextId++}`
   const name = CITY_NAMES[empire.cities.length - 1] ?? `Yeni Şehir ${empire.cities.length + 1}`
   empire.cities.push({ id, islandId, name, game: city, ...(coastalSite === undefined ? {} : { coastalSite }) })
-  empire.activeCityId = id
+  if (select) empire.activeCityId = id
+  else logEvent(capital.game, `Koloni gemileri ${island.name} kıyısına vardı. ${name} kuruldu.`, now)
   syncShared(empire, now)
-  return { empire }
 }
 
 /**
@@ -455,6 +508,7 @@ export function moveCapital(source: Empire, cityId: string, now: number): { empi
   const empire = advanceEmpire(source, now)
   const target = empire.cities.find(c => c.id === cityId)
   const old = capitalCity(empire)
+  if (empire.colonyVoyage) return { empire, error: 'Koloni gemileri varmadan başkent taşınamaz.' }
   if (!target) return { empire, error: 'Şehir bulunamadı.' }
   if (target.id === old.id) return { empire, error: 'Bu şehir zaten başkent.' }
   if (empire.capitalMovedAt !== undefined && now < empire.capitalMovedAt + CAPITAL_MOVE_COOLDOWN_MS) return { empire, error: 'Başkent bir günde bir kez taşınabilir.' }
@@ -516,7 +570,7 @@ export function shipmentReason(empire: Empire, to: string, resource: Cargo, amou
   const blocked = siegeBlock(empire, from.id, true) ?? siegeBlock(empire, to, true)
   if (blocked) return blocked
   if (empire.shipments.some(s => s.from === from.id)) return 'Bu şehrin nakliye gemileri seferde.'
-  if ((empire.missions ?? []).filter(m => m.cityId === from.id).length + 1 > actionPoints(from.game)) {
+  if ((empire.missions ?? []).filter(m => m.cityId === from.id).length + Number(empire.colonyVoyage?.from === from.id) + 1 > actionPoints(from.game)) {
     return `Sefer hakkın doldu (${actionPoints(from.game)}). Bir görevin dönmesini bekle.`
   }
   // Ortak ticaret filosunun limanda boş bekleyen gemileri yükü taşır.
