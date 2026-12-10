@@ -23,6 +23,8 @@ import { flyGoods } from '@/lib/fx'
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowUp, LockKeyhole, FlipHorizontal2, RotateCw, Move, ChevronRight, Trash2, X } from './ui-art'
 import { GameButton } from './game-button'
+import { ConstructionWait } from './construction-wait'
+import { constructionWait } from '@/lib/game/construction-wait'
 import { CostTokens } from './stat-kit'
 import { materialForecast } from '@/lib/game/material-forecast'
 import { BottomSheet } from './bottom-sheet'
@@ -101,7 +103,9 @@ function MarbleSupply({ game, onSupply, expanded }: { game: Game; onSupply?: Ope
   </details>
 }
 
-export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyExpanded }: { game: Game; id: BuildingId; onBuild: () => void; part?: 'all' | 'quote' | 'action'; onSupply?: OpenSupply; supplyExpanded?: boolean }) {
+type WaitAction = (target: 'research' | 'build') => void
+
+export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyExpanded, onWait }: { game: Game; id: BuildingId; onBuild: () => void; part?: 'all' | 'quote' | 'action'; onSupply?: OpenSupply; supplyExpanded?: boolean; onWait?: WaitAction }) {
   const level = game.buildings[id], max = MAX_LEVEL[id]
   const active = activeJob(game)?.id === id ? activeJob(game) : null
   const queued = game.queue.findIndex(job => job.id === id)
@@ -113,7 +117,8 @@ export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyE
     ...RESOURCE_IDS.filter(r => c[r] > 0).map(r => [r, c[r]] as [Resource, number]),
     ...LUXURY_IDS.filter(r => (lux[r] ?? 0) > 0).map(r => [r, lux[r]!] as [Luxury, number]),
   ]
-  const showMarbleSupply = part !== 'action' && id === 'divan' && queued < 0 && (lux.mermer ?? 0) > game.luxury.mermer
+  const fullQueue = queued < 0 && !!constructionWait(game)
+  const showMarbleSupply = part !== 'action' && !fullQueue && id === 'divan' && queued < 0 && (lux.mermer ?? 0) > game.luxury.mermer
   const marbleIsBlocker = showMarbleSupply && reason?.startsWith(`${lux.mermer} ${name('mermer')} gerekli.`)
   const art = part === 'all' && BUILDINGS[id].art
   return <div className={`bp-dock${art ? ' has-thumb' : ''}`} aria-label={level ? `Genişlet · Sv. ${level} → ${level + 1}` : 'İnşa et'}>
@@ -121,7 +126,8 @@ export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyE
     {art && <span className="bp-dock-label">{level ? 'Yükseltme gereksinimleri' : 'İnşa gereksinimleri'}</span>}
     {part !== 'action' && <><CostTokens items={needs.map(([r, n]) => ({ key: r, icon: <ResIcon id={r} />, name: name(r), need: n, have: stock(game, r) }))} />
     {queued > 0 && <p className="bp-note"><KumSaatiArt className="size-4" /> İnşaat sırasında {queued + 1}. sırada.</p>}
-    {reason && queued < 0 && !marbleIsBlocker && <p className="bp-warn"><LockKeyhole className="size-4" /> {reason}</p>}
+    {fullQueue && <ConstructionWait game={game} onAction={onWait} showQueueLink />}
+    {reason && queued < 0 && !fullQueue && !marbleIsBlocker && <p className="bp-warn"><LockKeyhole className="size-4" /> {reason}</p>}
     {showMarbleSupply && <MarbleSupply game={game} onSupply={onSupply} expanded={supplyExpanded} />}
     </>}
     {part !== 'quote' && <button type="button" className="bp-upgrade-button" disabled={!!reason}
@@ -135,7 +141,7 @@ export function UpgradeDock({ game, id, onBuild, part = 'all', onSupply, supplyE
 
 type SummaryBuilding = (typeof SUMMARY_BUILDINGS)[number]
 
-function BuildingSummary({ game, id, onBuild, onResearch, onSupply, supplyExpanded }: { game: Game; id: SummaryBuilding; onBuild: () => void; onResearch?: () => void; onSupply?: OpenSupply; supplyExpanded?: boolean }) {
+function BuildingSummary({ game, id, onBuild, onResearch, onSupply, supplyExpanded, onWait }: { game: Game; id: SummaryBuilding; onBuild: () => void; onResearch?: () => void; onSupply?: OpenSupply; supplyExpanded?: boolean; onWait?: WaitAction }) {
   const level = game.buildings[id]
   const flow = id === 'kereste' || id === 'medrese' ? rates(game) : null
   const storage = capacity(game)
@@ -167,7 +173,7 @@ function BuildingSummary({ game, id, onBuild, onResearch, onSupply, supplyExpand
       <span>{gain.label}</span><b>{formatUpgradeValue(gain.now, '')} → {formatUpgradeValue(gain.next, gain.unit)}</b>
       {forecast?.note && <small>{forecast.note}</small>}
     </div>}
-    <UpgradeDock game={game} id={id} onBuild={onBuild} part="quote" onSupply={onSupply} supplyExpanded={supplyExpanded} />
+    <UpgradeDock game={game} id={id} onBuild={onBuild} part="quote" onSupply={onSupply} supplyExpanded={supplyExpanded} onWait={onWait} />
   </section>
 }
 
@@ -189,7 +195,7 @@ function Workers({ game, id, unit, perWorker, onCommand }: { game: Game; id: Wor
 function BuildingView({ game, empire, id, onCommand, onRecruit, onNav, onBuildingNav, run, section }: {
   section?: 'overview' | 'people' | 'treasury'
   game: Game; empire: Empire | undefined; id: BuildingId; onCommand: (c: Command) => void; run?: Run
-  onRecruit: (id: UnitId, count: number) => void; onNav: (panel: 'research' | 'diplomacy' | 'alliance' | 'island' | 'forest' | 'people' | 'cities') => void
+  onRecruit: (id: UnitId, count: number) => void; onNav: (panel: 'build' | 'research' | 'diplomacy' | 'alliance' | 'island' | 'forest' | 'people' | 'cities') => void
   onBuildingNav: (id: BuildingId) => void
 }) {
   if (id === 'tophane' || id === 'korsan_kalesi' || id === 'cami' || id === 'tekke' || id === 'mabet') return null // Dedicated action registers own these pages.
@@ -338,7 +344,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
   game: Game; empire: Empire | undefined; id: BuildingId; run?: Run
   onClose: () => void; onBuild: () => void; onFlip: () => void; onMove: () => void
   onCommand: (c: Command) => void; onRecruit: (id: UnitId, count: number) => void
-  onNav: (panel: 'research' | 'diplomacy' | 'alliance' | 'island' | 'forest' | 'people' | 'cities') => void; onBuildingNav: (id: BuildingId) => void
+  onNav: (panel: 'build' | 'research' | 'diplomacy' | 'alliance' | 'island' | 'forest' | 'people' | 'cities') => void; onBuildingNav: (id: BuildingId) => void
   children?: ReactNode; toolbar?: ReactNode; onSupply?: OpenSupply; supplyExpanded?: boolean
 }) {
   const b = BUILDINGS[id], level = game.buildings[id], max = MAX_LEVEL[id]
@@ -382,11 +388,11 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
     >
     <RoyalManagement key={id} game={game} empire={empire} id={id} city={city} help={help} onNav={onNav}
       overview={<BuildingView game={game} empire={empire} id={id} section="overview" onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />}
-      summary={id === 'divan' ? <BuildingSummary game={game} id={id} onBuild={onBuild} onSupply={onSupply} supplyExpanded={supplyExpanded} /> : undefined}
+      summary={id === 'divan' ? <BuildingSummary game={game} id={id} onBuild={onBuild} onSupply={onSupply} supplyExpanded={supplyExpanded} onWait={onNav} /> : undefined}
       people={<BuildingView game={game} empire={empire} id={id} section="people" onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />}
       administration={<><BuildingView game={game} empire={empire} id="divan" section="treasury" onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />{children}</>}
       spies={<><ArmyPanel game={game} onRecruit={onRecruit} onBuild={onBuildingNav} home="elcilik" register />{children}<GameButton variant="outline" onClick={() => onBuildingNav('siginak')}>Gizli Sığınak</GameButton></>}
-      development={<><UpgradeDock game={game} id={id} onBuild={onBuild} part={fixedAction ? 'quote' : 'all'} onSupply={onSupply} /><Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
+      development={<><UpgradeDock game={game} id={id} onBuild={onBuild} part={fixedAction ? 'quote' : 'all'} onSupply={onSupply} onWait={onNav} /><Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
         {forecast.length > 0 && <Box title="Sonraki seviyeler"><Table head={['Sv.', 'Maliyet', 'Süre']} rows={forecast.map(f => [`${f.level}`, <span key="c" className="bp-mini-costs">{RESOURCE_IDS.filter(r => f.price[r] > 0).map(r => <span key={r}><ResIcon id={r} />{num(f.price[r])}</span>)}</span>, time(f.seconds)])} /></Box>}
         <BuildingVisualProgress id={id} level={level} facing={game.flips.includes(id) ? 'right' : undefined} />
         <details className="building-description"><summary>Yapı bilgisi ve düzenleme</summary><p>{b.description}</p>
@@ -395,7 +401,7 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
   </IkaPage>
   return <IkaPage toolbar={royalWork ? undefined : toolbar} title={b.name} subtitle={`${city} · ${b.category.toLocaleLowerCase('tr')}`} label={`${b.name} sayfası`} onClose={onClose}
     className={`bp-building bp-of-${id}${royalWork ? ' bp-royal' : ''}${production ? ' bp-production' : ''}${workshop ? ' bp-cost' : ''}${commerce ? ' bp-commerce' : ''}${exchange ? ' bp-exchange' : ''}${maritime ? ' bp-maritime' : ''}${defense ? ' bp-defense' : ''}${armament ? ' bp-armament' : ''}${devotion ? ' bp-devotion' : ''}${culture ? ' bp-culture' : ''}${palace ? ' bp-palace' : ''}${help ? ' show-help' : ''}`}
-    footer={fixedAction ?? (royalWork ? undefined : <UpgradeDock game={game} id={id} onBuild={onBuild} />)}>
+    footer={fixedAction ?? (royalWork ? undefined : <UpgradeDock game={game} id={id} onBuild={onBuild} onWait={onNav} />)}>
       {palace && <figure className="academy-banner"><img src={asset(`/images/game/ui/palace/${id}.webp`)} alt={id === 'saray' ? 'Osmanlı Sarayında Ege kolonilerinin fermanı' : 'Valilikte şehir idaresinin sicili'} /><figcaption>Seviye {level}</figcaption></figure>}
       {culture && <figure className="academy-banner"><img src={asset(`/images/game/ui/culture/${id}.webp`)} alt={id === 'muze' ? 'Osmanlı Müzesinde eserleri inceleyen ziyaretçiler' : 'Osmanlı avlusunda Karagöz ve Hacivat gölge oyunu'} /><figcaption>Seviye {level}</figcaption></figure>}
       {devotion && <figure className="academy-banner"><img src={asset(`/images/game/ui/devotion/${id}.webp`)} alt={id === 'cami' ? 'Cami avlusunda imam ve halk' : id === 'tekke' ? 'Ahi loncalarının atölye avlusu' : 'Ongun Mabedinde sunu alanı'} /><figcaption>Seviye {level}</figcaption></figure>}
@@ -414,12 +420,12 @@ export function BuildingPage({ game, empire, id, onClose, onBuild, onFlip, onMov
         <button type="button" role="tab" aria-selected={showTab === 'gelisim'} onClick={() => setTab('gelisim')}>{royalWork && <img className="barracks-development-icon" src={asset('/images/game/ui/barracks/development-icon.webp')} alt="" width={32} height={32} />}Gelişim</button>
       </div>}
       <div ref={workRef} className="bp-tabpanel" hidden={showTab !== 'yapi'}>
-        {showTab === 'yapi' && isSummaryBuilding(id) && <BuildingSummary game={game} id={id} onBuild={onBuild} onResearch={id === 'medrese' ? () => onNav('research') : undefined} />}
+        {showTab === 'yapi' && isSummaryBuilding(id) && <BuildingSummary game={game} id={id} onBuild={onBuild} onResearch={id === 'medrese' ? () => onNav('research') : undefined} onWait={onNav} />}
         <BuildingView game={game} empire={empire} id={id} onCommand={onCommand} onRecruit={onRecruit} onNav={onNav} onBuildingNav={onBuildingNav} run={run} />
         {children}
       </div>
       <div className="bp-tabpanel" hidden={showTab !== 'gelisim'}>
-      {royalWork && <UpgradeDock game={game} id={id} onBuild={onBuild} part={fixedAction ? 'quote' : 'all'} />}
+      {royalWork && <UpgradeDock game={game} id={id} onBuild={onBuild} part={fixedAction ? 'quote' : 'all'} onWait={onNav} />}
       {id === 'ticaret_merkezi' && <figure className="academy-banner"><img src={asset(`/images/game/ui/commerce/caravanserai.webp`)} alt="Osmanlı tüccarhanesinin yük ve defter avlusu" /><figcaption>Seviye {level}</figcaption></figure>}
       <Box title="Seviye etkisi"><BuildingEffects game={game} id={id} level={level} max={max} /></Box>
       {forecast.length > 0 && <Box title="Sonraki seviyeler">
