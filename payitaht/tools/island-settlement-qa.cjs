@@ -135,7 +135,7 @@ async function check(browser, width, canFound, resizeBeforeTouch = false, shortF
       await nextStep.waitFor()
       assert.match(await nextStep.innerText(), shortForShip
         ? /Sıradaki adım:.*gemi için başkentte [1-9][0-9]* akçe daha biriktir/
-        : /Sıradaki adım:.*Divanhane’yi 3.*Saray/)
+        : /Sıradaki adım:.*Pusula, ardından Genişleme/)
       assert.ok(await nextStep.evaluate(el => {
         const rect = el.getBoundingClientRect()
         const scroller = el.closest('.wm-sheet')
@@ -221,7 +221,9 @@ async function check(browser, width, canFound, resizeBeforeTouch = false, shortF
       await reopened.close()
     } else {
       assert.equal(await resources.isDisabled(), true)
-      assert.match(await atlas.locator('#atlas-colony-requirements').innerText(), /Saray.*seviye/)
+      const conditions = await atlas.locator('#atlas-colony-requirements').innerText()
+      assert.match(conditions, /Genişleme araştırması tamamlanmalı/)
+      assert.match(conditions, /Saray.*seviye/)
       await fs.mkdir('visual-review/island-settlement', { recursive: true })
       await page.screenshot({ path: `visual-review/island-settlement/conditions-${width}.png` })
       await atlas.getByRole('button', { name: 'Geri', exact: true }).click()
