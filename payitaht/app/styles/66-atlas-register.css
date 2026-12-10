@@ -203,3 +203,9 @@
 .wm-colony-compare thead th { color: #513116; background: #ebd9ad; }
 .wm-colony-compare tr > :first-child { width: 27%; }
 .map-inspection .wm-colony-compare .wm-colony-compare-body > p { margin: 6px 0; font-size: .78rem; }
+
+/* Prioritize the next actionable requirement; the full costs stay visible below it. */
+.wm-sheet .atlas-colony .atlas-colony-next {
+  margin-block: 5px; padding: 5px 8px; border-inline-start: 3px solid #8c611d;
+  border-radius: 3px; background: #f1e4c6; color: #392511;
+}

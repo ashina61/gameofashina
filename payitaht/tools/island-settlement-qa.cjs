@@ -128,6 +128,25 @@ async function check(browser, width, canFound, resizeBeforeTouch = false) {
     if (savedCamera) assert.deepEqual(await camera(), savedCamera)
     else assert.ok((await camera())[0] > 0)
     await resources.waitFor()
+    const nextStep = atlas.locator('.atlas-colony-next')
+    if (canFound) assert.equal(await nextStep.count(), 0, 'a ready, non-coastal colony needs no preparation')
+    else {
+      await nextStep.waitFor()
+      assert.match(await nextStep.innerText(), /Sıradaki adım:.*Divanhane’yi 3.*Saray/)
+      assert.ok(await nextStep.evaluate(el => {
+        const rect = el.getBoundingClientRect()
+        const scroller = el.closest('.wm-sheet')
+        return rect.width > 0 && rect.left >= 0 && rect.right <= innerWidth &&
+          rect.top >= scroller.getBoundingClientRect().top - 1 &&
+          rect.bottom <= scroller.getBoundingClientRect().bottom + 1
+      }), 'the next action should be visible without scrolling the colony sheet')
+      const save = await page.evaluate(() => JSON.parse(localStorage.getItem('payitaht-adalari-v1')))
+      assert.equal(save.cities.length, 1)
+      if (width === 390) {
+        await fs.mkdir('visual-review/island-settlement', { recursive: true })
+        await page.screenshot({ path: 'visual-review/island-settlement/colony-next-390.png' })
+      }
+    }
     const preview = atlas.getByRole('region', { name: 'Koloni önizlemesi', exact: true })
     await preview.getByText('Varsayılan şehir konumu', { exact: true }).waitFor()
     await preview.getByText('Koloni kaynağı: Kükürt ve kereste', { exact: true }).waitFor()
@@ -195,7 +214,7 @@ async function check(browser, width, canFound, resizeBeforeTouch = false) {
       await fs.mkdir('visual-review/island-settlement', { recursive: true })
       await page.screenshot({ path: `visual-review/island-settlement/conditions-${width}.png` })
       await atlas.getByRole('button', { name: 'Geri', exact: true }).click()
-      if (width === 360) await island.waitFor()
+      if (width !== 390) await island.waitFor()
       else assert.equal(await page.locator('.island-view').count(), 0)
     }
     assert.deepEqual(errors, [])
@@ -219,7 +238,7 @@ async function check(browser, width, canFound, resizeBeforeTouch = false) {
 async function main() {
   const browser = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
   try {
-    for (const width of [360, 390]) await check(browser, width, false)
+    for (const width of [360, 390, 430]) await check(browser, width, false)
     for (const width of [360, 390, 430]) await check(browser, width, true)
     await check(browser, 430, true, true)
   }

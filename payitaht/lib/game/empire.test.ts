@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execute, freePlots, initialGame, parseSave } from './engine'
 import {
-  activeCity, advanceEmpire, colonyBlockers, COLONY_COST, foundColony, initialEmpire,
+  activeCity, advanceEmpire, colonyBlockers, colonyPreparation, COLONY_COST, foundColony, initialEmpire,
   ISLANDS, parseEmpire, shipResources,
 } from './empire'
 
@@ -53,6 +53,48 @@ test('the atlas names both capital shortages before the player spends anything',
   capital.resources.wood = COLONY_COST.wood
   assert.deepEqual(colonyBlockers(e), [])
   assert.equal(foundColony(e, 'zeytin', now).error, undefined)
+})
+
+test('the next colony step follows built, queued and missing capital requirements without spending', () => {
+  const e = initialEmpire(now)
+  const original = structuredClone(e)
+  let capital = e.cities[0].game
+  assert.match(colonyPreparation(e).next!, /Divanhane’yi 3.*Saray/)
+  assert.deepEqual(e, original)
+  assert.equal(colonyPreparation(e).blockers[0], foundColony(e, 'zeytin', now).error)
+  capital.buildings.divan = 2
+  let result = execute(capital, { type: 'build', id: 'divan' }, now)
+  assert.equal(result.error, undefined)
+  e.cities[0].game = result.game
+  assert.match(colonyPreparation(e).next!, /Divanhane yükseltmesinin bitmesini/)
+  const afterDivan = advanceEmpire(e, result.game.queue[0].end)
+  capital = afterDivan.cities[0].game
+  assert.equal(colonyPreparation(afterDivan).next, 'Başkentte Saray kur.')
+  result = execute(capital, { type: 'build', id: 'saray', plot: freePlots(capital, 'sehir')[0] }, capital.updatedAt)
+  assert.equal(result.error, undefined)
+  afterDivan.cities[0].game = result.game
+  assert.match(colonyPreparation(afterDivan).next!, /Saray inşaatının bitmesini/)
+  const afterPalace = advanceEmpire(afterDivan, result.game.queue[0].end)
+  assert.equal(colonyPreparation(afterPalace).next, 'Başkentte Ticaret Limanı kur.')
+  afterPalace.cities[0].game.buildings.liman = 1
+  afterPalace.cities[0].game.army.nakliye = 1
+  assert.match(colonyPreparation(afterPalace).next!, /2 ticaret gemisi al/)
+  const ready = preparedEmpire()
+  ready.cities[0].game.resources.gold = COLONY_COST.gold - 43
+  ready.cities[0].game.resources.wood = COLONY_COST.wood - 22
+  assert.equal(colonyPreparation(ready).next, 'Başkentte 43 akçe ve 22 kereste biriktir.')
+  assert.deepEqual(colonyPreparation(preparedEmpire()), { blockers: [], next: null })
+})
+
+test('the colony guide waits for a busy fleet instead of asking for extra ships', () => {
+  const e = foundColony(preparedEmpire(), 'zeytin', now).empire
+  e.activeCityId = 'city-1'
+  e.cities[0].game.army.nakliye = 3
+  const dispatched = shipResources(e, 'city-2', 'wood', 180, now)
+  assert.equal(dispatched.error, undefined)
+  assert.match(colonyPreparation(dispatched.empire).next!, /gemi.*dönmesini bekle/)
+  const arrived = advanceEmpire(dispatched.empire, dispatched.empire.shipments[0].eta)
+  assert.equal(colonyPreparation(arrived).next, null)
 })
 
 test('colonies are independent playable cities; each island holds at most one city', () => {

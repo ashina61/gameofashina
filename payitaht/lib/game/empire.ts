@@ -1,7 +1,7 @@
 import { parseProfile, type Profile } from './profile'
 import {
   advance, actionPoints, capacity, freePlots, logEvent, initialGame, parseSave, NEWER_SAVE, tradeCapacity, travelFactor, loadingSpeed,
-  LUXURY_IDS, LUXURY_NAMES, RESEARCH, RESEARCH_BRANCHES, RESOURCE_NAMES, type Game, type Luxury, type ResearchId, type TradeGood, type UnitId, TRADE_GOODS,
+  BUILDINGS, LUXURY_IDS, LUXURY_NAMES, RESEARCH, RESEARCH_BRANCHES, RESOURCE_NAMES, type Game, type Luxury, type ResearchId, type TradeGood, type UnitId, TRADE_GOODS,
 } from './engine'
 
 /** Nakliyeyle taşınabilen her mal: akçe, kereste ve lüks kaynaklar (ilim taşınmaz). */
@@ -340,21 +340,55 @@ export function colonyPalaceLevel(empire: Empire) {
   return Math.max(1, empire.cities.length - (capitalCity(empire).game.research.includes('genisleme') ? 1 : 0))
 }
 
-/** Haritadaki koloni uyarıları ile kurma komutu aynı koşulları kullanır. */
-export function colonyBlockers(empire: Empire): string[] {
-  if (empire.cities.length >= MAX_CITIES) return ['Şehir sınırına ulaştın.']
+/** The atlas and the founding command use the same current capital and fleet requirements. */
+export function colonyPreparation(empire: Empire): { blockers: string[]; next: string | null } {
+  if (empire.cities.length >= MAX_CITIES) return { blockers: ['Şehir sınırına ulaştın.'], next: null }
   const capital = capitalCity(empire).game
   const palaceNeed = colonyPalaceLevel(empire)
-  const missing: string[] = []
-  if (capital.buildings.saray < palaceNeed) missing.push(`Başkentte Saray ${palaceNeed}. seviye olmalı.`)
-  if (capital.buildings.liman < 1) missing.push('Başkentte Ticaret Limanı gerekli.')
+  const blockers: string[] = []
+  let next: string | null = null
+  const queued = (id: 'divan' | 'saray' | 'liman') => capital.queue.some(job => job.id === id)
+  const buildHint = (id: 'saray' | 'liman', level: number) => {
+    const prerequisite = BUILDINGS[id].needs
+    if (prerequisite?.id === 'divan' && capital.buildings.divan < prerequisite.level) {
+      return queued('divan') ? 'Başkentte Divanhane yükseltmesinin bitmesini bekle.'
+        : `Başkentte Divanhane’yi ${prerequisite.level}. seviyeye yükselt. Böylece ${BUILDINGS[id].name} açılır.`
+    }
+    if (queued(id)) return `Başkentte ${BUILDINGS[id].name} inşaatının bitmesini bekle.`
+    if (capital.buildings[id] === 0) return `Başkentte ${BUILDINGS[id].name} kur.`
+    return `Başkentte ${BUILDINGS[id].name} binasını ${level}. seviyeye yükselt.`
+  }
+  if (capital.buildings.saray < palaceNeed) {
+    blockers.push(`Başkentte Saray ${palaceNeed}. seviye olmalı.`)
+    next = buildHint('saray', palaceNeed)
+  }
+  if (capital.buildings.liman < 1) {
+    blockers.push('Başkentte Ticaret Limanı gerekli.')
+    next ??= buildHint('liman', 1)
+  }
   const idle = idleMerchants(empire)
-  if (idle < COLONY_SHIPS) missing.push(`Boş ticaret gemisi: ${idle}/${COLONY_SHIPS}.`)
+  if (idle < COLONY_SHIPS) {
+    blockers.push(`Boş ticaret gemisi: ${idle}/${COLONY_SHIPS}.`)
+    const owned = totalMerchants(empire)
+    next ??= owned < COLONY_SHIPS
+      ? `Ticaret Limanı’ndan ${COLONY_SHIPS - owned} ticaret gemisi al. Koloni için ${COLONY_SHIPS} boş gemi gerekiyor.`
+      : `Seferdeki ticaret gemilerinin dönmesini bekle. ${COLONY_SHIPS - idle} geminin daha boşa çıkması gerekiyor.`
+  }
+  const deficits: string[] = []
   for (const [resource, amount] of Object.entries(COLONY_COST) as [keyof typeof COLONY_COST, number][]) {
     const deficit = Math.ceil(amount - capital.resources[resource])
-    if (deficit > 0) missing.push(`Başkentte ${deficit} ${resource === 'gold' ? 'akçe' : 'kereste'} eksik.`)
+    if (deficit > 0) {
+      const shortage = `${deficit.toLocaleString('tr-TR')} ${resource === 'gold' ? 'akçe' : 'kereste'}`
+      blockers.push(`Başkentte ${deficit} ${resource === 'gold' ? 'akçe' : 'kereste'} eksik.`)
+      deficits.push(shortage)
+    }
   }
-  return missing
+  if (deficits.length) next ??= `Başkentte ${deficits.join(' ve ')} biriktir.`
+  return { blockers, next }
+}
+
+export function colonyBlockers(empire: Empire): string[] {
+  return colonyPreparation(empire).blockers
 }
 
 export function foundColony(source: Empire, islandId: IslandId, now: number, coastalSite?: string):

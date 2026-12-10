@@ -19,7 +19,7 @@ import { MapViewport, type MapCamera, type MapControls } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { MIRACLES } from '@/lib/game/engine'
-import { activeCity, colonyBlockers, COLONY_COST, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
+import { activeCity, colonyPreparation, COLONY_COST, COLONY_START_RESOURCES, type Empire } from '@/lib/game/empire'
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel } from '@/lib/game/rivals'
@@ -252,7 +252,9 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
   const plots = coastalPlotCounts(id, !!own)
   const chooseSite = !!plots && !own && !!onChooseCoastalSite
   const needsSite = chooseSite && (!coastalSite || !coast)
-  const blockers = own ? [] : colonyBlockers(empire)
+  const prep = own ? null : colonyPreparation(empire)
+  const blockers = prep?.blockers ?? []
+  const next = prep?.next ?? (!blockers.length && needsSite ? 'Haritada boş bir koloni yuvası seç.' : null)
   const rivals = RIVALS.filter(r => r.islandId === id)
   const travel = seaTravelMs(here.islandId, id, here.game)
   return <BottomSheet label={`${island.name} adası`} onClose={onClose} modeless mapFocus className="bp-atlas bp-royal map-inspection">
@@ -277,6 +279,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
           </select>
         </label> : coast && <p>Yerleşim: <strong>{coast.name}</strong></p>}
         <p>Koloni bedeli: <strong>{COLONY_COST.gold} akçe, {COLONY_COST.wood} kereste</strong> (başkentten)</p>
+        {next && <p className="atlas-colony-next"><strong>Sıradaki adım:</strong> {next}</p>}
         {blockers.length > 0 && <ul className="atlas-warning">{blockers.map(reason => <li key={reason}>{reason}</li>)}</ul>}
       </div>}
       <div className="batch-row">
