@@ -15,7 +15,7 @@
  */
 import {
   BUILDING_IDS, LUXURY_IDS, OBJECTIVES, QUEUE_LIMIT, RESEARCH_IDS, WORKER_IDS, advance, buildReason, execute, freePlotsFor, initialGame,
-  luxuryCost, merchantLimit, objectiveDone, researchReason, takesPlot, workerCapacity, type BuildingId, type Game,
+  luxuryCost, merchantLimit, objectiveDone, offlineProductionWindow, researchReason, takesPlot, workerCapacity, type BuildingId, type Game,
 } from './engine'
 
 export type Profile = 'aktif' | 'gunde3' | 'gunde1'
@@ -84,16 +84,33 @@ export function botTurn(source: Game, now: number): Game {
   return g
 }
 
-/** Gün sonu Divanhane seviyeleri (indeks 0 = 1. gün). */
-export function paceCurve(profile: Profile, days = 30): number[] {
-  let g = initialGame(0)
-  const out: number[] = []
-  for (let d = 0; d < days; d++) {
-    for (const t of loginTimes(profile, d)) g = botTurn(g, t)
-    g = advance(g, (d + 1) * DAY)
-    out.push(g.buildings.divan)
+export type PaceDay = { divan: number; gold: number; wood: number; hoursUncredited: number; divanBlock: string | null }
+
+/** Gün sonu okumaları oturum değildir: çevrimdışı Ambar sınırını yenilemez. */
+export function paceStudy(profile: Profile, days = 30): PaceDay[] {
+  let played = initialGame(0), cutoffLoss = 0
+  const out: PaceDay[] = []
+  for (let day = 0; day < days; day++) {
+    for (const t of loginTimes(profile, day)) {
+      cutoffLoss += t - offlineProductionWindow(played, t).cutoff
+      played = botTurn(played, t)
+    }
+    const end = (day + 1) * DAY
+    const snapshot = advance(played, end)
+    out.push({
+      divan: snapshot.buildings.divan,
+      gold: Math.floor(snapshot.resources.gold),
+      wood: Math.floor(snapshot.resources.wood),
+      hoursUncredited: (cutoffLoss + end - offlineProductionWindow(played, end).cutoff) / H,
+      divanBlock: buildReason(snapshot, 'divan'),
+    })
   }
   return out
+}
+
+/** Yalnız Divanhane eğrisi (indeks 0 = 1. gün). */
+export function paceCurve(profile: Profile, days = 30): number[] {
+  return paceStudy(profile, days).map(day => day.divan)
 }
 
 export const PACE_TARGETS: { level: number; day: number }[] = [{ level: 10, day: 2 }, { level: 15, day: 7 }, { level: 20, day: 30 }]
