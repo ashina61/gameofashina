@@ -233,3 +233,5 @@
 /* Zeytin's three closely stacked landmark rows use compact sprites so each
    named button remains reachable above and below its neighbours. */
 .island-view[data-island="zeytin"] .island-spot:not(.island-city) > img { height: 50px; }
+
+.island-map :is(.island-spot, .island-reserved)[aria-pressed="true"] { outline: 2px solid #ffe19d; outline-offset: 2px; border-radius: 5px; }

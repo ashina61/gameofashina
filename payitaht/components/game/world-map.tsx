@@ -172,7 +172,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
             ? [...new Set(diplomacy.map(r => r.summary))].join(' · ') || 'Rakip yok' : ''
           const active = i.id === sel
           const plots = coastalPlotCounts(i.id, !!mine)
-          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '') + (display ? ' · ' + display : '')} aria-pressed={active}
+          return <g key={i.id} className="wm-island" role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${i.name} [${i.x}:${i.y}]`} aria-description={i.specialty + ' yatağı' + (plots ? ` · ${plots.vacant}/${plots.total} boş yuva` : '') + (display ? ' · ' + display : '')} aria-pressed={active}
             onClick={() => { setActivityId(null); setClusterIds([]); pickIsland(i.id) }} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setActivityId(null); setClusterIds([]); pickIsland(i.id) } }}>
             <rect x={cx - 50} y={cy - 45} width="100" height="112" fill="transparent" />
             <ellipse cx={cx} cy={cy} rx="44" ry="44" className="wm-focus-ring" fill="none" aria-hidden="true" />
@@ -190,7 +190,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
           </g>
         })}
         {singles.map(({ a, x, y }) => <g key={a.id}>
-          <g className={`wm-activity wm-motion-${a.kind} ${a.kind === 'cargo' ? 'wm-ship' : a.kind === 'war' ? 'wm-war-mark' : ''}`} role="button" tabIndex={0} aria-label={`${MOTION_KIND[a.kind]}: ${a.title}: ${a.detail}`} aria-pressed={activityId === a.id}
+          <g className={`wm-activity wm-motion-${a.kind} ${a.kind === 'cargo' ? 'wm-ship' : a.kind === 'war' ? 'wm-war-mark' : ''}`} role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${MOTION_KIND[a.kind]}: ${a.title}: ${a.detail}`} aria-pressed={activityId === a.id}
             transform={`translate(${x} ${y})`}
             onClick={() => inspectActivity(a.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectActivity(a.id) } }}>
             <circle r="24" fill="#12313a" fillOpacity=".92" stroke={activityId === a.id ? '#fff2bf' : '#c9ab6e'} strokeWidth="2" />
@@ -199,7 +199,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         </g>)}
         {clusters.map(({ anchor, position, members }) => <g key={anchor.id}>
           {(anchor.x !== position.x || anchor.y !== position.y) && <path d={`M${anchor.x} ${anchor.y} L${position.x} ${position.y}`} stroke="#ffe3a6" strokeWidth="1.5" strokeDasharray="2 4" pointerEvents="none" aria-hidden="true" />}
-          <g className="wm-activity wm-traffic-cluster" role="button" tabIndex={0} aria-label={`${members.length} deniz hareketini göster`}
+          <g className="wm-activity wm-traffic-cluster" role="button" tabIndex={0} aria-haspopup="dialog" aria-label={`${members.length} deniz hareketini göster`}
             aria-pressed={members.some(a => clusterIds.includes(a.id) || a.id === activityId)} transform={`translate(${position.x} ${position.y})`}
             onClick={() => inspectCluster(members)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectCluster(members) } }}>
             <circle r="24" fill="#173540" stroke="#f4d48b" strokeWidth="2" />
@@ -210,7 +210,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
     </MapViewport>
     <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{motionKinds.map(kind => <span key={kind}><i className={`wm-motion-key is-${kind}`} aria-hidden="true" />{MOTION_KIND[kind]}</span>)}</div>
     {!sel && !activity && !clusterIds.length && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
-    {clusterIds.length > 0 && <BottomSheet label="Deniz hareketleri" onClose={() => setClusterIds([])} modeless className="bp-atlas bp-royal map-inspection">
+    {clusterIds.length > 0 && <BottomSheet label="Deniz hareketleri" onClose={() => setClusterIds([])} modeless mapFocus className="bp-atlas bp-royal map-inspection">
       <header className="bp-bar"><div className="bp-title"><h1>Deniz hareketleri · {inspectedCluster.length}</h1></div><button className="bp-back bp-close" onClick={() => setClusterIds([])} aria-label={t.action.close}><X /></button></header>
       <div className="bp-scroll wm-sheet wm-traffic-list">
         {inspectedCluster.length === 0 && <p>Bu hareketler tamamlandı.</p>}
@@ -219,7 +219,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         </button>)}
       </div>
     </BottomSheet>}
-    {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless className="bp-atlas bp-royal map-inspection">
+    {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless mapFocus className="bp-atlas bp-royal map-inspection">
       <header className="bp-bar"><div className="bp-title"><h1>{activity.kind === 'cargo' ? 'Ticaret filosu' : activity.kind === 'war' ? 'Ada savaşı' : 'Sefer hareketi'}</h1></div><button className="bp-back bp-close" onClick={() => setActivityId(null)} aria-label={t.action.close}><X /></button></header>
       <div className="bp-scroll wm-sheet"><h2>{activity.title}</h2><p>{activity.detail}</p>
         {activity.eta !== undefined && <p role="timer">Varışa {Math.max(1, Math.ceil((activity.eta - now) / 60_000))} dk</p>}
@@ -250,7 +250,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
   const blockers = own ? [] : colonyBlockers(empire)
   const rivals = RIVALS.filter(r => r.islandId === id)
   const travel = seaTravelMs(here.islandId, id, here.game)
-  return <BottomSheet label={`${island.name} adası`} onClose={onClose} modeless className="bp-atlas bp-royal map-inspection">
+  return <BottomSheet label={`${island.name} adası`} onClose={onClose} modeless mapFocus className="bp-atlas bp-royal map-inspection">
     <header className="bp-bar">
       <div className="bp-title"><h1>{context ?? island.name}</h1><small>[{island.x}:{island.y}] · {island.specialty} yatağı · Harika: {MIRACLES[island.wonder].wonder}</small></div>
       <button type="button" className="bp-back bp-close" onClick={onClose} aria-label={t.action.close}><X /></button>

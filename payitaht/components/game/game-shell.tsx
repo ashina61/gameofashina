@@ -275,10 +275,14 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     setBuildingReturn({ id, panel: target })
   }
   function visitCity(id: string) {
+    const mapKeyboard = document.activeElement?.matches('.island-city:focus-visible, .map-inspection button:focus-visible')
     const error = selectCity(id)
     if (error) { say.no(error); return }
     setBuildingReturn(null); setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
     setAtlasOrigin(null); setAtlasSelection(null); setView('city'); setViewIsland(null)
+    if (mapKeyboard) requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-nav="city"]')?.focus({ preventScroll: true })
+    })
   }
   function openIslandResource(target: 'island' | 'forest', cityId?: string) {
     if (cityId) {

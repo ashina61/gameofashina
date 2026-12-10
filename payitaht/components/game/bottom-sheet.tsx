@@ -8,14 +8,35 @@
  */
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 
-export function BottomSheet({ label, onClose, children, modeless = false, className = '' }: { label: string; onClose: () => void; children: ReactNode; modeless?: boolean; className?: string }) {
+export function BottomSheet({ label, onClose, children, modeless = false, mapFocus = false, className = '' }: { label: string; onClose: () => void; children: ReactNode; modeless?: boolean; mapFocus?: boolean; className?: string }) {
   const [drag, setDrag] = useState(0)
   const start = useRef<number | null>(null)
+  const sheet = useRef<HTMLDivElement>(null)
+  // Move keyboard focus into a map inspector without moving its scrollable map.
+  // Touch keeps its existing modeless interaction.
   useEffect(() => {
-    const key = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const from = document.activeElement
+    const panel = sheet.current
+    if (!mapFocus || !panel || !(from instanceof HTMLElement || from instanceof SVGElement) ||
+      !from.matches('.map-viewport [aria-haspopup="dialog"]:focus-visible')) return
+    const frame = requestAnimationFrame(() => panel.querySelector<HTMLElement>('.bp-close')?.focus({ preventScroll: true }))
+    return () => {
+      cancelAnimationFrame(frame)
+      requestAnimationFrame(() => {
+        if (from.isConnected && document.activeElement === document.body &&
+          !document.querySelector('[data-map-focus="true"]')) from.focus({ preventScroll: true })
+      })
+    }
+  }, [mapFocus])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const dialogs = document.querySelectorAll('.bp[role="dialog"]')
+      if (!mapFocus || dialogs[dialogs.length - 1] === sheet.current) onClose()
+    }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [onClose])
+  }, [onClose, mapFocus])
   const down = (e: PointerEvent<HTMLDivElement>) => {
     // Yalnız tutamaç/başlık şeridinden sürüklenir; içerideki düğmeler etkilenmez.
     const t = e.target as HTMLElement
@@ -32,7 +53,7 @@ export function BottomSheet({ label, onClose, children, modeless = false, classN
   }
   return <>
     {!modeless && <div className="sheet-backdrop" onClick={onClose} aria-hidden="true" />}
-    <div className={`bp bp-sheet ${modeless ? 'is-modeless' : ''} ${className}`} role="dialog" aria-modal={!modeless} aria-label={label}
+    <div ref={sheet} data-map-focus={mapFocus || undefined} className={`bp bp-sheet ${modeless ? 'is-modeless' : ''} ${className}`} role="dialog" aria-modal={!modeless} aria-label={label}
       style={drag ? { transform: `translateY(${drag}px)`, transition: 'none' } : undefined}>
       <div className="sheet-grip" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <span className="sheet-handle" aria-hidden="true" />

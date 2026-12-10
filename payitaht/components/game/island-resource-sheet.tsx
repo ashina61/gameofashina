@@ -19,7 +19,7 @@ export function IslandResourceSheet({ empire, islandId, resource, onClose, onMan
   const mine = resource === 'mine'
   const name = mine ? islandDepositName(islandId, LUXURY_NAMES[island.luxury]) : 'Ada ormanı'
   const game = city?.game
-  return <BottomSheet label={name} onClose={onClose} modeless className="bp-atlas bp-royal map-inspection">
+  return <BottomSheet label={name} onClose={onClose} modeless mapFocus className="bp-atlas bp-royal map-inspection">
     <header className="bp-bar">
       <div className="bp-title"><h1>{name}</h1></div>
       <button type="button" className="bp-back bp-close" onClick={onClose} aria-label={t.action.close}><X /></button>

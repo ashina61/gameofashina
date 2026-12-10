@@ -88,7 +88,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
           <strong>{LUXURY_NAMES[island.luxury]} yatağı</strong>
           <span>{home ? 'Buradasın' : '~' + seaMinutes + ' dk deniz yolu'}</span>
         </small></label>
-      <GameButton size="sm" variant="outline" onClick={onReports}><ScrollText aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Raporlar{unread > 0 ? ` · ${unread}` : ''}</span></GameButton>
+      <GameButton size="sm" variant="outline" aria-haspopup="dialog" onClick={onReports}><ScrollText aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Raporlar{unread > 0 ? ` · ${unread}` : ''}</span></GameButton>
     </div>
     <MapLayerControl value={layer} onChange={setLayer} />
     <MapViewport key={island.id} width={layout.size[0]} height={mapHeight} fitContain openingScale={paintedLandmarks ? 1.08 : 1} className="island-map-viewport">
@@ -98,25 +98,26 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         <img src={cityBuildingImage('divan', city.game.buildings.divan)} alt="" />
         <span className="island-label"><Crown aria-hidden="true" /><strong>{city.name}</strong><small>{layer !== 'base' ? 'Senin şehrin' : home ? `Divanhane ${city.game.buildings.divan}` : 'Senin şehrin · Dokun ve aç'}</small></span>
       </button>}
-      <button className="island-spot island-mine" data-painted-landmark={paintedLandmarks ? "mine" : undefined} style={place('mine')} aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={depositName}>
+      <button className="island-spot island-mine" data-painted-landmark={paintedLandmarks ? "mine" : undefined} style={place('mine')} aria-haspopup="dialog" aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={depositName}>
         {!paintedLandmarks && <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />}
         <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{depositName}</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
       </button>
       {npcs.map(npc => {
         const state = npcState(empire, npc.id)
         const active = missions.filter(m => m.npcId === npc.id)
-        return <button key={npc.id} className="island-spot island-npc" data-painted-landmark={paintedLandmarks ? npc.kind : undefined} data-guide={`npc-${npc.kind}`} style={place(npc.kind)} onClick={() => { setResource(null); setInspection(null); onNpc(npc.id) }}
+        return <button key={npc.id} className="island-spot island-npc" aria-haspopup="dialog" data-painted-landmark={paintedLandmarks ? npc.kind : undefined} data-guide={`npc-${npc.kind}`} style={place(npc.kind)} onClick={() => { setResource(null); setInspection(null); onNpc(npc.id) }}
           aria-label={`${npc.name}, ${NPC_KINDS[npc.kind].name}, seviye ${state.level}`}>
           {!paintedLandmarks && <img src={asset(`/images/game/buildings/npc-${npc.kind}.webp`)} alt="" />}
           <span className="island-label"><strong>{npc.name}</strong><small>{layer !== 'base' ? 'Bağımsız yerleşim' : `${NPC_KINDS[npc.kind].name} · Sv. ${state.level}`}</small></span>
           {active.map(m => <span key={m.id}>{missionTag(m)}</span>)}
         </button>
       })}
-      {<button className="island-spot island-forest" data-painted-landmark={paintedLandmarks ? "forest" : undefined} style={place('forest')} aria-pressed={resource === 'forest'} onClick={() => { setInspection(null); if(home)onForest(); else setResource('forest') }} aria-label={city ? `Ada ormanı, seviye ${city.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
+      {<button className="island-spot island-forest" data-painted-landmark={paintedLandmarks ? "forest" : undefined} style={place('forest')} aria-haspopup="dialog" aria-pressed={resource === 'forest'} onClick={() => { setInspection(null); if(home)onForest(); else setResource('forest') }} aria-label={city ? `Ada ormanı, seviye ${city.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
         {!paintedLandmarks && <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />}
         <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
-      {reserved.map((site, i) => city && coast?.id === site.id ? null : <button type="button" onClick={() => {
+      {reserved.map((site, i) => city && coast?.id === site.id ? null : <button type="button" aria-haspopup="dialog"
+        aria-pressed={city ? inspection === (site.name ?? `Yerleşim bölgesi ${i + 1}`) : undefined} onClick={() => {
         setResource(null)
         if (city) setInspection(site.name ?? `Yerleşim bölgesi ${i + 1}`)
         else onColony(island.id, site.name ? site.id : undefined)
@@ -129,7 +130,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
         const rel = empire.world?.rivals[r.id]?.relation ?? 0
         const tags = missions.filter(m => m.npcId === r.id)
         const diplomacy = mapDiplomacy(empire, r.id)
-        return <button key={r.id} className="island-spot island-rival" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => { setResource(null); setInspection(null); onNpc(r.id) }}
+        return <button key={r.id} className="island-spot island-rival" aria-haspopup="dialog" style={place(i === 0 ? 'rakip1' : 'rakip2')} onClick={() => { setResource(null); setInspection(null); onNpc(r.id) }}
           aria-label={`${r.city}, ${r.ruler}, yapay rakip, seviye ${level}`} aria-description={layer === 'diplomacy' ? diplomacy.detail : undefined}>
           <img src={cityBuildingImage('divan', Math.min(30, level * 2))} alt="" />
           <span className={`island-label rival-label ${rel >= 0 ? 'rival-friend' : 'rival-foe'}`}><span className="island-kind-mark" aria-hidden="true" /><strong>{r.city}</strong><small data-relation={layer === 'diplomacy' ? diplomacy.tone : undefined}>{layer === 'diplomacy' ? diplomacy.summary : layer === 'ownership' ? 'Yapay rakip' : `${r.ruler} · YZ · Sv. ${level}`}</small></span>
