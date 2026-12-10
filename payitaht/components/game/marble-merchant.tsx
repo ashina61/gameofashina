@@ -1,5 +1,5 @@
 'use client'
-import { cost, type Command, type Game } from '@/lib/game/engine'
+import { cost, divanSupplyBlocker, type Command, type Game } from '@/lib/game/engine'
 import { materialForecast } from '@/lib/game/material-forecast'
 import { Box } from './building-page'
 import { GameButton } from './game-button'
@@ -8,6 +8,8 @@ const num = (n: number) => Math.floor(n).toLocaleString('tr-TR')
 
 /** A focused path from Divanhane. Opening the quote never executes a trade. */
 export function MarbleMerchant({ game, onCommand }: { game: Game; onCommand: (c: Command) => void }) {
+  const blocker = divanSupplyBlocker(game)
+  if (blocker) return <Box title="Divanhane’ye mermer"><p className="commerce-note">{blocker}</p></Box>
   const f = materialForecast(game, 'divan', 'mermer')
   const canBuy = game.buildings.carsi > 0 && f.fits && f.affordable > 0
   return <Box title="Divanhane’ye mermer">

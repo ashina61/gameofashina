@@ -5,7 +5,7 @@ import { isRoadCell } from '../layout'
 import { ANARCHY_MS, BUILDING_IDS, type BuildingId, COAST_FACING_IDS, type CoastBuildingId, type CoastFacing, FOREST_MAX_LEVEL, GOVERNMENTS, GOVERNMENT_COOLDOWN_MS, GOVERNMENT_IDS, type Game, type Good, type GovernmentId, LUXURY_IDS, LUXURY_NAMES, type Luxury, MIRACLES, PLOTS, MIRACLE_COOLDOWN_MS, RESEARCH_BRANCHES, RESOURCE_IDS, type ResearchBranch, TRADE_GOODS, type ResearchId, WONDER_MAX, WORKER_IDS, type WorkerId, forestUpgradeCost, governmentCost, miracleCost, miracleMinutes, takesPlot, wonderCost, zoneOf } from './types'
 import { BUILDINGS, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
 import { GOOD_NAMES, MINE_MAX_LEVEL, addGood, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, duration, exchangeLimit, exchangeRate, futureCost, futureReason, goodAmount, logEvent, luxuryCost, maxPopulation, merchantBuyPrice, merchantLimit, merchantSellPrice, mineUpgradeCost, payLuxury, population, rates, soldiers, unitLuxuryCost, upgradeCost, upgradeReason, workerCapacity } from './economy'
-import { advance, buildReason, freePlotsFor, ISLET_BUILDING, objectiveDone, recruitReason, researchReason, unitCost, unitDuration } from './rules'
+import { advance, buildReason, divanSupplyBlocker, freePlotsFor, ISLET_BUILDING, objectiveDone, recruitReason, researchReason, unitCost, unitDuration } from './rules'
 
 export type Command =
   | { type: 'build'; id: BuildingId; plot?: number }
@@ -161,6 +161,8 @@ export function execute(source: Game, command: Command, now: number): { game: Ga
     if (command.side === 'buy') {
       const price = Math.ceil(amount * merchantBuyPrice(g))
       if (command.reserveDivan) {
+        const blocker = divanSupplyBlocker(g)
+        if (blocker) return { game: g, error: blocker }
         const required = luxuryCost(g, 'divan').mermer ?? 0
         const missing = Math.max(0, Math.ceil(required - g.luxury.mermer))
         if (command.id !== 'mermer' || required > capacity(g) || amount > missing) return { game: g, error: 'Mermer ihtiyacı değişti. Teklifi yeniden kontrol et.' }

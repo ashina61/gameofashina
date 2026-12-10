@@ -74,3 +74,32 @@ test('a confirmed Divanhane merchant order rechecks current stock and reserved a
   assert.match(execute(g, { ...order, id:'kahve' }, 0).error ?? '', /ihtiyacı değişti/)
   assert.equal(execute(g, { ...order, id:'kahve', reserveDivan:false }, 0).error, undefined)
 })
+
+test('a stale protected quote cannot buy after Divanhane is queued or capped', () => {
+  const g = initialGame(0)
+  g.buildings.divan = 18
+  g.buildings.ambar = 16
+  g.buildings.carsi = 2
+  const needed = cost(g, 'divan')
+  g.resources.gold = 2 * needed.gold + 600
+  g.resources.wood = needed.wood
+  g.luxury.mermer = luxuryCost(g, 'divan').mermer!
+  const queued = execute(g, { type: 'build', id: 'divan' }, 0)
+  assert.equal(queued.error, undefined)
+  const order = { type: 'trade', id: 'mermer', side: 'buy', amount: 100, reserveDivan: true } as const
+  const stale = execute(queued.game, order, 0)
+  assert.match(stale.error ?? '', /inşaat sırasında/)
+  assert.deepEqual(stale.game, queued.game)
+  assert.equal(execute(queued.game, { ...order, reserveDivan: false }, 0).error, undefined)
+
+  const capped = initialGame(0)
+  capped.buildings.divan = 32
+  capped.buildings.ambar = 32
+  capped.buildings.carsi = 2
+  capped.resources.gold = cost(capped, 'divan').gold + 600
+  assert.equal(materialForecast(capped, 'divan', 'mermer').affordable, 100)
+  const max = execute(capped, order, 0)
+  assert.match(max.error ?? '', /en yüksek seviyede/)
+  assert.deepEqual(max.game, capped)
+  assert.equal(execute(capped, { ...order, reserveDivan: false }, 0).error, undefined)
+})

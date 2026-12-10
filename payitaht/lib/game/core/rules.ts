@@ -169,6 +169,13 @@ export const MAX_LEVEL: Record<BuildingId, number> = {
   ticaret_merkezi: 32, harita_arsivi: 32, valilik: 32, korsan_kalesi: 32, kara_pazar: 32, siginak: 32, tekke: 32, mabet: 32, karagoz: 32,
 }
 
+/** A focused quote is for the next real Divanhane upgrade, not a future tier. */
+export function divanSupplyBlocker(game: Game): string | null {
+  if (game.buildings.divan >= MAX_LEVEL.divan) return 'Divanhane en yüksek seviyede.'
+  if (game.queue.some(job => job.id === 'divan')) return 'Divanhane yükseltmesi zaten inşaat sırasında.'
+  return null
+}
+
 export function requiredLocalProduction(id: BuildingId): Luxury | undefined {
   return (LOCAL_PRODUCTION_RESOURCE as Partial<Record<BuildingId, Luxury>>)[id]
 }
