@@ -22,11 +22,13 @@ import { activeCity, colonyBlockers, COLONY_COST, COLONY_START_RESOURCES, type E
 import { ISLANDS, type IslandId } from '@/lib/game/islands'
 import { seaTravelMs } from '@/lib/game/expeditions'
 import { RIVALS, rivalLevel } from '@/lib/game/rivals'
-import { atlasActivities, atlasRoute } from '@/lib/game/atlas-activity'
+import { atlasActivities, atlasRoute, type AtlasActivity } from '@/lib/game/atlas-activity'
 import { rivalWarLine } from './ai-panels'
 import { t } from '@/lib/i18n/tr'
 
 const LUX_TINT: Record<string, string> = { kahve: '#7b9a5b', mermer: '#c5b99b', kristal: '#8eb0b2', kukurt: '#bca35d' }
+const MOTION_KIND: Record<AtlasActivity['kind'], string> = { cargo: 'Ticaret', army: 'Askerî sefer', war: 'Ada savaşı' }
+const MOTION_ORDER = ['cargo', 'army', 'war'] as const
 const U = 44 // bir koordinat birimi (px, viewBox içinde)
 const clock = (ms: number) => { const m = Math.round(ms / 60_000); return m >= 60 ? `${Math.floor(m / 60)} sa ${m % 60} dk` : `${m} dk` }
 
@@ -50,6 +52,13 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
   const at = (id: IslandId) => { const i = ISLANDS.find(x => x.id === id)!; return { x: (i.x + 0.75) * U, y: (i.y + 0.75) * U } }
   const [activityId, setActivityId] = useState<string | null>(null)
   const activities = atlasActivities(empire, now)
+  const motionKinds = MOTION_ORDER.filter(kind => activities.some(a => a.kind === kind))
+  // Use a consistent bend per category regardless of sailing direction.
+  const motionRoutes = activities.map(a => {
+    const side = a.from < a.to ? 1 : -1
+    const bend = a.kind === 'cargo' ? .31 : a.kind === 'army' ? -.27 : .06
+    return { a, route: atlasRoute(a.from, a.to, a.progress, U, side * bend), same: a.from === a.to }
+  })
   const activity = activities.find(a => a.id === activityId)
   useImperativeHandle(backRef, () => () => {
     if (activity) { setActivityId(null); return true }
@@ -95,7 +104,9 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
     {activities.length > 0 && <label className="atlas-activity-picker">Hareketler
       <select aria-label="Harita hareketleri" value={activity?.id ?? ''} onChange={e => e.target.value ? inspectActivity(e.target.value) : setActivityId(null)}>
         <option value="">{activities.length} sefer ve ticaret hareketi</option>
-        {activities.map(a => <option key={a.id} value={a.id}>{a.title} · {a.detail}</option>)}
+        {motionKinds.map(kind => <optgroup key={kind} label={MOTION_KIND[kind]}>
+          {activities.filter(a => a.kind === kind).map(a => <option key={a.id} value={a.id}>{a.title} · {a.detail}</option>)}
+        </optgroup>)}
       </select>
     </label>}
     <MapLayerControl value={layer} onChange={setLayer} />
@@ -116,6 +127,8 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
         <g className="wm-compass" transform={`translate(${W - 38} 36)`} aria-hidden="true"><circle r="18" fill="#102e38" fillOpacity=".45" stroke="#c8b57c" strokeOpacity=".7" /><path d="M0 -13 L3 -3 13 0 3 3 0 13 -3 3 -13 0 -3 -3Z" fill="#d7c58e" /><circle r="2.5" fill="#713b24" /><text y="-22">K</text></g>
         {/* Kendi şehirlerin arasındaki deniz yolları */}
         {routes.map(t => {
+          // The itinerary is more useful than the idle connection on this lane.
+          if (motionRoutes.some(({ a }) => (a.from === home.id && a.to === t.id) || (a.to === home.id && a.from === t.id))) return null
           // Kavisli deniz yolu: ortası hafif yana kayar, ucunda ok; altında koyu gölge çizgisi.
           const x0 = (home.x + 0.75) * U, y0 = (home.y + 0.75) * U, x1 = (t.x + 0.75) * U, y1 = (t.y + 0.75) * U
           const mx = (x0 + x1) / 2 - (y1 - y0) * 0.18, my = (y0 + y1) / 2 + (x1 - x0) * 0.18
@@ -129,6 +142,7 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
           <path d={['M',origin.x,origin.y,'L',preview.x,preview.y].join(' ')} fill="none" stroke="#0e2a33" strokeWidth="5" />
           <path d={['M',origin.x,origin.y,'L',preview.x,preview.y].join(' ')} fill="none" stroke="#fde59c" strokeWidth="2.4" strokeDasharray="3 6" />
         </g>}
+        {motionRoutes.filter(({ same }) => !same).map(({ a, route }) => <path key={a.id} className={`wm-motion-path is-${a.kind}${activityId === a.id ? ' is-selected' : ''}`} d={route.path} aria-hidden="true" />)}
         {ISLANDS.map(i => {
           const cx = (i.x + 0.75) * U, cy = (i.y + 0.75) * U
           const mine = empire.cities.find(c => c.islandId === i.id)
@@ -157,22 +171,17 @@ export function WorldMap({ backRef, empire, now, initial, onSelectCity, onColoni
             <text x={cx} y={cy + 65} className="wm-resource-label" textAnchor="middle" aria-hidden="true">{display || (plots ? `${i.specialty} · ${plots.vacant} boş` : i.specialty)}</text>
           </g>
         })}
-        {activities.map(a => {
-          const route = atlasRoute(a.from, a.to, a.progress)
-          const same = a.from === a.to
-          return <g key={a.id}>
-            {!same && <path className={a.kind === 'war' ? 'wm-war-line' : undefined} d={route.path} fill="none" stroke={a.kind === 'cargo' ? '#dbc887' : '#df9274'} strokeWidth="1.5" strokeDasharray="4 7" opacity=".7" pointerEvents="none" />}
-            <g className={`wm-activity ${a.kind === 'cargo' ? 'wm-ship' : 'wm-war-mark'}`} role="button" tabIndex={0} aria-label={`${a.title}: ${a.detail}`} aria-pressed={activityId === a.id}
-              transform={`translate(${route.x + (same ? 40 : 0)} ${route.y - (same ? 35 : 0)})`}
-              onClick={() => inspectActivity(a.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectActivity(a.id) } }}>
-              <circle r="24" fill="#12313a" fillOpacity=".92" stroke={activityId === a.id ? '#fff2bf' : '#c9ab6e'} strokeWidth="2" />
-              {a.kind === 'cargo' ? <image href={asset('/images/game/ships/ship-a.webp')} x="-18" y="-21" width="36" height="40" /> : <path d="M-10 -10 L10 10 M10 -10 L-10 10 M-13 5 L-5 13 M5 13 L13 5" stroke="#fff0cb" strokeWidth="3" fill="none" />}
-            </g>
+        {motionRoutes.map(({ a, route, same }) => <g key={a.id}>
+          <g className={`wm-activity wm-motion-${a.kind} ${a.kind === 'cargo' ? 'wm-ship' : a.kind === 'war' ? 'wm-war-mark' : ''}`} role="button" tabIndex={0} aria-label={`${MOTION_KIND[a.kind]}: ${a.title}: ${a.detail}`} aria-pressed={activityId === a.id}
+            transform={`translate(${route.x + (same ? 40 : 0)} ${route.y - (same ? 35 : 0)})`}
+            onClick={() => inspectActivity(a.id)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); inspectActivity(a.id) } }}>
+            <circle r="24" fill="#12313a" fillOpacity=".92" stroke={activityId === a.id ? '#fff2bf' : '#c9ab6e'} strokeWidth="2" />
+            {a.kind === 'cargo' ? <image href={asset('/images/game/ships/ship-a.webp')} x="-18" y="-21" width="36" height="40" /> : <path d={a.kind === 'army' ? 'M0 -13 L11 -9 V-1 Q11 7 0 13 Q-11 7 -11 -1 V-9Z M0 -7 V7 M-5 0 H5' : 'M-10 -10 L10 10 M10 -10 L-10 10 M-13 5 L-5 13 M5 13 L13 5'} stroke="#fff0cb" strokeWidth="2.5" fill="none" />}
           </g>
-        })}
+        </g>)}
       </svg>
     </MapViewport>
-    <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{activities.some(a => a.kind === 'war') && <span><i className="wm-dot wm-war" />Savaş</span>}</div>
+    <div className="wm-legend" aria-label="Harita işaretleri"><span><i className="wm-dot wm-you" />Şehrin</span><span><i className="wm-dot wm-rival" />Yapay rakip</span>{preview && <span className="wm-preview-key">Tahmini rota</span>}{motionKinds.map(kind => <span key={kind}><i className={`wm-motion-key is-${kind}`} aria-hidden="true" />{MOTION_KIND[kind]}</span>)}</div>
     {!sel && !activity && <p className="wm-tip">Adaya dokun · haritayı sürükle</p>}
     {activity && <BottomSheet label="Harita hareketi" onClose={() => setActivityId(null)} modeless className="bp-atlas bp-royal map-inspection">
       <header className="bp-bar"><div className="bp-title"><h1>{activity.kind === 'cargo' ? 'Ticaret filosu' : activity.kind === 'war' ? 'Ada savaşı' : 'Sefer hareketi'}</h1></div><button className="bp-back bp-close" onClick={() => setActivityId(null)} aria-label={t.action.close}><X /></button></header>

@@ -88,6 +88,9 @@ for(const width of [360,390,430]){
 
  e.cities[1].game.mine.specialty='kahve';e.cities[1].game.mine.level=3;e.cities[1].game.mine.miners=0;
  e.shipments.push({id:'audit-cargo',from:e.cities[0].id,to:'city-2',resource:'wood',amount:100,ships:1,eta:now+Math.max(300_000,shipmentDuration(e,'city-2',100)/2)});
+ const { NPC_SETTLEMENTS } = require('../lib/game/expeditions.ts');
+ const zeytinTarget=NPC_SETTLEMENTS.find(n=>n.islandId==='zeytin');
+ e.missions=[{id:'audit-army',cityId:e.cities[0].id,npcId:zeytinTarget.id,kind:'raid',units:{mizrakci:5},departAt:now-300_000,arriveAt:now+300_000,returnAt:now+900_000,resolved:false,loot:{gold:0,wood:0}}];
  parseEmpire(JSON.stringify(e));
  const c=await b.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'});await skipGuide(c);await c.addInitScript(()=>localStorage.setItem('payitaht-qa','1'));
  const p=await c.newPage(),errors=[];await seedSave(p,e);p.setDefaultTimeout(15000);p.on('pageerror',x=>errors.push(x.message));
@@ -123,7 +126,23 @@ for(const width of [360,390,430]){
  await worldView.getByLabel('Ada seç',{exact:true}).selectOption('sahil');
  await back(p);
 
- const marker=p.locator('.wm-activity').first();const hit=await marker.boundingBox();await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);const activityDialog=p.getByRole('dialog',{name:'Harita hareketi',exact:true});await activityDialog.waitFor();await activityDialog.getByText('100 Kereste',{exact:false}).waitFor();
+ const tradePath=worldView.locator('.wm-motion-path.is-cargo'), armyPath=worldView.locator('.wm-motion-path.is-army');
+ assert.notEqual(await tradePath.getAttribute('d'),await armyPath.getAttribute('d'),'same-endpoint routes have separate tracks');
+ assert.equal(await worldView.locator('.wm-route').count(),0,'idle connector does not compete with active lanes');
+ assert.equal(await tradePath.evaluate(el=>getComputedStyle(el).strokeDasharray),'none');
+ assert.notEqual(await armyPath.evaluate(el=>getComputedStyle(el).strokeDasharray),'none');
+ const routeLegend=worldView.locator('.wm-legend');
+ await routeLegend.getByText('Ticaret',{exact:true}).waitFor();
+ await routeLegend.getByText('Askerî sefer',{exact:true}).waitFor();
+ const motionPicker=worldView.getByLabel('Harita hareketleri',{exact:true});
+ assert.equal(await motionPicker.locator('optgroup[label="Askerî sefer"] option').count(),1);
+ await motionPicker.selectOption('mission:audit-army');
+ const battleSheet=p.getByRole('dialog',{name:'Harita hareketi',exact:true});
+ await battleSheet.getByRole('heading',{name:'Sefer hareketi',exact:true}).waitFor();
+ await battleSheet.getByRole('button',{name:'Sefer defteri',exact:true}).waitFor();
+ await back(p);await battleSheet.waitFor({state:'hidden'});
+ if(width===390) await p.screenshot({path:`${root}/ayri-rotalar-390.png`});
+ const marker=p.locator('.wm-activity.wm-motion-cargo').first();const hit=await marker.boundingBox();await p.touchscreen.tap(hit.x+hit.width/2,hit.y+hit.height/2);const activityDialog=p.getByRole('dialog',{name:'Harita hareketi',exact:true});await activityDialog.waitFor();await activityDialog.getByText('100 Kereste',{exact:false}).waitFor();
  await p.waitForTimeout(300);await p.screenshot({path:`${root}/shipment-${width}.png`});
  await back(p);await activityDialog.waitFor({state:'hidden'});assert.equal(await p.locator('.world-map').isVisible(),true);
  await p.locator('.world-map').getByRole('button',{name:'Haritayı yakınlaştır',exact:true}).tap();

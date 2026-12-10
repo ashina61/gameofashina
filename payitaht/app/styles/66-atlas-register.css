@@ -175,3 +175,13 @@
 .map-layer-summary ul { margin:0; padding-inline-start:18px; }
 .island-label small[data-relation="friendly"] { color:#cef5ad; }
 .island-label small[data-relation="tense"] { color:#ffd3b7; }
+
+/* Route kinds read in monochrome as well: solid, dashed and dotted. */
+.wm-motion-path { fill: none; stroke: #f5dc8c; stroke-width: 2.5; stroke-linecap: round; opacity: .86; pointer-events: none; vector-effect: non-scaling-stroke; }
+.wm-motion-path.is-army { stroke: #ffb393; stroke-dasharray: 8 6; }
+.wm-motion-path.is-war { stroke: #ffadba; stroke-dasharray: 1 5; }
+.wm-motion-path.is-selected { opacity: 1; stroke-width: 3.5; }
+.wm-motion-key { width: 16px; border-top: 2px solid #f5dc8c; }
+.wm-motion-key.is-army { border-top: 2px dashed #ffb393; }
+.wm-motion-key.is-war { border-top: 2px dotted #ffadba; }
+.wm-motion-army > circle { fill: #542d29; }

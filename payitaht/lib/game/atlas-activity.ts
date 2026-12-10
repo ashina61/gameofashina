@@ -54,10 +54,10 @@ export function atlasActivities(empire: Empire, now: number): AtlasActivity[] {
 }
 
 /** Markers and their visible route use the same quadratic curve. */
-export function atlasRoute(from: IslandId, to: IslandId, progress: number, unit = 44) {
+export function atlasRoute(from: IslandId, to: IslandId, progress: number, unit = 44, bend = .18) {
   const a = ISLANDS.find(i => i.id === from)!, b = ISLANDS.find(i => i.id === to)!
   const p = { x: (a.x + .75) * unit, y: (a.y + .75) * unit }, q = { x: (b.x + .75) * unit, y: (b.y + .75) * unit }
-  const m = { x: (p.x + q.x) / 2 - (q.y - p.y) * .18, y: (p.y + q.y) / 2 + (q.x - p.x) * .18 }
+  const m = { x: (p.x + q.x) / 2 - (q.y - p.y) * bend, y: (p.y + q.y) / 2 + (q.x - p.x) * bend }
   const t = Math.max(0, Math.min(1, progress)), v = 1 - t
   return { x: v*v*p.x + 2*v*t*m.x + t*t*q.x, y: v*v*p.y + 2*v*t*m.y + t*t*q.y,
     path: `M${p.x} ${p.y} Q${m.x} ${m.y} ${q.x} ${q.y}` }
