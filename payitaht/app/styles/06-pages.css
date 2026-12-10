@@ -421,13 +421,10 @@
 [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] { color: var(--c-bad-deep); }
 
 /* ── DÜNYA HARİTASI: rakip savaşları ve yoldaki gemiler ─────────────────── */
-.wm-war-line { stroke: #c0392b; stroke-width: 3; stroke-dasharray: 7 6; fill: none; opacity: 0.85; animation: wm-march 1.2s linear infinite; }
-@keyframes wm-march { to { stroke-dashoffset: -26; } }
 .wm-war-mark { animation: wm-pulse 1.6s ease-in-out infinite; transform-box: fill-box; }
 @keyframes wm-pulse { 50% { opacity: 0.55; } }
 .wm-ship { filter: drop-shadow(0 1px 1px #0008); }
-.wm-dot.wm-war { background: #c0392b; }
-@media (prefers-reduced-motion: reduce) { .wm-war-line, .wm-war-mark { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wm-war-mark { animation: none; } }
 .pace-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; margin-bottom: 6px; }
 .pace-tabs button { padding: 10px 4px; font-size: 12.5px; }
 .proposals { display: flex; flex-direction: column; gap: 10px; }
