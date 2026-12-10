@@ -1,32 +1,49 @@
 import { ISLANDS, advanceEmpire, foundColony, initialEmpire, buyMerchantShip, nextColonyCost, colonyBlockers, syncShared } from '../lib/game/empire'
 import { setPace } from '../lib/game/ai'
 import { idleMerchants } from '../lib/game/expeditions'
-import { buildReason, execute, freePlotsFor, workerCapacity, rates, researchReason, type BuildingId, type WorkerId, type ResearchId } from '../lib/game/engine'
+import { buildReason, execute, freePlotsFor, workerCapacity, rates, capacity, researchReason, type BuildingId, type WorkerId, type ResearchId } from '../lib/game/engine'
 import type { ProgressionPace } from '../lib/game/core/standard-pace'
 import { loginTimes, type Profile } from '../lib/game/pace'
 const DAY = 86_400_000
 const start = Date.UTC(2026, 11, 10)
 const profiles: Profile[] = ['aktif','gunde3','gunde1']
 const launch: ResearchId[] = ['tools','pusula','genisleme','storage','ormancilik','tascilik','alimler','ticaret','geometri','architecture']
-function audit(profile: Profile, pace?: ProgressionPace) {
-  let empire = setPace(initialEmpire(start, pace), 'normal', start).empire
+function audit(profile: Profile, pace?: ProgressionPace, startAt = start, strategy: 'city-first' | 'reserve' = 'city-first') {
+  let empire = setPace(initialEmpire(startAt, pace), 'normal', startAt).empire
   const reached: Record<string, number> = {}
   const snapshots = new Map<number, unknown>()
   const targetIslands = ISLANDS.filter(i => i.id !== empire.cities[0].islandId)
   let failed = 0
+  const third = { logins: 0, gold: 0, wood: 0, palace: 0, fleet: 0, siege: 0, rejected: 0, storage: 0, neither: 0 }
+  const thirdDaily: Record<number, unknown> = {}
   for (let day = 0; day < 30; day++) {
     for (const offset of loginTimes(profile, day)) {
-      const at = start + offset
+      const at = startAt + offset
       empire = advanceEmpire(empire, at)
       const home = empire.cities[0]
       const homeId = home.id
       const target = targetIslands[empire.cities.length - 1]
+      if (empire.cities.length === 3) {
+        const cost = nextColonyCost(empire), g = home.game
+        const gold = Math.max(0, Math.ceil(cost.gold - g.resources.gold)), wood = Math.max(0, Math.ceil(cost.wood - g.resources.wood))
+        const palace = g.buildings.saray < 3, fleet = idleMerchants(empire) < 3
+        const siege = (empire.sieges ?? []).some(s => s.cityId === homeId)
+        third.logins++
+        third.gold += Number(gold > 0); third.wood += Number(wood > 0)
+        third.palace += Number(palace); third.fleet += Number(fleet); third.siege += Number(siege)
+        third.storage += Number(capacity(g) < cost.wood || capacity(g) < cost.gold)
+        third.neither += Number(!gold && !wood && !palace && !fleet)
+        thirdDaily[day + 1] ??= { gold, wood, palace, fleet, siege, warehouse: g.buildings.ambar, goldRate: +((rates(g).gold)*60).toFixed(1) }
+      }
       for (const tier of [5, 10, 15, 20, 32]) if (home.game.buildings.divan >= tier) reached['divan-'+tier] ??= day+1
       if (home.game.research.includes('genisleme')) reached.expansion ??= day + 1
       if (target && !colonyBlockers(empire).length) {
         const result = foundColony(empire, target.id, at)
         empire = result.empire
-        if (result.error) failed++
+        if (result.error) {
+          if (empire.cities.length === 3) third.rejected++
+          failed++
+        }
         else {
           reached['colony-'+(empire.cities.length-1)] ??= day + 1
           empire.activeCityId = homeId
@@ -50,7 +67,7 @@ function audit(profile: Profile, pace?: ProgressionPace) {
       run({type:'foresters',value:pace ? 20 : 8})
       if (pace) {
         // Keep enough taxable population to pay current upkeep and build a reserve.
-        const floor = 45 / 60
+        const floor = (strategy === 'reserve' && empire.cities.length === 3 ? 90 : 45) / 60
         for (let i=0; i<100 && rates(cap.game).gold < floor; i++) {
           if (cap.game.workers.medrese > 5) run({type:'workers',id:'medrese',value:cap.game.workers.medrese-1})
           else if (cap.game.mine.miners > 5) run({type:'miners',value:cap.game.mine.miners-1})
@@ -76,11 +93,15 @@ function audit(profile: Profile, pace?: ProgressionPace) {
       syncShared(empire,at)
     }
     if ([0,2,6,13,29].includes(day)) {
-      const s = advanceEmpire(empire, start + (day+1)*DAY)
+      const s = advanceEmpire(empire, startAt + (day+1)*DAY)
       const g = s.cities[0].game
       snapshots.set(day+1,{divan:g.buildings.divan,research:g.research.length,cities:s.cities.length,wood:Math.floor(g.resources.wood),marble:Math.floor(g.luxury.mermer),gold:Math.floor(g.resources.gold)})
     }
   }
-  return { profile, pace: pace ?? 'accelerated', reached, snapshots:Object.fromEntries(snapshots), failed, next: colonyBlockers(empire) }
+  return { profile, strategy, start: new Date(startAt).toISOString().slice(0,10), third, thirdDaily, pace: pace ?? 'accelerated', reached, snapshots:Object.fromEntries(snapshots), failed, next: colonyBlockers(empire) }
 }
-for (const profile of profiles) for (const pace of [undefined,'standard-1x'] as const) console.log(JSON.stringify(audit(profile,pace)))
+if (process.argv.includes('--colony-diagnostics')) {
+  for (const day of [1, 5, 10, 15, 20]) for (const profile of profiles) {
+    for (const strategy of ['city-first', 'reserve'] as const) console.log(JSON.stringify(audit(profile, 'standard-1x', Date.UTC(2026,11,day), strategy)))
+  }
+} else for (const profile of profiles) for (const pace of [undefined,'standard-1x'] as const) console.log(JSON.stringify(audit(profile,pace)))

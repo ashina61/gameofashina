@@ -18,3 +18,15 @@ Referans: [Gameforge, Infinite Horizons – Town Hall verileri](https://forum.ik
 | Günde bir | 7 / 7 | 5 / 6 | 13 / 11 |
 
 1× ikinci koloni 6/6/8. gün, üçüncü 18/8/12. gün. Günde bir girişte bir kuruluş denemesi, komut sırasında değişen dünya nedeniyle güvenli biçimde reddedildi. Giriş sayısı tek başına sonucu açıklamıyor. Bir sonraki ölçümler: aktif strateji niçin 3. koloniyi geç kuruyor; Ambar ve lüks üretim yatırımları, donanma maliyeti, birden çok başlangıç tarihli regresyon. 1× canlı oyun veya tüm dengelerin bire bir kopyası değildir.
+
+## Üçüncü koloni: bütçe duyarlılığı
+
+`node --import tsx tools/standard-pace-audit.ts --colony-diagnostics`: beş Aralık başlangıç günü × üç giriş profili × iki plan = 30 simülasyon. İkinci koloniden üçüncüye kadar her oturumda Saray, boş gemi, akçe, kereste, kuşatma ve Ambar tavanı ayrı sayılır. Aynı oturum birden fazla eksiğe girebilir. Karşılaştırma, sadece bu dönemde hedef net akçeyi 45'ten 90/saat'e çıkarıp önce âlim, sonra maden ve orman sayısını azaltır. Üçüncü koloniden sonra Saray 4 modelde hedeflenmediği için daha sonraki koloniler hakkında sonuç çıkarılmaz.
+
+| Giriş | Üçüncü koloni, temel (beş başlangıç) | Bütçe ayıran |
+|---|---|---|
+| Aktif | 7 / 7 / 18 / 14 / 20 | 7 / 7 / 10 / 10 / 9 |
+| Günde üç | 8 / 8 / 8 / 8 / 8 | 8 / 9 / 8 / 8 / 8 |
+| Günde bir | 10 / 10 / 12 / 14 / 23 | 10 / 10 / 10 / 10 / 10 |
+
+10 Aralık aktif temel planda üçüncüye kadar 378 oturumun 377'sinde akçe, 319'unda kereste eksikti; 149'u kuşatma altındaydı; boş gemi veya Ambar kapasitesi eksiği hiç görülmedi. 5 Aralık'taki günde üç profilinde daha fazla vergi payı keresteyi geciktirerek bir gün kaybettirdi. Bu bir ayar seçeneği, oyun komutu değil: hiçbir gerçek kayıt yazılmadı. Sabit 90 hedefini veya genel fiyat/süre değişikliğini uygulamak yerine, eldeki net akçe/kereste ve gerekirse haracı görünür kılmak ve sonrasında oyuncu seçimini ölçmek gerekir.
