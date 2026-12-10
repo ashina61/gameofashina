@@ -57,3 +57,9 @@
 .game-shell.has-page .bp .bp-research-glance .bp-study strong { font: inherit; font-weight: 700; }
 .game-shell.has-page .bp .bp-research-glance .academy-research-link { min-width: 0; max-width: 100%; margin: 0; }
 .game-shell.has-page .bp .bp-research-glance .gbtn { min-height: 44px; height: auto; white-space: normal; }
+
+/* Optional material sources stay inside the scrollable quote, never the purchase footer. */
+.bp-marble-supply{grid-column:1/-1;min-width:0;font-size:.82rem}
+.bp-marble-supply summary{min-height:44px;padding:.6rem .1rem;cursor:pointer;font-weight:700;line-height:1.4;overflow-wrap:anywhere}
+.bp-marble-supply summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.bp-marble-supply p{margin:.2rem 0 .6rem;line-height:1.45;overflow-wrap:anywhere}

@@ -24,6 +24,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as Rea
 import { ArrowLeft, ArrowUp, LockKeyhole, FlipHorizontal2, RotateCw, Move, ChevronRight, Trash2, X } from './ui-art'
 import { GameButton } from './game-button'
 import { CostTokens } from './stat-kit'
+import { materialForecast } from '@/lib/game/material-forecast'
 import { BottomSheet } from './bottom-sheet'
 import { asset } from '@/lib/asset'
 import { formatUpgradeValue, isSummaryBuilding, SUMMARY_BUILDINGS, upgradeReturn } from '@/lib/game/building-info'
@@ -80,6 +81,19 @@ const name = (id: Resource | Luxury) => (LUXURY_IDS as readonly string[]).includ
  * Üstte maliyet jetonları (eksik olan kırmızı) ve süre, altında Yükselt.
  * İnşaat sürüyorsa ilerleme çubuğu; en yüksek seviyede kısa not.
  */
+function MarbleSupply({ game }: { game: Game }) {
+  const f = materialForecast(game, 'divan', 'mermer')
+  if (!f.missing) return null
+  const eta = f.minutes === null ? null : time(f.minutes * 60)
+  return <details className="bp-marble-supply">
+    <summary>{num(f.missing)} mermer eksik · Tedarik seçenekleri</summary>
+    {!f.fits ? <p>Yükseltmenin mermeri Ambar'a sığmıyor. Önce Ambar'ı geliştir.</p> : <>
+      <p><b>Ada madeni:</b> {game.mine.specialty !== 'mermer' ? 'Bu ada mermer üretmiyor. Mermer üreten şehirden nakliye yapabilirsin.' : eta ? `Mevcut üretimle yaklaşık ${eta}. Çevrimdışıyken Ambar sınırı geçerli.` : 'Mermer üretmek için maden işçisi ata.'}</p>
+      <p><b>Çarşı:</b> {f.batches ? `Toplam ${num(f.batches)} parti, ${num(f.totalCost)} akçe. ${f.affordable ? `Yükseltme akçesini ayırınca ilk partide ${num(f.affordable)} mermer alabilirsin.` : 'Yükseltme akçesi ayrıldığında alım için bütçe kalmıyor.'}` : 'Tüccardan almak için önce Çarşı kur.'}</p>
+    </>}
+  </details>
+}
+
 export function UpgradeDock({ game, id, onBuild, part = 'all' }: { game: Game; id: BuildingId; onBuild: () => void; part?: 'all' | 'quote' | 'action' }) {
   const level = game.buildings[id], max = MAX_LEVEL[id]
   const active = activeJob(game)?.id === id ? activeJob(game) : null
@@ -92,13 +106,16 @@ export function UpgradeDock({ game, id, onBuild, part = 'all' }: { game: Game; i
     ...RESOURCE_IDS.filter(r => c[r] > 0).map(r => [r, c[r]] as [Resource, number]),
     ...LUXURY_IDS.filter(r => (lux[r] ?? 0) > 0).map(r => [r, lux[r]!] as [Luxury, number]),
   ]
+  const showMarbleSupply = part !== 'action' && id === 'divan' && queued < 0 && (lux.mermer ?? 0) > game.luxury.mermer
+  const marbleIsBlocker = showMarbleSupply && reason?.startsWith(`${lux.mermer} ${name('mermer')} gerekli.`)
   const art = part === 'all' && BUILDINGS[id].art
   return <div className={`bp-dock${art ? ' has-thumb' : ''}`} aria-label={level ? `Genişlet · Sv. ${level} → ${level + 1}` : 'İnşa et'}>
     {art && <img className="bp-dock-thumb" src={cityBuildingImage(id, level + 1)} alt="" loading="lazy" decoding="async" />}
     {art && <span className="bp-dock-label">{level ? 'Yükseltme gereksinimleri' : 'İnşa gereksinimleri'}</span>}
     {part !== 'action' && <><CostTokens items={needs.map(([r, n]) => ({ key: r, icon: <ResIcon id={r} />, name: name(r), need: n, have: stock(game, r) }))} />
     {queued > 0 && <p className="bp-note"><KumSaatiArt className="size-4" /> İnşaat sırasında {queued + 1}. sırada.</p>}
-    {reason && queued < 0 && <p className="bp-warn"><LockKeyhole className="size-4" /> {reason}</p>}
+    {reason && queued < 0 && !marbleIsBlocker && <p className="bp-warn"><LockKeyhole className="size-4" /> {reason}</p>}
+    {showMarbleSupply && <MarbleSupply game={game} />}
     </>}
     {part !== 'quote' && <button type="button" className="bp-upgrade-button" disabled={!!reason}
       title={reason ?? undefined} aria-description={reason ?? undefined}
