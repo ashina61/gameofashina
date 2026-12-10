@@ -13,6 +13,7 @@ import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState,
 import { Anchor, Crown, Eye, X } from './ui-art'
 import { GameButton } from './game-button'
 import { MapResourceReadout } from './map-resource-readout'
+import { ColonyComparison } from './colony-comparison'
 import { MapLayerControl, mapDiplomacy, type MapLayer } from './map-layers'
 import { MapViewport, type MapCamera } from './map-viewport'
 import { BottomSheet } from './bottom-sheet'
@@ -289,6 +290,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
           return <li key={r.id}>{r.city}: <strong>{layer === 'ownership' ? 'Yapay rakip' : status.detail}</strong></li>
         })}</ul> : <p>Bu adada yapay rakip yok.</p>}
       </section>}
+      {!own && <ColonyComparison empire={empire} island={island} />}
       {!own && !needsSite && <ColonyPreview island={island} coast={coast} />}
       {own ? <div className="map-resource-summary">
         <MapResourceReadout game={own.game} resource="forest" />

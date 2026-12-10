@@ -193,3 +193,13 @@
 .wm-traffic-list > button strong { font: 700 14px/1.25 Georgia,serif; }
 .wm-traffic-list > button small { font: 13px/1.27 Georgia,serif; }
 .wm-traffic-list > button:focus-visible { outline: 2px solid #4b2f1b; outline-offset: 2px; }
+
+.map-inspection .wm-colony-compare { margin-block: 8px; border: 1px solid #a78b5c; border-radius: 5px; background: #f5e8c7; color: #39281a; }
+.wm-colony-compare > summary { min-height: 44px; padding: 11px 9px; cursor: pointer; font: 700 .9rem/1.4 Georgia,serif; }
+.wm-colony-compare > summary:focus-visible { outline: 2px solid #563818; outline-offset: 2px; }
+.wm-colony-compare-body { padding: 0 8px 5px; }
+.wm-colony-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; font: .8rem/1.35 Georgia,serif; }
+.wm-colony-compare th, .wm-colony-compare td { border-bottom: 1px solid #cbb184; padding: 6px 4px; overflow-wrap: anywhere; text-align: start; }
+.wm-colony-compare thead th { color: #513116; background: #ebd9ad; }
+.wm-colony-compare tr > :first-child { width: 27%; }
+.map-inspection .wm-colony-compare .wm-colony-compare-body > p { margin: 6px 0; font-size: .78rem; }

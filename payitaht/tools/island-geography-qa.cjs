@@ -173,6 +173,53 @@ async function check(browser, width) {
     assert.match(await atlasPin.getAttribute('aria-description'), /8\/8 boş yuva/)
     assert.match(await atlasPin.textContent(), /Kahve · 8 boş/)
     assert.equal(await cityCount(), before)
+    // Comparison is read-only and does not replace the selected Mercan plot.
+    const capitalStock = () => page.evaluate(() => {
+      const state = JSON.parse(localStorage.getItem('payitaht-adalari-v1'));
+      const c = state.cities.find(c => c.id === (state.capitalId ?? state.cities[0].id));
+      return [c.game.resources.gold, c.game.resources.wood];
+    });
+    const stockBefore = await capitalStock();
+    const compare = atlas.locator('.wm-colony-compare');
+    await compare.locator('summary').tap();
+    const second = compare.getByLabel('Karşılaştırılacak ada', { exact: true });
+    assert.equal(await second.locator('option[value="sahil"], option[value="mercan"]').count(), 0);
+    await second.selectOption('akcam');
+    const table = compare.getByRole('table', { name: 'Koloni adayları', exact: true });
+    await table.getByRole('columnheader', { name: 'Mercan Adası', exact: true }).waitFor();
+    await table.getByRole('columnheader', { name: 'Akçam Adası', exact: true }).waitFor();
+    assert.deepEqual(await table.getByRole('row', {name: /^Özel kaynak/}).getByRole('cell').allTextContents(), ['Kahve','Kristal']);
+    assert.deepEqual(await table.getByRole('row', {name: /^Şehir yeri/}).getByRole('cell').allTextContents(), ['8 boş kıyı yuvası','Varsayılan şehir yeri']);
+    const routeTimes = await table.getByRole('row', {name: /^Deniz yolu/}).getByRole('cell').allTextContents();
+    assert.equal(routeTimes.length, 2);
+    assert.notEqual(routeTimes[0], routeTimes[1]);
+    await compare.getByText(/1100 akçe ve 1500 kereste.*3 boş ticaret gemisi/).waitFor();
+    const fit = await compare.evaluate(el=>el.scrollWidth <= el.clientWidth + 2);
+    assert.ok(fit, `${width}px: colony comparison overflows`);
+    assert.equal(await picker.inputValue(), 'yerlesim-8');
+    assert.equal(await cityCount(), before);
+    assert.ok((await capitalStock()).every((amount,i)=>amount>=stockBefore[i]), 'comparison must not debit the capital');
+    if (width === 360) {
+      const largeTextFits = await compare.evaluate(el => {
+        const items = Array.from(el.querySelectorAll('summary, label, select, th, td, p, strong'));
+        const fonts = items.map(n => [n, n.style.fontSize, parseFloat(getComputedStyle(n).fontSize)]);
+        for (const [n,, px] of fonts) n.style.fontSize = `${px * 1.5}px`;
+        const fits = el.scrollWidth <= el.clientWidth + 2;
+        for (const [n, previous] of fonts) n.style.fontSize = previous;
+        return fits;
+      });
+      assert.ok(largeTextFits, 'colony comparison overflows at 150% text');
+    }
+    if (width === 390) {
+      await compare.evaluate(el => {
+        const body = el.closest('.bp-scroll');
+        body.scrollTop += el.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      });
+      await page.waitForTimeout(230);
+      await page.screenshot({path:'visual-review/island-geography/koloni-karsilastirma-390.png'});
+    }
+    await compare.locator('summary').tap();
+    await table.waitFor({state:'hidden'});
     if (width === 360) {
       await picker.selectOption('yerlesim-6')
       await atlas.getByRole('button', { name: 'Adayı gör', exact: true }).tap()

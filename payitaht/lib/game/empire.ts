@@ -28,7 +28,7 @@ import { SEASONS, seasonChanges } from './events'
 import { advanceMissions, advanceSieges, advanceThreats, idleMerchants, siegeBlock, type Siege, merchantShipPrice, parseMissionState, shipCargo, totalMerchants, type Mission, type NpcState, type Report, type Threat } from './expeditions'
 export const COLONY_COST = { gold: 1100, wood: 1500 } as const
 export const COLONY_START_RESOURCES = { gold: 250, wood: 400, knowledge: 0 } as const
-const COLONY_SHIPS = 3
+export const COLONY_SHIPS = 3
 export const MAX_CITIES = 12
 const CITY_NAMES = ['Yeni Sahil', 'Akçaşehir', 'Yeni Liman', 'Yelkenhisar', 'Kervansaray', 'Yeni Hisar', 'Mavikent']
 
