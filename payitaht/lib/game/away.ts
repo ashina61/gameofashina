@@ -15,8 +15,8 @@ export type AwaySummary = {
   gained: { gold: number; wood: number; knowledge: number }
   reports: { title: string; success: boolean }[]
   news: string[]
-  /** Ambarı dolu kalan şehir var mı (üretim boşa gitti). */
-  full: boolean
+  /** Dönüşte tavanına ulaşan stoklar; ne zaman dolduklarını söylemez. */
+  fullStocks: { city: string; goods: ('gold' | 'wood')[] }[]
   /** Üretimi gerçekten süre sınırına takılan şehirler ve uygulanan sınırlar. */
   cappedCities: { name: string; hours: number }[]
 }
@@ -50,8 +50,12 @@ export function awaySummary(before: Empire, after: Empire): AwaySummary | null {
   const reports = (after.reports ?? []).filter(r => r.time > since && !(before.reports ?? []).some(o => o.id === r.id))
     .map(r => ({ title: r.title, success: r.success }))
   const news = (after.world?.news ?? []).filter(n => n.time > since && !(before.world?.news ?? []).some(o => o.id === n.id)).map(n => n.text)
-  const full = after.cities.some(c => (['gold', 'wood'] as const).some(k => c.game.resources[k] >= capacity(c.game) - 1))
-  return { minutes: Math.round(ms / 60_000), built, researched, trained, gained, reports: reports.slice(0, 6), news: [...new Set(news)].slice(0, 5), full, cappedCities }
+  const fullStocks = after.cities.flatMap(c => {
+    const limit = capacity(c.game)
+    const goods = (['gold', 'wood'] as const).filter(k => c.game.resources[k] >= limit)
+    return goods.length ? [{ city: c.name, goods }] : []
+  })
+  return { minutes: Math.round(ms / 60_000), built, researched, trained, gained, reports: reports.slice(0, 6), news: [...new Set(news)].slice(0, 5), fullStocks, cappedCities }
 }
 
 /** "3 sa 20 dk", "2 gün 4 sa" gibi. */
