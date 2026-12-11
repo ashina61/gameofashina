@@ -301,11 +301,15 @@ async function check(browser, width) {
         return { x: points.reduce((sum, p) => sum + p.x, 0) / points.length,
           y: points.reduce((sum, p) => sum + p.y, 0) / points.length }
       })
-      await page.evaluate(point => document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { ...point, zoom: 0.75 } })), target)
+      // The previous ready frame can survive the transition into a new city.
+      // While Phaser is loading the colony's textures it skips markReady(),
+      // so wait for a real matching rendered frame, not a one-shot QA event.
       await page.waitForFunction(point => {
         const camera = JSON.parse(document.documentElement.dataset.parcelCamera ?? '{}')
-        return Math.abs(camera.zoom - 0.75) < 0.01 && Math.hypot(camera.x - point.x, camera.y - point.y) < 3
-      }, target)
+        if (Math.abs(camera.zoom - 0.75) < 0.01 && Math.hypot(camera.x - point.x, camera.y - point.y) < 3) return true
+        document.dispatchEvent(new CustomEvent('payitaht-qa-camera', { detail: { ...point, zoom: 0.75 } }))
+        return false
+      }, target, { polling: 150 })
       await tapCityWorldPoint(page, target)
       const inspector = page.locator('.building-inspector[data-building="divan"]')
       await inspector.waitFor()
