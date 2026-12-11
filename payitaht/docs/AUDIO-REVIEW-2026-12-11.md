@@ -1,0 +1,5 @@
+# Müzik, ortam sesi, efekt ve titreşim
+- Hicaz düzeni (ud/ney/dem/darbuka), dalga ve önemli eylem sesleri cihazda sentezlenir. Oyun sesi için yeni dosya, paket veya ağ isteği eklenmedi. Müzik, dalga, efekt ve titreşim tercihleri ayrı ve aynı anahtarda kalır.
+- Bir oyun zamanlayıcısı, gizlenmiş sayfa ya da yapay dokunma ses bağlamını başlatmaz. Oyuncu ilk gerçek dokunuş/tuşla sesi açar; her şeyi kapatan oyuncu yeniden bir ayarı açarsa aynı dokunuş yeterlidir. İlk eylem sırasında bağlam henüz hazır değilse eski efekti sonradan çalmayız.
+- Sayfa gizlendiğinde müzik zamanlayıcısı ve dalga durur, ses bağlamı askıya alınır. Dönüşte bir müzik ve bir dalga kanalı, kendi tercihine bağlı olarak başlar. Kapalı efekt kanalı da ayrı ve anında sessizdir. Titreşim örneği ses çalmaz; ses örneği titreşim üretmez.
+- QA gerçek Chromium WebAudio üzerinde 360/390/430 px, %130 yazı ve gerçek ayar anahtarları kullanır; arka plan olayları otomasyon tarafından tetiklenir. Fiziksel cihazda hoparlör/ses kalitesi ve işletim sistemi arka plan davranışı test edilmiş sayılmaz.

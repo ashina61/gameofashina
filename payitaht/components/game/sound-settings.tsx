@@ -7,7 +7,7 @@ import { RoyalToggle } from './royal-kit'
 import { DEFAULT_NOTICE_PREFS, NOTICE_KINDS, NOTICE_NAMES, type NoticePrefs } from '@/lib/game/notices'
 import { ensurePermission, noticePrefs, notificationPermission, onNoticePrefs, setNoticePrefs } from '@/lib/notify'
 import { lowDevice, lowMotionSetting, liteSetting, setLiteSetting, setLowMotion, type LiteSetting } from '@/lib/motion'
-import { onSoundPrefs, play, setSoundPrefs, soundPrefs, type SoundPrefs } from '@/lib/sfx'
+import { onSoundPrefs, play, setSoundPrefs, soundPrefs, tapFeel, type SoundPrefs } from '@/lib/sfx'
 import { dayNightEnabled, setDayNight } from '@/lib/game/sky'
 
 /** Ayarlar: efekt sesleri, ortam sesi, titreşim. */
@@ -24,7 +24,7 @@ export function SoundSettings() {
     <r.icon aria-hidden="true" />
     <span><strong>{r.label}</strong><small>{r.hint}</small></span>
     <input id={`ses-${r.key}`} type="checkbox" role="switch" checked={p[r.key]}
-      onChange={e => { setSoundPrefs({ [r.key]: e.target.checked }); if (e.target.checked && (r.key === 'sfx' || r.key === 'haptics')) play('ok') }} />
+      onChange={e => { setSoundPrefs({ [r.key]: e.target.checked }, e.nativeEvent.isTrusted); if (e.target.checked && r.key === 'sfx') play('ok', false); if (e.target.checked && r.key === 'haptics') tapFeel() }} />
   </label>)}</div>
 }
 

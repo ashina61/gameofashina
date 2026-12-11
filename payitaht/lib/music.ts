@@ -176,7 +176,7 @@ export function drum(ctx: AudioContext, out: AudioNode, at: number, kind: 'dum' 
 }
 
 /** Döngüyü çalar; durdurma fonksiyonu döndürür. */
-export function startMusic(ctx: AudioContext, dest: AudioNode, volume = 0.18): () => void {
+export function startMusic(ctx: AudioContext, dest: AudioNode, volume = 0.18): (immediately?: boolean) => void {
   const { events, length } = compose()
   const bus = ctx.createGain()
   bus.gain.setValueAtTime(0.0001, ctx.currentTime)
@@ -212,10 +212,15 @@ export function startMusic(ctx: AudioContext, dest: AudioNode, volume = 0.18): (
   }
   tick()
   const timer = setInterval(tick, 90)
-  return () => {
+  return (immediately = false) => {
     clearInterval(timer)
+    const disconnect = () => {
+      try { d1.stop(); d2.stop() } catch { /* durdu */ }
+      bus.disconnect(); delay.disconnect(); fb.disconnect(); wet.disconnect()
+    }
+    if (immediately) { disconnect(); return }
     const t = ctx.currentTime
     bus.gain.cancelScheduledValues(t); bus.gain.setValueAtTime(bus.gain.value, t); bus.gain.linearRampToValueAtTime(0.0001, t + 0.8)
-    setTimeout(() => { try { d1.stop(); d2.stop() } catch { /* durdu */ } bus.disconnect(); wet.disconnect() }, 1000)
+    setTimeout(disconnect, 1000)
   }
 }
