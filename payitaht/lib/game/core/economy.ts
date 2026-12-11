@@ -260,7 +260,7 @@ export function nominalRates(g: Game): Resources {
     const cap = workerCapacity(g, id)
     return cap > 0 ? workers[id] / cap : 0
   }
-  const taxes = standard ? (idleWorkers(g) * STANDARD.goldPerIdleHour + workers.carsi) / 60
+  const taxes = standard ? (idleWorkers(g) * STANDARD.goldPerIdleHour + workers.carsi * STANDARD.marketGoldPerWorkerHour) / 60
     : 60 + g.buildings.konut * 120 + g.buildings.carsi * 100 * share('carsi')
   const gold = taxes * multiplier * (1 + g.buildings.saray * BUILDING_EFFECTS.sarayGold) * (govIs(g, 'ayan') ? 1.05 : 1) *
     (1 + guildBonus(g, 'tuccar') * GUILDS.tuccar.per) - scientistUpkeepPerMinute(g) - armyUpkeep(g)

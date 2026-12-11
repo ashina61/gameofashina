@@ -34,6 +34,7 @@ export const STANDARD = {
   luxuryPerMinerHour: 1,
   researchPerScholarHour: 1,
   goldPerIdleHour: 3,
+  marketGoldPerWorkerHour: 1,
   scholarMaintenanceHour: 6,
 } as const
 

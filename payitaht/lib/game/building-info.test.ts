@@ -84,3 +84,20 @@ test('housing without contentment does not increase population; completed wareho
   g.buildings.ambar = MAX_LEVEL.ambar
   assert.equal(upgradeReturn(g,'ambar'),null)
 })
+
+test('1× building effects disclose hourly base yields rather than legacy per-minute promises', () => {
+  const g = initialGame(now,'standard-1x')
+  const base = (id: 'medrese' | 'kereste' | 'carsi', level: number) => effectLines(g,id,level)[1].value
+  assert.equal(base('medrese',1),'20 ilim/saat')
+  assert.equal(base('medrese',2),'40 ilim/saat')
+  assert.equal(base('kereste',1),'20 kereste/saat')
+  assert.equal(base('carsi',1),'20 akçe/saat')
+  assert.deepEqual(effectLines(g,'konut',1)[1],{label:'Boşta kişi başına temel vergi',value:'3 akçe/saat'})
+  assert.equal(effectLines(initialGame(now),'medrese',1)[1].value,'+8/dk')
+  g.buildings.medrese = 1
+  g.workers.medrese = 4
+  const real = upgradeReturn(g,'medrese')!.metrics
+  assert.equal(real[0].unit,'ilim/saat')
+  assert.ok(Math.abs(real[0].now - rates(g).knowledge * 60) < 1e-9)
+  assert.equal(real[3].unit,'akçe/saat')
+})
