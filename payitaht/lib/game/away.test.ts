@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { advanceEmpire, initialEmpire } from './empire'
-import { execute, offlineCapHours } from './engine'
+import { capacity, execute, offlineCapHours, rates } from './engine'
 import { awayLength, awaySummary } from './away'
 
 const now = 30_000_000
@@ -53,4 +53,31 @@ test('offline return card uses each city’s opening warehouse and reports only 
   assert.deepEqual(awaySummary(before, late)?.cappedCities, [
     { name: capital.name, hours: 9 }, { name: colony.name, hours: 12 },
   ])
+})
+
+test('a stock reaching capacity precisely on return is not an elapsed production limit', () => {
+  const before = initialEmpire(now)
+  const city = before.cities[0]
+  city.game.workers.kereste = 0
+  city.game.resources.wood = 0
+  const limit = capacity(city.game)
+  city.game.resources.gold = limit - rates(city.game).gold * 20
+  const after = advanceEmpire(before, now + 20 * 60_000)
+  assert.equal(after.cities[0].game.resources.gold, limit)
+  assert.deepEqual(awaySummary(before, after)?.fullStocks, [{ city: city.name, goods: ['gold'] }])
+  assert.deepEqual(awaySummary(before, after)?.cappedCities, [])
+  city.game.resources.gold -= .5
+  assert.deepEqual(awaySummary(before, advanceEmpire(before, now + 20 * 60_000))?.fullStocks, [])
+})
+
+test('the time limit can apply without a full stock', () => {
+  const before = initialEmpire(now)
+  const city = before.cities[0]
+  city.game.workers.kereste = 0
+  city.game.buildings.divan = 16
+  city.game.buildings.ambar = 16
+  city.game.resources = { gold: 0, wood: 0, knowledge: 0 }
+  const s = awaySummary(before, advanceEmpire(before, now + 26 * 3600_000))
+  assert.deepEqual(s?.fullStocks, [])
+  assert.deepEqual(s?.cappedCities, [{ name: city.name, hours: 24 }])
 })

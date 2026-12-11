@@ -1,3 +1,4 @@
+import { STANDARD, standardIslandSlots, standardBuildSeconds, standardPortLoading, standardTownUpgrade, usesStandardPace, type ProgressionPace } from './standard-pace'
 import { emptyShows, showContentment, showOn } from '../theatre'
 import { seasonContentment, tradeMul, woodMul } from '../events'
 import { GODS, blessing, emptyGods, godBuff } from '../gods'
@@ -19,9 +20,9 @@ const START_LEVELS: Partial<Record<BuildingId, number>> = { divan: 1, konut: 1, 
 // Belediye (divan) MERKEZDE, index 0, cakili. Digerleri ilk halkaya dagilir.
 const START_PLOTS: Partial<Record<BuildingId, number>> = { divan: 0, konut: 2, kereste: 4, ambar: 8 }
 
-export function initialGame(now: number): Game {
+export function initialGame(now: number, pace?: ProgressionPace): Game {
   return {
-    version: 4, updatedAt: now,
+    version: 4, updatedAt: now, ...(pace ? { progressionPace: pace } : {}),
     resources: { gold: 1240, wood: 860, knowledge: 40 },
     buildings: { ...blank(BUILDING_IDS), ...START_LEVELS },
     /*
@@ -154,7 +155,7 @@ export function cargoCapacity(g: Game) { return Math.round(g.army.nakliye * UNIT
 /** Ticaret limaninin ayni anda tasinmasina izin verdigi mal. Ticaret Yolları %30 artırır. */
 export function tradeCapacity(g: Game) { return Math.round(g.buildings.liman * 1200 * (g.research.includes('ticaret') ? 1.3 : 1) * (govIs(g, 'loncalar') ? 1.2 : 1) * tradeMul(g.updatedAt)) }
 /** Limanın dakikada yüklediği mal (nakliye süresine eklenir). */
-export function loadingSpeed(g: Game) { return Math.max(1, g.buildings.liman) * 300 * (g.research.includes('yabanci_kultur') ? 2 : 1) }
+export function loadingSpeed(g: Game) { return (usesStandardPace(g) ? standardPortLoading(g.buildings.liman) : Math.max(1, g.buildings.liman) * 300) * (g.research.includes('yabanci_kultur') ? 2 : 1) }
 
 /**
  * Isci dagitimini GECERLI hale getirir.
@@ -220,7 +221,7 @@ export function corruption(g: Game) {
 export function armyUpkeep(g: Game) {
   const ships = g.research?.includes('zift') ? 0.75 : 1
   const pro = (g.research?.includes('meslek_ordusu') ? 0.85 : 1) * (govIs(g, 'sipahi') ? 0.8 : govIs(g, 'meclis') ? 1.05 : 1)
-  return UNIT_IDS.reduce((sum, id) => sum + UNITS[id].upkeep * (g.army?.[id] ?? 0) * (UNITS[id].branch === 'deniz' ? ships : 1), 0) * pro
+  return UNIT_IDS.reduce((sum, id) => sum + UNITS[id].upkeep * (g.army?.[id] ?? 0) * (UNITS[id].branch === 'deniz' ? ships : 1), 0) * pro / (usesStandardPace(g) ? 60 : 1)
 }
 
 /** Yolculuk süresi çarpanı: Harita Arşivi, Denizcilik Geleceği, Poyraz mucizesi. */
@@ -248,9 +249,10 @@ export function actionPoints(g: Game) { return 2 + Math.floor(g.buildings.divan 
 export const SCIENTIST_UPKEEP_PER_HOUR = 9
 export function scientistCount(g: Game): number { return clampWorkers(g).medrese }
 export function scientistUpkeepPerMinute(g: Game): number {
-  return scientistCount(g) * SCIENTIST_UPKEEP_PER_HOUR / 60 * (govIs(g, 'ilmiye') ? 0.8 : 1)
+  return scientistCount(g) * (usesStandardPace(g) ? STANDARD.scholarMaintenanceHour : SCIENTIST_UPKEEP_PER_HOUR) / 60 * (govIs(g, 'ilmiye') ? 0.8 : 1)
 }
-export function rates(g: Game): Resources {
+export function nominalRates(g: Game): Resources {
+  const standard = usesStandardPace(g)
   const multiplier = (g.research.includes('tools') ? 1.2 : 1) * (1 - corruption(g)) * (1 + blessing(g, 'tengri') * GODS.tengri.per) *
     (1 + (g.future?.ekonomi ?? 0) * 0.02 + miracle(g, 'bereket') * 0.05) * (anarchy(g) ? 0.75 : 1)
   const workers = clampWorkers(g)
@@ -258,15 +260,15 @@ export function rates(g: Game): Resources {
     const cap = workerCapacity(g, id)
     return cap > 0 ? workers[id] / cap : 0
   }
+  const taxes = standard ? (idleWorkers(g) * STANDARD.goldPerIdleHour + workers.carsi * STANDARD.marketGoldPerWorkerHour) / 60
+    : 60 + g.buildings.konut * 120 + g.buildings.carsi * 100 * share('carsi')
+  const gold = taxes * multiplier * (1 + g.buildings.saray * BUILDING_EFFECTS.sarayGold) * (govIs(g, 'ayan') ? 1.05 : 1) *
+    (1 + guildBonus(g, 'tuccar') * GUILDS.tuccar.per) - scientistUpkeepPerMinute(g) - armyUpkeep(g)
   return {
-    // Akce iki kaynaktan gelir: halkin vergisi (isci istemez) ve carsi esnafi.
-    gold: Math.max(0, (60 + g.buildings.konut * 120 +
-      g.buildings.carsi * 100 * share('carsi')) * multiplier * (1 + g.buildings.saray * BUILDING_EFFECTS.sarayGold) * (govIs(g, 'ayan') ? 1.05 : 1) *
-      (1 + guildBonus(g, 'tuccar') * GUILDS.tuccar.per) -
-      scientistUpkeepPerMinute(g) - armyUpkeep(g)),
-    wood: (g.buildings.kereste * 120 * share('kereste') + forestProduction(g)) * multiplier *
+    gold: standard ? gold : Math.max(0, gold),
+    wood: ((standard ? workers.kereste * STANDARD.woodPerWorkerHour / 60 : g.buildings.kereste * 120 * share('kereste')) + forestProduction(g)) * multiplier *
       (g.research.includes('ormancilik') ? 1.15 : 1) * (1 + g.buildings.ormanci * BUILDING_EFFECTS.ormanciWood) * (showOn(g, 'dram') ? 1.1 : 1) * woodMul(g.updatedAt),
-    knowledge: g.buildings.medrese * 8 * share('medrese') * multiplier * (1 + g.buildings.cami * BUILDING_EFFECTS.camiKnowledge) *
+    knowledge: (standard ? workers.medrese * STANDARD.researchPerScholarHour / 60 : g.buildings.medrese * 8 * share('medrese')) * multiplier * (1 + g.buildings.cami * BUILDING_EFFECTS.camiKnowledge) *
       (1 + (g.future?.bilim ?? 0) * 0.03 + miracle(g, 'ilim') * 0.1) / (1 + miracle(g, 'bereket') * 0.05) *
       (g.research.includes('alimler') ? 1.3 : 1) *
       (1 + (g.research.includes('kagit') ? .02 : 0) +
@@ -276,8 +278,25 @@ export function rates(g: Game): Resources {
       (1 + guildBonus(g, 'katip') * GUILDS.katip.per) * (1 + blessing(g, 'ulgen') * GODS.ulgen.per),
   }
 }
+/** Science cannot consume wages the treasury cannot pay. Rate changes at zero, not at an arbitrary tick. */
+export function scholarFunding(g: Game, nominal = nominalRates(g)) {
+  if (!usesStandardPace(g) || nominal.gold >= 0) return { fullMinutes: Infinity, emptyShare: 1 }
+  const payroll = scientistUpkeepPerMinute(g)
+  if (payroll <= 0) return { fullMinutes: Infinity, emptyShare: 1 }
+  return {
+    fullMinutes: Math.max(0, g.resources.gold) / -nominal.gold,
+    emptyShare: Math.max(0, Math.min(1, (nominal.gold + payroll) / payroll)),
+  }
+}
+
+export function rates(g: Game): Resources {
+  const nominal = nominalRates(g)
+  if (!usesStandardPace(g) || g.resources.gold > 0 || nominal.gold >= 0) return nominal
+  return { ...nominal, knowledge: nominal.knowledge * scholarFunding(g, nominal).emptyShare }
+}
+
 /** Ada ormanındaki işçilerin dakikalık kerestesi (çarpanlardan önce). */
-export function forestProduction(g: Game) { return Math.min(g.forest?.workers ?? 0, g.forest ? forestCapacity(g) : 0) * 4 }
+export function forestProduction(g: Game) { return Math.min(g.forest?.workers ?? 0, g.forest ? forestCapacity(g) : 0) * (usesStandardPace(g) ? STANDARD.woodPerWorkerHour / 60 : 4) }
 /** Konaklarin barindirabilecegi en fazla nufus. */
 export function housing(g: Game) {
   // Divanhane her seviyede (1'in üstünde) şehre 20 kişilik idari barınma ekler.
@@ -317,7 +336,7 @@ export function contentment(g: Game) {
 /** Ada madeninin alabileceği en fazla işçi (Ikariam'da maden seviyesiyle büyür). */
 export const MINERS_PER_LEVEL = 12
 export const MINE_MAX_LEVEL = 20
-export function mineCapacity(g: Game) { return Math.floor(g.mine.level * MINERS_PER_LEVEL * (g.research.includes('yardim_eli') ? 1.25 : 1)) }
+export function mineCapacity(g: Game) { return Math.floor((usesStandardPace(g) ? standardIslandSlots(g.mine.level) : g.mine.level * MINERS_PER_LEVEL) * (g.research.includes('yardim_eli') ? 1.25 : 1)) }
 /** Bir sonraki maden seviyesi için gereken toplam kereste bağışı. */
 export function mineUpgradeCost(level: number) { return Math.round(600 * 1.55 ** (level - 1)) }
 
@@ -331,7 +350,7 @@ export function wineServed(g: Game) {
 
 /** Kahvehane'nin dakikalık kahve tüketimi (Kahve Kileri azaltır). */
 export function wineConsumption(g: Game) {
-  return tavernLevel(g) * BUILDING_EFFECTS.kahvehaneWine * Math.max(0.5, 1 - g.buildings.mahzen * BUILDING_EFFECTS.mahzenWine) *
+  return tavernLevel(g) * BUILDING_EFFECTS.kahvehaneWine / (usesStandardPace(g) ? 60 : 1) * Math.max(0.5, 1 - g.buildings.mahzen * BUILDING_EFFECTS.mahzenWine) *
     (g.research.includes('mutfak') ? 0.9 : 1)
 }
 
@@ -345,7 +364,7 @@ export function luxuryProduction(g: Game): LuxuryStock {
     kristal: g.buildings.camci * BUILDING_EFFECTS.camciCrystal,
     mermer: g.buildings.tasci * BUILDING_EFFECTS.tasciMarble + (g.research.includes('tascilik') ? 0.15 : 0),
   }
-  out[g.mine.specialty] = miners * 3 * (g.research.includes('tools') ? 1.2 : 1) * (1 + boost[g.mine.specialty]) * (1 - corruption(g)) *
+  out[g.mine.specialty] = miners * (usesStandardPace(g) ? STANDARD.luxuryPerMinerHour / 60 : 3) * (g.research.includes('tools') ? 1.2 : 1) * (1 + boost[g.mine.specialty]) * (1 - corruption(g)) *
     (1 + miracle(g, 'bolluk') * 0.1) * (g.research.includes('zenginlik') ? 1.1 : 1) * (anarchy(g) ? 0.75 : 1) * (showOn(g, 'komedi') ? 1.1 : 1)
   return out
 }
@@ -373,6 +392,10 @@ export function luxuryCost(g: Game, id: BuildingId): Partial<LuxuryStock> {
   const level = g.buildings[id]
   const base = Math.round(BUILDINGS[id].base * BUILDING_GROWTH[id] ** level)
   const out: Partial<LuxuryStock> = {}
+  if (usesStandardPace(g) && id === 'divan') {
+    const required = standardTownUpgrade(level).marble
+    return required ? { mermer: Math.round(required * Math.max(0.5, 1 - constructionDiscount(g) - g.buildings.mimar * BUILDING_EFFECTS.mimarMarble)) } : {}
+  }
   if (level >= 3 && !MARBLE_FREE.has(id)) {
     const factor = Math.max(0.5, 1 - constructionDiscount(g) - g.buildings.mimar * BUILDING_EFFECTS.mimarMarble)
     out.mermer = Math.round(base * 0.22 * factor)
@@ -473,7 +496,7 @@ export function growthRate(g: Game) {
   const now = g.citizens ?? max
   if (now >= max) return 0
   const surplus = Math.max(0, contentment(g) - now) / Math.max(1, contentment(g))
-  return Math.max(1, (max - now) * (0.03 + 0.12 * surplus) * (1 + blessing(g, 'umay') * GODS.umay.per))
+  return Math.max(1, (max - now) * (0.03 + 0.12 * surplus) * (1 + blessing(g, 'umay') * GODS.umay.per)) / (usesStandardPace(g) ? 60 : 1)
 }
 
 /** Huzursuzluk yuzunden bos kalan barinma. */
@@ -523,23 +546,32 @@ export function cost(g: Game, id: BuildingId): Resources {
   const materialFactor = 1 - constructionDiscount(g) - guildBonus(g, 'dulger') * GUILDS.dulger.per
   // Ikariam: Marangoz keresteyi seviye başına %1 ucuzlatır (Mimarbaşı mermeri: luxuryCost).
   const woodFactor = materialFactor - g.buildings.marangoz * BUILDING_EFFECTS.marangozWood
-  return { gold: base, wood: Math.round(base * 1.2 * Math.max(0.5, woodFactor)), knowledge: 0 }
+  const wood = usesStandardPace(g) && id === 'divan' ? standardTownUpgrade(g.buildings.divan).wood : base * 1.2
+  return { gold: base, wood: Math.round(wood * Math.max(0.5, woodFactor)), knowledge: 0 }
 }
 /** 5. seviyeden sonra her seviyenin süre çarpanı. */
 export const LATE_PACE = 1.16
-/** Tek bir yükseltme en çok 12 saat sürer (bir gece). */
+/** Olağan işlerin tavanı; ileri Divanhane ve Saray dönüm noktaları ayrı. */
 export const MAX_BUILD_SECONDS = 12 * 3600
 export function duration(g: Game, id: BuildingId) {
   const level = g.buildings[id]
+  if (usesStandardPace(g)) return Math.max(1, Math.round(standardBuildSeconds(id, level) *
+    (g.research.includes('architecture') ? .75 : 1) * (govIs(g, 'ayan') ? .8 : govIs(g, 'loncalar') ? 1.05 : 1) *
+    (1 - Math.min(.3, blessing(g, 'kayra') * GODS.kayra.per))))
   // Early-game timers remain unchanged; high levels become progressively
   // longer, with distinct building curves instead of a linear universal timer.
   const growth = level < 3 ? 1 : (BUILDING_GROWTH[id] / 1.25) ** (level - 2)
   // Uzun soluk: ilk beş seviye dakikalar sürer (oyuncu hızla ısınır); sonra
   // her seviye %16 daha uzun sürer — 15. seviye yarım saat, 25. seviye saatler.
   const pace = level <= 5 ? 1 : LATE_PACE ** (level - 5)
-  return Math.min(MAX_BUILD_SECONDS, Math.round((20 + level * 10) * growth * pace *
+  const normal = Math.min(MAX_BUILD_SECONDS, Math.round((20 + level * 10) * growth * pace *
     (g.research.includes('architecture') ? .75 : 1) * (govIs(g, 'ayan') ? 0.8 : govIs(g, 'loncalar') ? 1.05 : 1) *
     (1 - Math.min(0.3, blessing(g, 'kayra') * GODS.kayra.per))))
+  // Keep onboarding and ordinary buildings fast. Expansion milestones can't
+  // collapse to minutes once the prerequisite supplies can be banked.
+  if (id === 'divan' && level >= 10) return Math.max(normal, 3 * 3600 * (level - 8))
+  if (id === 'saray' && level >= 1) return Math.max(normal, (level === 1 ? 24 : level === 2 ? 48 : level === 3 ? 108 : 120) * 3600)
+  return normal
 }
 export function logEvent(g: Game, text: string, time: number) { g.log = [{ text, time }, ...g.log].slice(0, 60) }
 /**

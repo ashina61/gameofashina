@@ -26,20 +26,21 @@ import { GameButton } from './game-button'
 import {
   ANARCHY_MS, BUILDINGS, GOVERNMENTS, GOVERNMENT_COOLDOWN_MS, GOOD_NAMES, GOVERNMENT_IDS, UNITS, UNIT_IDS,
   anarchy, capacity, governmentCost,
-  LUXURY_IDS, type BuildingId, type Command, type Game, type Good, type Luxury, type Resource, type UnitId, formatRate, travelFactor, merchantBuyPrice, merchantSellPrice, merchantLimit,
+  LUXURY_IDS, type BuildingId, type Command, type Game, type Good, type Luxury, type Resource, type UnitId, formatRate, merchantBuyPrice, merchantSellPrice, merchantLimit,
 } from '@/lib/game/engine'
 import { activeCity, renameCity, type Empire } from '@/lib/game/empire'
 import { DAILY_TASKS, claimLogin, claimTask, loginReward, taskProgress } from '@/lib/game/daily'
-import { MILESTONES, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
+import { milestonesFor, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
 import { advanceEmpire } from '@/lib/game/empire'
 import { deployPreview, dispatchDeploy, dispatchSupport, recallMission, retreatMission, targetName, transportsNeeded, availableUnits, RAID_UNITS, WARSHIPS, targetInfo, type Mission } from '@/lib/game/expeditions'
 import { BattleView } from './battle-view'
 import { troopList } from '@/lib/game/battle'
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import {
   FACTIONS, FAIR_PRICE, MARKET_GOODS, RIVALS, STYLE_NAMES, TREATIES, acceptOffer, offerReason, compareOfferPrices, cancelOfferReason, cancelOffer, cancelTreaty, factionMembers,
   factionStanding, fillRate, joinAlliance, leaveAlliance, marketOffers, offerSlots, postOffer, proposeTreaty, rankings, readMessages,
-  rivalById, rivalLevel, sendGift, stationTribute, treatyCost, writeLetter, type FactionId, type RankKey, type TreatyId,
-  buyMercenaries, mercenaryOffers, seaMinutes, friendOf, enemyOf,
+  rivalById, rivalLevel, sendGift, stationTribute, treatyCost, treatyHoldHours, TREATY_HOLD_HOURS, writeLetter, type FactionId, type RankKey, type TreatyId,
+  buyMercenaries, mercenaryOffers, seaMinutes, marketDeliveryTiming, friendOf, enemyOf,
 } from '@/lib/game/rivals'
 import { luxuryIcons, resourceIcons } from './game-widgets'
 import { UnitFigure } from './unit-art'
@@ -175,18 +176,19 @@ export function SeasonCard({ now }: { now: number }) {
 /** Büyük hedefin kartındaki bina görseli (V2 Faz 2.8). */
 const MILESTONE_ART: Record<string, string> = {
   divan10: 'divan', divan15: 'divan', divan20: 'divan', colony2: 'liman', colony4: 'liman', research15: 'medrese', research40: 'medrese',
-  army200: 'kisla', raids10: 'kisla', walls10: 'surlar', pop2000: 'konut', saray5: 'saray',
+  army200: 'kisla', raids10: 'kisla', walls10: 'surlar', pop2000: 'konut', saray5: 'saray', lighthouse: 'liman',
 }
 /** BÜYÜK HEDEFLER: başlangıçtan sonra aylarca sürecek ödüllü kilometre taşları. */
 export function MilestonesPanel({ empire, run }: { empire: Empire; run: Run }) {
   const got = new Set(empire.milestones ?? [])
   // Sıra: ödülü bekleyenler, sürenler (ilerlemeye göre), alınanlar en sonda.
-  const list = [...MILESTONES].sort((a, b) => {
+  const milestones = milestonesFor(empire)
+  const list = [...milestones].sort((a, b) => {
     const rank = (m: typeof a) => got.has(m.id) ? 2 : milestoneDone(empire, m) ? 0 : 1
     return rank(a) - rank(b) || milestoneProgress(empire, b) / b.need - milestoneProgress(empire, a) / a.need
   })
   return <section className="empire-section">
-    <h3><Crown className="size-4" /> Büyük hedefler · {got.size} / {MILESTONES.length}</h3>
+    <h3><Crown className="size-4" /> Büyük hedefler · {got.size} / {milestones.length}</h3>
     {list.map(m => {
       const p = milestoneProgress(empire, m), done = got.has(m.id), ready = !done && milestoneDone(empire, m)
       return <GoalCard key={m.id} art={<img src={cityBuildingImage(MILESTONE_ART[m.id] ?? 'divan', 8)} alt="" width={64} height={64} loading="lazy" />}
@@ -257,15 +259,32 @@ export function RivalDiplomacy({ empire, rivalId, now, run }: { empire: Empire; 
   const r = rivalById(rivalId)!
   const s = empire.world?.rivals[rivalId] ?? { relation: 0, treaties: [] as TreatyId[] }
   const [gift, setGift] = useState(500)
+  const [pendingBreak, setPendingBreak] = useState<{ rivalId: string; kind: TreatyId } | null>(null)
+  const standard = usesStandardPace(activeCity(empire).game)
+  const cancel = (kind: TreatyId) => {
+    setPendingBreak(null)
+    run((e,x) => cancelTreaty(e,rivalId,kind,x), 'Anlaşma bozuldu.')
+  }
   return <section className="empire-section">
     <h3><RivalPortrait id={rivalId} size={64} /> Diplomasi · ilişki {s.relation}</h3>
     <span className="relation-meter"><span style={{ left: `${(s.relation + 100) / 2}%` }} /></span>
-    {(Object.keys(TREATIES) as TreatyId[]).map(t => <article key={t} className="mission-row">
-      <span><strong>{TREATIES[t].name}</strong><small>{TREATIES[t].description} {s.treaties.includes(t) ? '' : `Gereken ilişki ~${TREATIES[t].need} · ${num(treatyCost(empire, r, now))} akçe.`}</small></span>
-      {s.treaties.includes(t)
-        ? <GameButton size="sm" variant="outline" onClick={() => run((e, x) => cancelTreaty(e, rivalId, t, x), 'Anlaşma bozuldu.')}>Boz</GameButton>
-        : <GameButton size="sm" onClick={() => run((e, x) => proposeTreaty(e, rivalId, t, x), 'Anlaşma imzalandı.')}>Teklif et</GameButton>}
-    </article>)}
+    {(Object.keys(TREATIES) as TreatyId[]).map(kind => {
+      const signed = s.treaties.includes(kind)
+      const hold = treatyHoldHours(empire, rivalId, kind, now)
+      const confirming = pendingBreak?.rivalId === rivalId && pendingBreak.kind === kind
+      return <article key={kind} className="mission-row treaty-row" aria-label={TREATIES[kind].name}>
+        <span><strong>{TREATIES[kind].name}</strong><small>{TREATIES[kind].description} {signed ? '' : `Gereken ilişki ~${TREATIES[kind].need} · ${num(treatyCost(empire,r,now))} akçe.`}</small></span>
+        {signed
+          ? <GameButton size="sm" variant="outline" aria-expanded={standard ? confirming : undefined} onClick={() => standard ? setPendingBreak(confirming ? null : {rivalId,kind}) : cancel(kind)}>Boz</GameButton>
+          : <GameButton size="sm" disabled={hold>0} onClick={() => run((e, x) => proposeTreaty(e, rivalId, kind, x), 'Anlaşma imzalandı.')}>Teklif et</GameButton>}
+        {hold>0 && <p className="treaty-hold" role="status">Anlaşma bozuldu. Yeniden imza için <b>{hold} sa</b> kaldı.</p>}
+        {signed && confirming && <div className="treaty-break-confirm" role="group" aria-label={`${TREATIES[kind].name} feshi`}>
+          <p>İlişki <b>{s.relation} → {Math.max(-100, Math.round(s.relation - 10))}</b>. Bu hükümdarla aynı anlaşmayı {TREATY_HOLD_HOURS} saat yeniden imzalayamazsın.</p>
+          <div><GameButton size="sm" variant="destructive" onClick={() => cancel(kind)}>Anlaşmayı boz</GameButton>
+          <GameButton size="sm" variant="outline" onClick={() => setPendingBreak(null)}>{t.action.cancel}</GameButton></div>
+        </div>}
+      </article>
+    })}
     <div className="batch-row"><Gift painted className="size-4" />
       {[500, 2000, 5000].map(n => <GameButton key={n} size="sm" variant={gift === n ? 'default' : 'outline'} onClick={() => setGift(n)}>{num(n)}</GameButton>)}
       <GameButton size="sm" onClick={() => run((e, x) => sendGift(e, rivalId, gift, x), 'Hediye yola çıktı.')}>Hediye gönder</GameButton></div>
@@ -466,9 +485,9 @@ function GoodsTrade({ empire, now, run }: { empire: Empire; now: number; run: Ru
     </div>
     <p className="trade-order-note">{side === 'sell' ? 'En düşük birim fiyat önce' : 'En yüksek birim fiyat önce'}</p>
     {!offers.length ? <p className="fine-print">Şu an bu süzgece uyan teklif yok. Süzgeci genişlet ya da bir saat sonra yeniden bak.</p>
-      : <div className="trade-table">{offers.map(({ o, r, dist }) => { const reason = offerReason(empire, o); return <article key={o.id} className="trade-row trade-offer" data-offer={o.id}>
+      : <div className="trade-table">{offers.map(({ o, r }) => { const reason = offerReason(empire, o); const timing = marketDeliveryTiming(city.game, r.islandId, city.islandId, o.amount, o.side === 'buy'); return <article key={o.id} className="trade-row trade-offer" data-offer={o.id}>
         <span className="trade-good">{(() => { const I = (LUXURY_IDS as readonly string[]).includes(o.good) ? luxuryIcons[o.good as Luxury] : resourceIcons[o.good as Resource]; return <I className="trade-icon" /> })()}</span>
-        <span className="trade-main"><strong>{num(o.amount)} {GOOD_NAMES[o.good]}</strong><small>{r.city} · {r.ruler} (yapay rakip) · ~{Math.round(dist * travelFactor(city.game))} dk</small></span>
+        <span className="trade-main"><strong>{num(o.amount)} {GOOD_NAMES[o.good]}</strong><small>{r.city} · {r.ruler} (yapay rakip) · ~{Math.round(timing.totalMs / 60_000)} dk{timing.loadingMs > 0 && (side === 'buy' ? ' · bedelin dönüşü' : ' · teslim')}</small></span>
         <span className="trade-price"><b>{o.price}</b><small>akçe/birim</small><em className={(side === 'sell' ? o.price <= FAIR_PRICE[o.good] : o.price >= FAIR_PRICE[o.good]) ? 'is-good' : 'is-bad'}>adil {FAIR_PRICE[o.good]}</em></span>
         <GameButton size="sm" disabled={!!reason} aria-describedby={reason ? `offer-${o.id}-reason` : undefined} variant={side === 'sell' ? 'default' : 'outline'} onClick={() => run((e, x) => acceptOffer(e, o.id, x), side === 'sell' ? 'Mal yolda.' : 'Mal yola çıktı; bedeli gelecek.')}>{side === 'sell' ? `Al · ${num(Math.round(o.amount * o.price))} akçe` : `Sat · ${num(Math.round(o.amount * o.price))} akçe`}</GameButton>
         {reason && <p className="trade-offer-reason" id={`offer-${o.id}-reason`}>{reason}</p>}
@@ -499,10 +518,11 @@ function TradeTreaties({ empire, now, run, onRival }: { empire: Empire; now: num
     <div className="trade-table">{RIVALS.map(r => {
       const s = empire.world?.rivals[r.id]
       const on = s?.treaties.includes('ticaret')
+      const hold = treatyHoldHours(empire,r.id,'ticaret',now)
       return <article key={r.id} className="trade-row">
-        <span className="trade-main"><strong>{r.city}</strong><small>{r.ruler} (yapay rakip) · ilişki {s?.relation ?? 0}</small></span>
+        <span className="trade-main"><strong>{r.city}</strong><small>{r.ruler} (yapay rakip) · ilişki {s?.relation ?? 0}</small>{hold>0 && <small>Yeniden imza: {hold} sa sonra.</small>}</span>
         {on ? <em className="treaty-on"><Check painted className="size-3" /> Anlaşma var</em>
-          : <GameButton size="sm" variant="outline" onClick={() => run((e, x) => proposeTreaty(e, r.id, 'ticaret', x), 'Ticaret anlaşması imzalandı.')}>Teklif et · {num(treatyCost(empire, r, now))}</GameButton>}
+          : <GameButton size="sm" variant="outline" disabled={hold>0} onClick={() => run((e, x) => proposeTreaty(e, r.id, 'ticaret', x), 'Ticaret anlaşması imzalandı.')}>Teklif et · {num(treatyCost(empire, r, now))}</GameButton>}
         {onRival && <GameButton size="sm" variant="ghost" aria-label={`${r.ruler} sayfası`} onClick={() => onRival(r.id)}><Eye painted /></GameButton>}
       </article>
     })}</div>
@@ -536,7 +556,7 @@ function OwnOffers({ empire, now, run }: { empire: Empire; now: number; run: Run
     </section>
     {deliveries.length > 0 && <section className="empire-section">
       <h3><ApprovedArt name="trade" /> Yoldaki teslimatlar</h3>
-      {deliveries.map(d => <p key={d.id} className="fine-print">{num(d.amount)} {GOOD_NAMES[d.good]} · {d.from} · {clock(d.eta - now)}</p>)}
+      {deliveries.map(d => <p key={d.id} className="fine-print">{num(d.amount)} {GOOD_NAMES[d.good]} · {d.from} · {d.eta <= now ? 'Ambar bekliyor' : <>{d.loadedAt !== undefined && now < d.loadedAt ? (d.turnAt === undefined ? 'Yükleniyor · ' : 'Satış yükü hazırlanıyor · ') : d.turnAt !== undefined ? (now < d.turnAt ? 'Satış yükü yolda · ' : 'Satış bedeli dönüyor · ') : ''}{clock(d.eta - now)}</>}</p>)}
     </section>}
   </>
 }

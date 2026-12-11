@@ -110,3 +110,6 @@
 .bp .job-progress time { color: var(--ink); }
 .bp .advisor-panel,
 .bp .research-panel { color: var(--ink); }
+
+.bp[tabindex="-1"]:focus { outline: none; }
+.bp[tabindex="-1"] .bp-back:focus-visible { outline: 2px solid var(--c-gold-deep); outline-offset: -3px; }

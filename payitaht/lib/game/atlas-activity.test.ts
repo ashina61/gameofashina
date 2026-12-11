@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { atlasActivities, atlasRoute } from './atlas-activity'
+import { atlasActivities, atlasBadgePosition, atlasRoute, groupAtlasMarkers } from './atlas-activity'
 import { initialEmpire, shipmentDuration } from './empire'
 import { NPC_SETTLEMENTS } from './expeditions'
 
@@ -48,4 +48,19 @@ test('atlas curve endpoints and midpoint match the rendered route; invalid refer
   const e = fixture()
   e.shipments.push({ id: 'missing', from: 'gone', to: 'colony', resource: 'wood', amount: 10, eta: now + 1000 })
   assert.deepEqual(atlasActivities(e, now), [])
+})
+
+test('dense trade and expedition markers cluster at departure and arrival, while a spare marker remains separate', () => {
+  for (const progress of [.1, .9]) {
+    const cargo = atlasRoute('sahil', 'zeytin', progress, 44, .31)
+    const army = atlasRoute('sahil', 'zeytin', progress, 44, -.27)
+    const markers = [{ id: 'cargo-1', ...cargo }, { id: 'cargo-2', ...cargo }, { id: 'mission', ...army }, { id: 'spare', x: 50, y: 700 }]
+    const groups = groupAtlasMarkers(markers)
+    assert.deepEqual(groups.map(g => g.length), [3, 1])
+    assert.deepEqual(groupAtlasMarkers([...markers].reverse()), groups)
+    assert.deepEqual(new Set(groups[0].map(m => m.id)), new Set(['cargo-1', 'cargo-2', 'mission']))
+    const point = atlasBadgePosition(cargo, [cargo], 900, 900)
+    assert.ok(Math.hypot(point.x - cargo.x, point.y - cargo.y) >= 54)
+  }
+  assert.deepEqual(groupAtlasMarkers([]), [])
 })

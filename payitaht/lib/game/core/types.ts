@@ -1,3 +1,4 @@
+import { standardForestLevel, usesStandardPace } from './standard-pace'
 import { type Shows } from '../theatre'
 import { type Gods } from '../gods'
 import { type Guilds } from '../guilds'
@@ -89,11 +90,30 @@ export function anarchy(g: Game) { return !!g.government && g.updatedAt < g.gove
 export const govIs = (g: Game, id: GovernmentId) => !anarchy(g) && (g.government?.id ?? 'saltanat') === id
 
 /** ADA ORMANI (Ikariam'ın ada kereste ocağı): işçi ve kereste bağışıyla büyür. */
-export type IslandForest = { level: number; wood: number; workers: number }
+export type IslandForest = { level: number; wood: number; workers: number; upgradeEnd?: number }
 export const FOREST_MAX_LEVEL = 25
 export const FOREST_WORKERS_PER_LEVEL = 14
-export function forestCapacity(g: Game) { return Math.floor(g.forest.level * FOREST_WORKERS_PER_LEVEL * (g.research.includes('yardim_eli') ? 1.25 : 1)) }
-export function forestUpgradeCost(level: number) { return Math.round(400 * 1.5 ** (level - 1)) }
+export function forestCapacity(g: Game) { return Math.floor((usesStandardPace(g) ? standardForestLevel(g.forest.level).workers : g.forest.level * FOREST_WORKERS_PER_LEVEL) * (g.research.includes('yardim_eli') ? 1.25 : 1)) }
+export function forestUpgradeCost(level: number, g?: Pick<Game, 'progressionPace'>) {
+  return g && usesStandardPace(g) ? standardForestLevel(level + 1).wood : Math.round(400 * 1.5 ** (level - 1))
+}
+/** Avoid charging more than the total remaining island upgrades. */
+export function forestDonationQuote(g: Game, amount: number) {
+  if (!usesStandardPace(g)) return amount
+  let remaining = -g.forest.wood
+  const firstUnfundedLevel = g.forest.level + Number(g.forest.upgradeEnd !== undefined)
+  for (let lv = firstUnfundedLevel; lv < FOREST_MAX_LEVEL; lv++) remaining += forestUpgradeCost(lv, g)
+  return Math.max(0, Math.min(amount, remaining))
+}
+/** 1× upgrades use a separate island timer; overflow can fund the next level. */
+export function startStandardForestUpgrade(g: Game, at: number) {
+  const f = g.forest
+  if (!usesStandardPace(g) || f.upgradeEnd !== undefined || f.level >= FOREST_MAX_LEVEL) return
+  const next = standardForestLevel(f.level + 1)
+  if (f.wood < next.wood) return
+  f.wood -= next.wood
+  f.upgradeEnd = at + next.seconds * 1000
+}
 
 export const BUILDING_IDS = ['divan', 'saray', 'elcilik', 'konut', 'hamam', 'carsi', 'ambar', 'kereste', 'medrese', 'kisla', 'surlar', 'liman', 'tersane', 'kahvehane', 'cami', 'muze', 'marangoz', 'mimar', 'ormanci', 'tasci', 'tophane',
   'bagci', 'simyahane', 'camci', 'mahzen', 'gozlukcu', 'barutane', 'depo', 'ticaret_merkezi', 'harita_arsivi', 'valilik', 'korsan_kalesi', 'kara_pazar', 'siginak', 'tekke', 'mabet', 'karagoz'] as const
@@ -161,6 +181,7 @@ export const WORKERS_PER_LEVEL = 20
 export const QUEUE_LIMIT = 3
 
 export type Game = {
+  progressionPace?: import('./standard-pace').ProgressionPace
   version: 4; updatedAt: number; resources: Resources; buildings: Record<BuildingId, number>
   /** Hangi yapi hangi arsada; hic kurulmamis yapi icin null. */
   placement: Record<BuildingId, number | null>

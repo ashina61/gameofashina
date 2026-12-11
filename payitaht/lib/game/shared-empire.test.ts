@@ -16,7 +16,7 @@ function twoCities(): Empire {
   g.buildings.liman = 1; g.placement.liman = freePlots(g, 'liman')[0]
   g.army.nakliye = 3
   g.resources.gold = 9000; g.resources.wood = 9000
-  g.research.push('ticaret')
+  g.research.push('ticaret', 'pusula', 'genisleme')
   g.future.ekonomi = 2
   g.upgrades = { yeniceri: { atk: 2, def: 1 } }
   g.government = { id: 'ayan', changedAt: now - 1000, anarchyUntil: now - 500 }

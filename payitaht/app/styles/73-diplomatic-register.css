@@ -90,3 +90,11 @@
 .game-shell.has-page .bp.bp-diplomatic .proposal-kind { min-height: 48px; padding: 10px; border: 0 solid transparent; border-image: var(--academy-frame) 40 / 10px / 0 stretch; border-radius: 0; background: var(--academy-paper); font: 700 16px/1.4 Georgia,serif; }
 
 .game-shell.has-page .bp.bp-diplomatic .member-cards { grid-template-columns: minmax(0,1fr); gap: 0; }
+
+.game-shell.has-page :is(.treaty-break-confirm,.treaty-hold) { min-width: 0; margin: 0; padding: 8px 10px; color: var(--c-ink); background: var(--academy-paper); overflow-wrap: anywhere; }
+.game-shell.has-page .treaty-break-confirm p { margin: 0 0 8px; }
+.game-shell.has-page .treaty-break-confirm > div { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.game-shell.has-page .treaty-break-confirm .gbtn { min-width: 0; min-height: 46px; white-space: normal; padding-inline: 6px; }
+.game-shell.has-page .bp .treaty-row { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 10px; }
+.game-shell.has-page .bp .treaty-row > :is(.treaty-break-confirm,.treaty-hold) { grid-column: 1 / -1; width: auto; font: 16px/1.45 Georgia,serif; }
+.game-shell.has-page .bp .treaty-break-confirm .gbtn { width: 100%; max-width: 100%; }

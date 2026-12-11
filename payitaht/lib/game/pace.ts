@@ -15,7 +15,7 @@
  */
 import {
   BUILDING_IDS, LUXURY_IDS, OBJECTIVES, QUEUE_LIMIT, RESEARCH_IDS, WORKER_IDS, advance, buildReason, execute, freePlotsFor, initialGame,
-  luxuryCost, merchantLimit, objectiveDone, researchReason, takesPlot, workerCapacity, type BuildingId, type Game,
+  luxuryCost, merchantLimit, objectiveDone, offlineProductionWindow, researchReason, takesPlot, workerCapacity, type BuildingId, type Game, type Luxury,
 } from './engine'
 
 export type Profile = 'aktif' | 'gunde3' | 'gunde1'
@@ -32,7 +32,14 @@ export function loginTimes(profile: Profile, day: number): number[] {
 const PRIORITY: BuildingId[] = ['divan', 'konut', 'kereste', 'ambar', 'carsi', 'medrese', 'depo', 'hamam', 'kahvehane', 'saray', 'liman']
 const order = (): BuildingId[] => [...PRIORITY, ...BUILDING_IDS.filter(id => !PRIORITY.includes(id))]
 
-export function botTurn(source: Game, now: number): Game {
+type LuxuryOrder = { building: BuildingId; resource: Luxury; amount: number }
+type AuditTrade = {
+  limit?: (state: Game, order: LuxuryOrder) => number
+  bought?: (order: LuxuryOrder, goldSpent: number) => void
+}
+
+/** Optional observer/policy is used only by the economy audits; the default player model is unchanged. */
+export function botTurn(source: Game, now: number, trade?: AuditTrade): Game {
   let g = advance(source, now)
   for (const o of OBJECTIVES) {
     if (!g.claimed.includes(o.id) && objectiveDone(g, o.id)) {
@@ -60,7 +67,12 @@ export function botTurn(source: Game, now: number): Game {
     const lux = luxuryCost(g, id)
     for (const r of LUXURY_IDS) {
       const short = Math.ceil((lux[r] ?? 0) - g.luxury[r])
-      if (short > 0) run({ type: 'trade', id: r, side: 'buy', amount: Math.min(short, merchantLimit(g)) })
+      if (short <= 0) continue
+      const proposal = { building: id, resource: r, amount: Math.min(short, merchantLimit(g)) }
+      const amount = trade?.limit ? Math.max(0, Math.min(proposal.amount, Math.floor(trade.limit(g, proposal)))) : proposal.amount
+      if (!amount) continue
+      const before = g.resources.gold
+      if (run({ type: 'trade', id: r, side: 'buy', amount })) trade?.bought?.({ ...proposal, amount }, before - g.resources.gold)
     }
   }
   for (let guard = 0; guard < 20 && g.queue.length < QUEUE_LIMIT; guard++) {
@@ -84,16 +96,33 @@ export function botTurn(source: Game, now: number): Game {
   return g
 }
 
-/** Gün sonu Divanhane seviyeleri (indeks 0 = 1. gün). */
-export function paceCurve(profile: Profile, days = 30): number[] {
-  let g = initialGame(0)
-  const out: number[] = []
-  for (let d = 0; d < days; d++) {
-    for (const t of loginTimes(profile, d)) g = botTurn(g, t)
-    g = advance(g, (d + 1) * DAY)
-    out.push(g.buildings.divan)
+export type PaceDay = { divan: number; gold: number; wood: number; hoursUncredited: number; divanBlock: string | null }
+
+/** Gün sonu okumaları oturum değildir: çevrimdışı Ambar sınırını yenilemez. */
+export function paceStudy(profile: Profile, days = 30): PaceDay[] {
+  let played = initialGame(0), cutoffLoss = 0
+  const out: PaceDay[] = []
+  for (let day = 0; day < days; day++) {
+    for (const t of loginTimes(profile, day)) {
+      cutoffLoss += t - offlineProductionWindow(played, t).cutoff
+      played = botTurn(played, t)
+    }
+    const end = (day + 1) * DAY
+    const snapshot = advance(played, end)
+    out.push({
+      divan: snapshot.buildings.divan,
+      gold: Math.floor(snapshot.resources.gold),
+      wood: Math.floor(snapshot.resources.wood),
+      hoursUncredited: (cutoffLoss + end - offlineProductionWindow(played, end).cutoff) / H,
+      divanBlock: buildReason(snapshot, 'divan'),
+    })
   }
   return out
+}
+
+/** Yalnız Divanhane eğrisi (indeks 0 = 1. gün). */
+export function paceCurve(profile: Profile, days = 30): number[] {
+  return paceStudy(profile, days).map(day => day.divan)
 }
 
 export const PACE_TARGETS: { level: number; day: number }[] = [{ level: 10, day: 2 }, { level: 15, day: 7 }, { level: 20, day: 30 }]

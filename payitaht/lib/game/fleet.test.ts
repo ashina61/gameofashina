@@ -34,6 +34,7 @@ test('filo ortaktır: koloni başkentin gemileriyle nakliye yapar, yükteki gemi
   cap.buildings.saray = 1
   cap.placement.saray = freePlots(cap, 'sehir')[0]
   cap.army.nakliye = 5
+  cap.research.push('pusula', 'genisleme')
   e = foundColony(e, 'zeytin', now).empire
   const colony = activeCity(e)
   assert.equal(colony.game.army.nakliye, 0)
@@ -56,6 +57,7 @@ test('başkent taşınır; koloni terk edilir ve gemileri filoda kalır', async 
   cap.buildings.saray = 1
   cap.placement.saray = freePlots(cap, 'sehir')[0]
   cap.army.nakliye = 4
+  cap.research.push('pusula', 'genisleme')
   e = foundColony(e, 'zeytin', now).empire
   const colony = activeCity(e)
   colony.game.army.nakliye = 2

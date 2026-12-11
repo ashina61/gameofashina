@@ -1,3 +1,4 @@
+import { usesStandardPace } from './core/standard-pace'
 /**
  * YEREL BİLDİRİM PLANI (V2 Faz 5.5) — oyun arka plana geçince telefona
  * kurulacak hatırlatmalar. Saf işlevdir: kayıttan ne zaman ne söyleneceğini
@@ -55,7 +56,7 @@ export function planNotices(empire: Empire, now: number, prefs: NoticePrefs = DE
         `${many ? `${de(city.name)} ` : ''}${BUILDINGS[id].name} ${g.buildings[id] + 1}. seviyeye çıktı.`)
     }
     // Ambar: üretim kapalı kaldığı süre içinde (çevrimdışı üst sınır) dolan ilk kaynak.
-    const speed = rates(g), cap = capacity(g), horizon = offlineCapHours(g) * 3600_000
+    const speed = rates(g), cap = capacity(g), horizon = usesStandardPace(g) ? Infinity : offlineCapHours(g) * 3600_000
     let first: { at: number; name: string } | null = null
     for (const r of RESOURCE_IDS) {
       if (speed[r] <= 0 || g.resources[r] >= cap) continue

@@ -1,5 +1,6 @@
 /** Salt okunur öneri: mevcut kuralları kullanır, araştırma emri vermez. */
-import { RESEARCH, RESEARCH_IDS, RESOURCE_IDS, capacity, contentment, housing, population, rates, scientistCount, soldiers, wineServed, type Game, type ResearchId } from './engine'
+import { researchPointReadout } from './research-readout'
+import { RESEARCH, RESEARCH_IDS, RESOURCE_IDS, capacity, contentment, housing, population, rates, researchCost, scientistCount, soldiers, wineServed, type Game, type ResearchId } from './engine'
 
 export function researchAdvice(g: Game): string {
   if (!g.buildings.medrese) return 'Hünkârım, önce bir Medrese kurmalıyız. Araştırmalarımız ancak ilim meclisi kurulunca başlayabilir.'
@@ -25,9 +26,15 @@ export function researchAdvice(g: Game): string {
   if (scientistCount(g) > 0) priority.push([['alimler', 'kagit', 'murekkep'], 'âlimlerimizin daha çok ilim üretmesi için'])
   priority.push([['tools', 'makara'], 'şehrimizin üretim ve gelişimini desteklemek için'])
   const choice = priority.map(([ids, why]) => ({ id: ids.find(id => eligible.includes(id)), why })).find(x => x.id)
-  const id = choice?.id ?? eligible.slice().sort((a,b) => RESEARCH[a].cost - RESEARCH[b].cost)[0]
+  const id = choice?.id ?? eligible.slice().sort((a,b) => researchCost(g, a) - researchCost(g, b))[0]
   const r = RESEARCH[id]
-  const short = Math.max(0, Math.ceil(r.cost - g.resources.knowledge))
-  const ready = short ? ` Henüz ${short.toLocaleString('tr-TR')} ilim eksiğimiz var. ${scientistCount(g) ? 'Âlimlerimiz biriktiriyor; boşta halkınız varsa âlim sayısını artırabilirsiniz.' : 'Medreseye âlim atayarak ilim üretimini başlatmalıyız.'}` : ' Gerekli ilim hazır; araştırmayı şimdi başlatabiliriz.'
+  const cost = researchCost(g, id)
+  const short = Math.max(0, Math.ceil(cost - g.resources.knowledge))
+  const limit = short ? researchPointReadout(g, cost) : null
+  const ready = !short ? ' Gerekli ilim hazır; araştırmayı şimdi başlatabiliriz.'
+    : limit?.kind === 'storage' ? ' Bu araştırmanın ilmi mevcut ambara sığmaz; önce Ambarı büyütmeliyiz.'
+    : limit?.kind === 'funding' || (scientistCount(g) > 0 && rates(g).gold < 0)
+      ? ` Henüz ${short.toLocaleString('tr-TR')} ilim eksiğimiz var. Önce âlim maaşlarını karşılayacak akçe gelirini sağlamalıyız.`
+      : ` Henüz ${short.toLocaleString('tr-TR')} ilim eksiğimiz var. ${scientistCount(g) ? 'Âlimlerimiz biriktiriyor; boşta halkınız varsa âlim sayısını artırabilirsiniz.' : 'Medreseye âlim atayarak ilim üretimini başlatmalıyız.'}`
   return `Hünkârım, ${choice?.why ?? 'şehrimize yeni bir imkân kazandırmak için'} ${r.name} araştırmasını öneririm. ${r.description}${ready}`
 }

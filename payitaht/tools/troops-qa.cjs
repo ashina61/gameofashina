@@ -11,6 +11,7 @@ const {freePlotsFor,OBJECTIVES}=require('./lib/game/engine.ts');
 const e=initialEmpire(${now}),g=e.cities[0].game;
 for(const [id,n] of [['divan',4],['saray',2],['liman',2]]){g.buildings[id]=n;if(g.placement[id]===null)g.placement[id]=freePlotsFor(g,id)[0];}
 g.resources.gold=3000;g.resources.wood=3000;g.army.nakliye=4;g.army.mizrakci=10;g.claimed=OBJECTIVES.map(o=>o.id);
+e.cities[0].game.research.push('pusula', 'genisleme');
 const result=foundColony(e,'zeytin',${now});if(result.error)throw Error(result.error);
 result.empire.activeCityId='city-1';console.log(JSON.stringify(parseEmpire(JSON.stringify(result.empire))));`]).toString())
 async function main() {

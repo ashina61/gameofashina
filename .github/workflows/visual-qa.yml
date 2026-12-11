@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, pirate-islet, landmark-identity, wall-boundary, entrance-path, coast-contact, civic-street, craft-growth, produce-growth, stores-growth, harbor-growth, culture-growth, city-390, city-412, city-430]
+        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, pirate-islet, landmark-identity, wall-boundary, entrance-path, coast-contact, civic-street, craft-growth, produce-growth, stores-growth, harbor-growth, culture-growth, city-390, city-412, city-430, standard-pace]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,11 +68,12 @@ jobs:
           run_install: false
       - name: Install game dependencies
         run: pnpm install --frozen-lockfile
-      - name: Export same site as GitHub Pages
+      - name: Export the site; opt into 1× only for its test suite
         env:
           STATIC_EXPORT: '1'
           NEXT_BASE_PATH: /gameofashina
           NEXT_PUBLIC_ASSET_BASE: /gameofashina
+          NEXT_PUBLIC_PAYITAHT_STANDARD_1X: ${{ matrix.suite == 'standard-pace' && '1' || '0' }}
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
@@ -147,18 +148,30 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           case "$SUITE" in
-            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs ;;
-            layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs ;;
+            standard-pace)
+              mkdir -p visual-review/standard-pace
+              FIRST_SESSION_SCREENSHOT=visual-review/standard-pace/first-colony.png node tools/standard-first-session-qa.cjs &&
+              ENTRY_NEXT_SCREENSHOT=visual-review/standard-pace/first-medrese-hourly.png node tools/standard-entry-ten-qa.cjs &&
+              DAILY_SCREENSHOT=visual-review/standard-pace/daily-goals.png WEEKLY_SCREENSHOT=visual-review/standard-pace/pact-goals.png node --import tsx tools/objective-variety-qa.cjs &&
+              BUILD_SEAL_SCREENSHOT=visual-review/standard-pace/build-seal.png MEDAL_SEAL_SCREENSHOT=visual-review/standard-pace/medal-seal.png node --import tsx tools/progress-seal-qa.cjs &&
+              STANDARD_FOREST_TIMER=1 FOREST_TIMER_SCREENSHOT=visual-review/standard-pace/forest.png node --import tsx tools/standard-pace-qa.cjs &&
+              VOYAGE_SCREENSHOT=visual-review/standard-pace/voyage.png node --import tsx tools/standard-colony-qa.cjs &&
+              node --import tsx tools/standard-palace-qa.cjs &&
+              PORT_SCREENSHOT=visual-review/standard-pace/port-loading.png node --import tsx tools/standard-port-qa.cjs &&
+              STANDARD_RAID=1 RAID_SCREENSHOT=visual-review/standard-pace/raid-refill.png node tools/combat-reopen-qa.cjs &&
+              STANDARD_MARKET=1 node tools/rival-delivery-qa.cjs ;;
+            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs && node --import tsx tools/island-geography-qa.cjs && node --import tsx tools/island-workshop-qa.cjs ;;
+            layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs && node --import tsx tools/vizier-paths-qa.cjs && node --import tsx tools/audio-lifecycle-qa.cjs ;;
             refund) node tools/refund-qa.cjs && node tools/market-reopen-qa.cjs ;;
-            troops) node tools/troops-qa.cjs && node tools/combat-reopen-qa.cjs && node tools/training-reopen-qa.cjs && node tools/naval-retreat-qa.cjs ;;
-            cargo) node tools/cargo-qa.cjs ;;
+            troops) node tools/troops-qa.cjs && node tools/combat-reopen-qa.cjs && node tools/training-reopen-qa.cjs && node tools/naval-retreat-qa.cjs && node --import tsx tools/raid-forecast-qa.cjs && node --import tsx tools/battle-ammo-reopen-qa.cjs ;;
+            cargo) node tools/cargo-qa.cjs && node --import tsx tools/cargo-plan-qa.cjs ;;
             market) node tools/market-qa.cjs && node --import tsx tools/exchange-qa.cjs && node tools/rival-delivery-qa.cjs ;;
-            decisions) node tools/decision-clarity-qa.cjs && DESIGN_PHASE=release node tools/mobile-design-audit.cjs && node tools/backup-reopen-qa.cjs ;;
+            decisions) node tools/decision-clarity-qa.cjs && DESIGN_PHASE=release node tools/mobile-design-audit.cjs && node tools/backup-reopen-qa.cjs && node --import tsx tools/rival-offer-profile-qa.cjs && node --import tsx tools/treaty-consequences-qa.cjs && node --import tsx tools/lighthouse-event-qa.cjs ;;
             heraldry) node --check tools/heraldry-qa.cjs && node tools/heraldry-qa.cjs ;;
-            first-ten) node --check tools/first-ten-qa.cjs && node tools/first-ten-qa.cjs && node --import tsx tools/offline-production-qa.cjs && node tools/research-reopen-qa.cjs && node tools/construction-reopen-qa.cjs ;;
+            first-ten) node --check tools/first-ten-qa.cjs && node tools/first-ten-qa.cjs && node --import tsx tools/offline-production-qa.cjs && node tools/research-reopen-qa.cjs && node tools/construction-reopen-qa.cjs && OFFLINE_CONSTRUCTION_REPORT=visual-review/construction-reopen/offline-lifecycle.json node --import tsx tools/offline-construction-lifecycle-qa.cjs ;;
             coast-contact) node --import tsx tools/coast-contact-survey.cjs && node --import tsx tools/coast-contact-qa.cjs && COAST_GROWTH_QA_OUT=visual-review/coast-upgrades node --import tsx tools/coast-growth-qa.cjs ;;
             entrance-path) node --import tsx tools/entrance-path-qa.cjs ;;
-            wall-boundary) node --import tsx tools/wall-growth-qa.cjs && node --import tsx tools/wall-boundary-qa.cjs ;;
+            wall-boundary) node --import tsx tools/wall-growth-qa.cjs && node --import tsx tools/wall-boundary-qa.cjs && node --import tsx tools/art-loading-qa.cjs ;;
             pirate-islet) PIRATE_QA_OUT=visual-review/pirate-islet node --import tsx tools/pirate-islet-qa.cjs ;;
             landmark-identity) node --import tsx tools/landmark-identity-qa.cjs ;;
             landmarks) WORKSHOP_QA_ID=camci CARPENTER_QA_OUT=visual-review/glassmaker node --import tsx tools/carpenter-qa.cjs && CIVIC_GROWTH_QA_ID=camci CIVIC_GROWTH_QA_OUT=visual-review/glassmaker-growth node --import tsx tools/civic-growth-qa.cjs && node --import tsx tools/carpenter-qa.cjs && CIVIC_GROWTH_QA_ID=marangoz CIVIC_GROWTH_QA_OUT=visual-review/carpenter-growth node --import tsx tools/civic-growth-qa.cjs && LANDMARK_QUARTET_OUT=visual-review/landmarks node --import tsx tools/landmark-quartet-qa.cjs && BUILDING_GROWTH_QA_ID=medrese node --import tsx tools/mosque-growth-qa.cjs && KISLA_QA_OUT=visual-review/kisla-growth node --import tsx tools/kisla-growth-qa.cjs ;;
@@ -169,7 +182,7 @@ jobs:
             craft-growth) for id in ormanci mimar gozlukcu; do BUILDING_GROWTH_QA_ID="$id" MOSQUE_GROWTH_QA_OUT="visual-review/$id-growth" node --import tsx tools/mosque-growth-qa.cjs || exit 1; done; node --import tsx tools/craft-neighborhood-qa.cjs ;;
             civic-street) for id in muze carsi hamam; do BUILDING_GROWTH_QA_ID="$id" MOSQUE_GROWTH_QA_OUT="visual-review/$id-growth" node --import tsx tools/mosque-growth-qa.cjs || exit 1; done ;;
             city-390) node tools/visual-qa-current-flow.cjs && CIVIC_GROWTH_QA_OUT=visual-review/civic-growth node --import tsx tools/civic-growth-qa.cjs && CIVIC_GROWTH_QA_ID=kahvehane CIVIC_GROWTH_QA_OUT=visual-review/coffee-growth node --import tsx tools/civic-growth-qa.cjs && node --import tsx tools/civic-silhouette-qa.cjs && node --import tsx tools/civic-style-qa.cjs && MOSQUE_NEIGHBORHOOD_OUT=visual-review/mosque-neighborhood node --import tsx tools/mosque-neighborhood-qa.cjs && node --import tsx tools/mosque-growth-qa.cjs && VISUAL_QA_VIEWPORTS=390x844 node tools/visual-qa.cjs ;;
-            city-412) CIVIC_GROWTH_QA_ID=tasci CIVIC_GROWTH_QA_OUT=visual-review/stonemason-growth node --import tsx tools/civic-growth-qa.cjs && VISUAL_QA_VIEWPORTS=412x915 node tools/visual-qa.cjs ;;
+            city-412) CIVIC_GROWTH_QA_ID=tasci CIVIC_GROWTH_QA_OUT=visual-review/stonemason-growth node --import tsx tools/civic-growth-qa.cjs && VISUAL_QA_VIEWPORTS=412x915 node tools/visual-qa.cjs && WEBGL_BUDGET_REPS=1 WEBGL_BUDGET_OUT=visual-review/webgl-budget.json node --import tsx tools/webgl-budget-qa.cjs ;;
             city-430) CIVIC_GROWTH_QA_ID=kara_pazar CIVIC_GROWTH_QA_OUT=visual-review/exchange-growth node --import tsx tools/civic-growth-qa.cjs && VISUAL_QA_VIEWPORTS=430x932 node tools/visual-qa.cjs ;;
             *) echo "unknown suite $SUITE"; exit 1 ;;
           esac

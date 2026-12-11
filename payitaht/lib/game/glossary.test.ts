@@ -5,10 +5,12 @@ import { effectLines } from './building-info'
 import { FIELD_ROW_NAMES, ROLE_NAMES, TREASURY_TERMS, explain } from './glossary'
 
 test('every building effect label has an explanation', () => {
-  const g = initialGame(Date.UTC(2026, 0, 5))
   const missing = new Set<string>()
-  for (const id of BUILDING_IDS) for (let level = 1; level <= MAX_LEVEL[id]; level++)
-    for (const line of effectLines(g, id, level)) if (!explain(line.label)) missing.add(`${id}: ${line.label}`)
+  for (const pace of [undefined, 'standard-1x'] as const) {
+    const g = initialGame(Date.UTC(2026, 0, 5), pace)
+    for (const id of BUILDING_IDS) for (let level = 1; level <= MAX_LEVEL[id]; level++)
+      for (const line of effectLines(g, id, level)) if (!explain(line.label)) missing.add(`${id}: ${line.label}`)
+  }
   assert.deepEqual([...missing], [])
 })
 

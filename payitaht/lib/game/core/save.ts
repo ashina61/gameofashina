@@ -132,7 +132,7 @@ function fillMissing(g: Record<string, unknown>): Record<string, unknown> {
   const f = (g.future ?? {}) as Record<string, unknown>
   const future = { ekonomi: f.ekonomi ?? 0, bilim: f.bilim ?? 0, askeri: f.askeri ?? 0, denizcilik: f.denizcilik ?? 0, mitoloji: f.mitoloji ?? 0 }
   const fo = (g.forest ?? {}) as Record<string, unknown>
-  const forest = { level: fo.level ?? 1, wood: fo.wood ?? 0, workers: fo.workers ?? 0 }
+  const forest = { level: fo.level ?? 1, wood: fo.wood ?? 0, workers: fo.workers ?? 0, ...(fo.upgradeEnd !== undefined ? { upgradeEnd: fo.upgradeEnd } : {}) }
   const gv = (g.government ?? {}) as Record<string, unknown>
   const government = { id: gv.id ?? 'saltanat', changedAt: gv.changedAt ?? 0, anarchyUntil: gv.anarchyUntil ?? 0 }
   const st = (g.stats ?? {}) as Record<string, unknown>
@@ -310,6 +310,8 @@ export function parseSave(raw: string): Game {
   const stats = g.stats as Game['stats']
   if (!Number.isInteger(forest.level) || forest.level < 1 || forest.level > FOREST_MAX_LEVEL || !finite(forest.wood) ||
       !Number.isInteger(forest.workers) || forest.workers < 0 ||
+      (forest.upgradeEnd !== undefined && (g.progressionPace !== 'standard-1x' ||
+        !Number.isSafeInteger(forest.upgradeEnd) || forest.upgradeEnd <= (g.updatedAt as number) || forest.level >= FOREST_MAX_LEVEL)) ||
       !GOVERNMENT_IDS.includes(government.id) || !finite(government.changedAt) || !finite(government.anarchyUntil) ||
       !(['builds', 'trained', 'researched', 'donated'] as const).every(k => finite(stats[k])) || (stats.raids !== undefined && !finite(stats.raids)) ||
       (g.tavern !== undefined && !(Number.isInteger(g.tavern) && (g.tavern as number) >= 0)) ||
@@ -328,6 +330,7 @@ export function parseSave(raw: string): Game {
     && new Set(queue.map(job => job.id)).size === queue.length
     && queue.every((job, i) => i === 0 || job.start >= queue[i - 1].end - 1)
   if (!g || g.version !== GAME_SCHEMA || !queueValid || !finite(g.updatedAt) || !g.resources || !g.buildings || !placementValid || !workersValid || !armyValid || !Array.isArray(g.drills) || (g.drills as Job[]).length > 20 || !(g.drills as Job[]).every(j => validJob(j, 'drill')) || !RESOURCE_IDS.every(r => finite((g.resources as Resources)[r])) || !BUILDING_IDS.every(b => Number.isInteger((g.buildings as Record<BuildingId, number>)[b]) && (g.buildings as Record<BuildingId, number>)[b] >= 0 && (g.buildings as Record<BuildingId, number>)[b] <= MAX_LEVEL[b]) || (g.buildings as Record<BuildingId, number>).divan < 1 || !Array.isArray(g.research) || !(g.research as ResearchId[]).every((id: ResearchId) => RESEARCH_IDS.includes(id)) || new Set(g.research as ResearchId[]).size !== (g.research as ResearchId[]).length || !Array.isArray(g.claimed) || !(g.claimed as string[]).every((id: string) => OBJECTIVES.some(o => o.id === id)) || !validJob(g.study as Job | null, 'research') || !Array.isArray(g.log) || (g.log as unknown[]).length > 60 || !(g.log as { text: unknown; time: unknown }[]).every((l) => typeof l.text === 'string' && l.text.length < 500 && finite(l.time))) throw new Error('Kayıt dosyası okunamadı. Eski kaydın korunuyor; yeni oyun başlatabilirsin.')
+  if (g.progressionPace !== undefined && g.progressionPace !== 'standard-1x') throw new Error('Dünya temposu kaydı geçersiz.')
   const game = g as unknown as Game
   if (game.queue.some(job => game.buildings[job.id as BuildingId] >= MAX_LEVEL[job.id as BuildingId])) throw new Error('İnşaat kaydı geçersiz.')
   if (game.study && game.research.includes(game.study.id as ResearchId)) throw new Error('Araştırma kaydı geçersiz.')

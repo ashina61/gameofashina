@@ -95,6 +95,43 @@ jobs:
           bash ../tools/gradle-ci.sh bundleRelease --no-daemon --stacktrace
       - name: Verify release bundle exists
         run: test -s android/app/build/outputs/bundle/release/app-release.aab
+      - name: Measure the unsigned AAB and verify terrain entries
+        run: |
+          mkdir -p visual-review/android-bundle
+          python3 - <<'PYTHON' | tee visual-review/android-bundle/size.json
+          import json
+          from collections import defaultdict
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          bundle = Path('android/app/build/outputs/bundle/release/app-release.aab')
+          prefix = 'base/assets/public/images/game/terrain/'
+          with ZipFile(bundle) as archive:
+              names = set(archive.namelist())
+              removed = {f'{prefix}master-detail-v{version}/{tile}.webp'
+                         for version in (1, 2) for tile in ('ne', 'nw', 'se', 'sw')}
+              active = {f'{prefix}painted-town-v2/{x}-{y}.webp'
+                        for x in range(3) for y in range(3)}
+              if removed & names or active - names:
+                  raise SystemExit(f'Unexpected Android terrain: archived={sorted(removed & names)}, missing={sorted(active - names)}')
+              groups = defaultdict(lambda: {'zipEntryBytes': 0, 'rawEntryBytes': 0})
+              for info in archive.infolist():
+                  parts = info.filename.split('/')
+                  group = parts[4] if len(parts) > 5 and parts[:4] == ['base', 'assets', 'public', 'images'] else '/'.join(parts[:2])
+                  if group == 'game' and len(parts) > 6:
+                      group = 'game/' + parts[5]
+                  groups[group]['zipEntryBytes'] += info.compress_size
+                  groups[group]['rawEntryBytes'] += info.file_size
+          print(json.dumps({'unsignedAabBytes': bundle.stat().st_size,
+                            'groups': dict(sorted(groups.items()))}, indent=2))
+          PYTHON
+      - name: Upload Android bundle size report
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-bundle-size
+          path: payitaht/visual-review/android-bundle/size.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Build installable device-test APK
         working-directory: payitaht/android
         run: bash ../tools/gradle-ci.sh assembleDebug --no-daemon --stacktrace

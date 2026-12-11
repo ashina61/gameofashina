@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 import test from 'node:test'
 
 const { prepareAndroidExport } = createRequire(import.meta.url)('../tools/prepare-android.cjs') as {
-  prepareAndroidExport(directory: string): { removed: number; bytes: number }
+  prepareAndroidExport(directory: string): { removed: number; bytes: number; archivedTerrain: number }
 }
 function fixture(platform: string) {
   const root = mkdtempSync(path.join(tmpdir(), 'payitaht-android-'))
@@ -20,10 +20,10 @@ test('Android export keeps phone/parcel sprites and pruning is idempotent', () =
   try {
     for (const name of ['divan-painted-1.webp', 'divan-painted-1-sm.webp', 'site.webp']) writeFileSync(path.join(buildings, name), 'sprite')
     writeFileSync(path.join(buildings, 'parcel-v7/konut-sm.webp'), 'parcel')
-    assert.deepEqual(prepareAndroidExport(root), { removed: 1, bytes: 6 })
+    assert.deepEqual(prepareAndroidExport(root), { removed: 1, bytes: 6, archivedTerrain: 0 })
     assert.equal(existsSync(path.join(buildings, 'divan-painted-1.webp')), false)
     for (const name of ['divan-painted-1-sm.webp', 'site.webp', 'parcel-v7/konut-sm.webp']) assert.ok(existsSync(path.join(buildings, name)))
-    assert.deepEqual(prepareAndroidExport(root), { removed: 0, bytes: 0 })
+    assert.deepEqual(prepareAndroidExport(root), { removed: 0, bytes: 0, archivedTerrain: 0 })
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 test('Android export refuses to prune a web build', () => {

@@ -62,7 +62,7 @@ export function PersonArt({ kind, size = 64 }: { kind: Figure; size?: number }) 
   </svg>
 }
 
-export function WorkforceSlider({ label, figure, value, cap, idle, preview, onCommit, commitLabel, note, compact = false }: {
+export function WorkforceSlider({ label, figure, value, cap, idle, preview, onCommit, commitLabel, note, goldUnit = 'dk', compact = false }: {
   label: string
   figure: Figure
   value: number
@@ -73,6 +73,7 @@ export function WorkforceSlider({ label, figure, value, cap, idle, preview, onCo
   onCommit: (n: number) => void
   commitLabel?: (n: number) => string
   note?: ReactNode
+  goldUnit?: 'dk' | 'saat'
   compact?: boolean
 }) {
   const [draft, setDraft] = useState(value)
@@ -110,7 +111,7 @@ export function WorkforceSlider({ label, figure, value, cap, idle, preview, onCo
       </div>
     </div>
     {changed && next.gold !== undefined && <p className="workforce-note" aria-label="Şehir geliri önizlemesi">
-      Şehir net geliri {formatRate(now.gold ?? 0)} → {formatRate(next.gold)} akçe/dk
+      Şehir net geliri {formatRate(now.gold ?? 0)} → {formatRate(next.gold)} akçe/{goldUnit}
     </p>}
     {changed && <div className="workforce-confirm">
       <GameButton size="sm" onClick={() => onCommit(d)}>{commitLabel?.(d) ?? t.action.confirm}</GameButton>

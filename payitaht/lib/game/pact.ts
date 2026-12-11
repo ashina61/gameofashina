@@ -15,6 +15,8 @@
  * gönderebilirsin. Bütün üyeler yapay rakiptir; gerçek oyuncu yoktur.
  */
 import { capacity, logEvent } from './engine'
+import { counters, DAILY_TASKS, dailyTaskAvailable, usesStandardGoals } from './daily'
+import { forestDonationQuote } from './core/types'
 import { activeCity, advanceEmpire, type Empire } from './empire'
 import {
   FACTIONS, RIVALS, embassyLevel, mail, peek, playerScore, relate, rivalById, rivalLevel, rivalScore, roll, world,
@@ -55,7 +57,7 @@ export type Pact = {
   prestige?: number
 }
 export type PactGoals = { week: string; base: GoalCounters; tasks: string[]; claimed: string[] }
-type GoalCounters = { raids: number; shipments: number; spies: number; members: number }
+type GoalCounters = { raids: number; shipments: number; spies: number; members: number; builds?: number; researched?: number; donated?: number }
 export const MAX_CIRCULARS = 24
 export const INVITE_NEED = 20
 export const CIRCULAR_COOLDOWN_MS = 2 * HOUR
@@ -201,6 +203,9 @@ export const PACT_GOALS: { id: string; text: string; key: keyof GoalCounters | '
   { id: 'member1', text: 'İttifaka yeni bir üye kazandır', key: 'members', need: 1, gold: 2000 },
   { id: 'defend1', text: 'Bir baskını püskürt', key: 'defense', need: 1, gold: 2000 },
   { id: 'circ2', text: 'Üyelere iki genelge gönder', key: 'circulars', need: 2, gold: 1000 },
+  { id: 'build6', text: 'Şehirlerinde altı inşaat tamamla', key: 'builds', need: 6, gold: 1000 },
+  { id: 'study2', text: 'Medreselerinde iki araştırma tamamla', key: 'researched', need: 2, gold: 1000 },
+  { id: 'forest600', text: 'Ada ormanlarına toplam 600 kereste bağışla', key: 'donated', need: 600, gold: 1000 },
 ]
 export const GOAL_PRESTIGE = 100
 /** Haftanın (Pazartesi, UTC) başlangıcı. */
@@ -213,6 +218,27 @@ function goalCounters(empire: Empire, p: Pact): GoalCounters {
   const st = empire.stats ?? { raids: 0, spies: 0, piracy: 0, shipments: 0 }
   return { raids: st.raids, shipments: st.shipments, spies: st.spies, members: p.members.length }
 }
+
+const CIVIC_KEYS = new Set(['builds', 'researched', 'donated'])
+function standardGoalAvailable(empire: Empire, p: Pact, id: string) {
+  const dailySupports = (key: string) => dailyTaskAvailable(empire, DAILY_TASKS.find(task => task.id === key)!)
+  switch (id) {
+    case 'build6': return true
+    case 'study2': return dailySupports('study1')
+    // Several cities on one island share the forest.
+    case 'forest600': {
+      const forests = new Map(empire.cities.map(city => [city.islandId, city.game]))
+      return [...forests.values()].reduce((sum, game) => sum + forestDonationQuote(game, 600), 0) >= 600
+    }
+    case 'ship2': return dailySupports('ship1')
+    case 'spies2': return dailySupports('spy1')
+    case 'raids3': return dailySupports('raid1')
+    case 'member1': return p.members.length < pactCap(empire)
+    case 'circ2': return p.members.length > 0
+    // Do not ask a player to wait for an unpredictable raid.
+    default: return false
+  }
+}
 /** Hafta değiştiyse yeni üç görev kurulur (pactHour ve işlemler çağırır). */
 export function ensurePactGoals(empire: Empire, now: number) {
   const p = empire.world?.pact
@@ -221,9 +247,23 @@ export function ensurePactGoals(empire: Empire, now: number) {
   if (p.goals?.week === week) return
   let h = 0
   for (const ch of week + p.tag) h = (h * 31 + ch.charCodeAt(0)) >>> 0
-  const pool = PACT_GOALS.map(g => g.id), tasks: string[] = []
-  while (tasks.length < 3) { h = (h * 1103515245 + 12345) >>> 0; tasks.push(pool.splice(h % pool.length, 1)[0]) }
-  p.goals = { week, base: goalCounters(empire, p), tasks, claimed: [] }
+  const standard = usesStandardGoals(empire)
+  const pool = PACT_GOALS.filter(g => standard ? standardGoalAvailable(empire, p, g.id) : !CIVIC_KEYS.has(g.key))
+  const tasks: string[] = [], base = goalCounters(empire, p)
+  const civics = standard ? pool.filter(g => CIVIC_KEYS.has(g.key)) : []
+  if (civics.length) {
+    const { builds, researched, donated } = counters(empire)
+    Object.assign(base, { builds, researched, donated })
+  }
+  const draw = (choices: typeof pool) => {
+    h = (h * 1103515245 + 12345) >>> 0
+    const goal = choices[h % choices.length]
+    tasks.push(goal.id)
+    pool.splice(pool.indexOf(goal), 1)
+  }
+  if (civics.length) draw(civics)
+  while (tasks.length < 3 && pool.length) draw(pool)
+  p.goals = { week, base, tasks, claimed: [] }
 }
 /** Görevler henüz kurulmadıysa (eski kayıt, yeni hafta) hemen kurar. */
 export function refreshPactGoals(source: Empire, now: number): { empire: Empire; error?: string } {
@@ -239,7 +279,11 @@ export function pactGoalProgress(empire: Empire, id: string, now: number) {
   let n = 0
   if (g.key === 'defense') n = (empire.reports ?? []).filter(r => r.kind === 'defense' && r.success && r.time >= since).length
   else if (g.key === 'circulars') n = p.circulars.filter(c => c.from === 'sen' && c.time >= since && c.replies?.length).length
-  else n = goalCounters(empire, p)[g.key] - (p.goals?.week === weekKey(now) ? p.goals.base[g.key] : goalCounters(empire, p)[g.key])
+  else if (p.goals?.week === weekKey(now)) {
+    const current = g.key === 'builds' || g.key === 'researched' || g.key === 'donated'
+      ? counters(empire)[g.key] : goalCounters(empire, p)[g.key]
+    n = (current ?? 0) - (p.goals.base[g.key] ?? current ?? 0)
+  }
   return Math.max(0, Math.min(g.need, n))
 }
 export function claimPactGoal(source: Empire, id: string, now: number): { empire: Empire; error?: string } {
@@ -393,7 +437,9 @@ export function parsePact(raw: unknown, bad: () => never): Pact | undefined {
   if (p.goals !== undefined) {
     const g = p.goals
     if (!g || typeof g.week !== 'string' || !g.base || !(['raids', 'shipments', 'spies', 'members'] as const).every(k => fin(g.base[k])) ||
-        !Array.isArray(g.tasks) || g.tasks.length > 3 || !g.tasks.every(t => PACT_GOALS.some(x => x.id === t)) ||
+        !(['builds', 'researched', 'donated'] as const).every(k => g.base[k] === undefined || fin(g.base[k])) ||
+        !Array.isArray(g.tasks) || g.tasks.length > 3 || !g.tasks.every(t =>
+          PACT_GOALS.some(x => x.id === t && (!CIVIC_KEYS.has(x.key) || fin(g.base[x.key as keyof GoalCounters])))) ||
         !Array.isArray(g.claimed) || !g.claimed.every(t => g.tasks.includes(t))) bad()
   }
   for (const c of p.circulars) {

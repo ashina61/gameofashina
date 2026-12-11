@@ -46,9 +46,10 @@ async function focusCamera(page, point) {
   }, { revision, zoom: detail.zoom })
 }
 
-async function waitForCastle(page) {
-  await page.waitForFunction(() => JSON.parse(document.documentElement.dataset.parcelReview ?? '[]')
-    .some(p => p.id === 'korsan_kalesi' && p.index === 28))
+async function waitForCastle(page, level) {
+  // Do not mistake the older construction-site frame for the finished building.
+  await page.waitForFunction(expected => JSON.parse(document.documentElement.dataset.parcelReview ?? '[]')
+    .some(p => p.id === 'korsan_kalesi' && p.index === 28 && p.level === expected), level)
 }
 
 async function tapCastle(page, scenario) {
@@ -101,7 +102,7 @@ async function checkStage(browser, width, level, startingSlot) {
   g.placement.korsan_kalesi = startingSlot
   const art = cityBuildingImage('korsan_kalesi', level, undefined, 'sm')
   await withCity(browser, width, e, async (page, loads) => {
-    await waitForCastle(page)
+    await waitForCastle(page, level)
     assert.ok([...loads].some(p => p.endsWith(art)), `City did not load ${art}`)
     await page.getByRole('button', { name: 'Harita araçları', exact: true }).tap()
     await page.getByRole('button', { name: 'Bina etiketlerini gizle', exact: true }).tap()
@@ -116,7 +117,7 @@ async function checkStage(browser, width, level, startingSlot) {
     assert.deepEqual(migrated.resources, g.resources)
     if (startingSlot !== 28) {
       await openCity(page, true)
-      await waitForCastle(page)
+      await waitForCastle(page, level)
       await focusCamera(page, center)
       await tapCastle(page, `reopen-${width}-L${level}`)
       const reopened = await save(page)
@@ -169,7 +170,7 @@ async function checkBuild(browser, legacySlot) {
     assert.equal(complete.placement.korsan_kalesi, 28)
     assert.equal(complete.placement.tersane, 26)
     assert.deepEqual(complete.queue, [])
-    await waitForCastle(page)
+    await waitForCastle(page, 1)
     await focusCamera(page, center)
     await tapCastle(page, legacySlot ? 'legacy-complete' : 'new-complete')
   })

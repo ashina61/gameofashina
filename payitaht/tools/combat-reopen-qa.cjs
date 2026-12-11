@@ -7,7 +7,8 @@ const { initialEmpire } = require('../lib/game/empire.ts')
 const { OBJECTIVES, freePlotsFor } = require('../lib/game/engine.ts')
 
 const now = Date.UTC(2026, 10, 27, 18)
-const fixture = initialEmpire(now)
+const standard = process.env.STANDARD_RAID === '1'
+const fixture = initialEmpire(now, standard ? 'standard-1x' : undefined)
 const game = fixture.cities[0].game
 for (const [id, level] of [['divan', 3], ['kisla', 1], ['konut', 10]]) {
   game.buildings[id] = level
@@ -59,6 +60,7 @@ async function scenario(context, width) {
   const errors = []
   let page = await enter(context, now, errors, true)
   await openVillage(page)
+  await page.getByText(standard ? /hazinesi 8 saatte dolar/ : /hazinesi 45 dakikada dolar/).waitFor()
   await page.getByRole('spinbutton', { name: 'Mızrakçı sayısı', exact: true }).fill('25')
   await page.getByRole('button', { name: 'Sefere çık', exact: true }).tap()
   await page.waitForFunction(key => JSON.parse(localStorage.getItem(key))?.missions.some(m => m.kind === 'raid'), SAVE_KEY)
@@ -107,7 +109,16 @@ async function scenario(context, width) {
     assert.equal(capital(settled).resources.wood, capital(sailing).resources.wood + journey.loot.wood)
     assert.equal(settled.activeCityId, fixture.activeCityId)
     if (delta === 15_000) {
-      await openIsland(page)
+      if (standard && width === 390 && process.env.RAID_SCREENSHOT) {
+        await openVillage(page)
+        await page.getByText(/hazinesi 8 saatte dolar/).waitFor()
+        await page.evaluate(async () => {
+          const running = document.getAnimations().filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime) && a.playState === 'running')
+          await Promise.allSettled(running.map(a => a.finished))
+        })
+        await page.screenshot({ path: process.env.RAID_SCREENSHOT })
+        await page.getByRole('button', { name: 'Kapat', exact: true }).last().tap()
+      } else await openIsland(page)
       await page.locator('.island-toolbar').getByRole('button', { name: /^Raporlar/ }).tap()
       await page.locator('.report-card').getByText(report.title, { exact: true }).waitFor()
       await page.screenshot({ path: `visual-review/troops/combat-report-${width}.png` })

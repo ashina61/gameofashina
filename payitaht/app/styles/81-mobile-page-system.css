@@ -101,8 +101,18 @@
 .game-shell.has-page .bp.bp-royal .workforce.is-compact .workforce-out { margin: 0; }
 
 .game-shell.has-page .bp.bp-population .civic-cargo { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.game-shell.has-page .bp.bp-population .civic-cargo > :is(label:first-child,p,.civic-actions) { grid-column: 1/-1; }
+.game-shell.has-page .bp.bp-population .civic-cargo > :is(label:first-child,p,.civic-actions,.civic-callout) { grid-column: 1/-1; }
 .game-shell.has-page .bp.bp-population .civic-cargo .civic-actions { grid-template-columns: repeat(2,minmax(0,1fr)); margin-top: 0; gap: 8px; }
-.game-shell.has-page .bp.bp-population .civic-cargo .gbtn { padding-inline: 8px; font-size: 16px; }
+.game-shell.has-page .bp.bp-population .civic-cargo .gbtn { min-height: 46px; padding-inline: 8px; font-size: 16px; }
 .game-shell.has-page .bp.bp-objectives .quest-achievement .quest-progress { grid-template-columns: minmax(0,1fr) auto; gap: 4px 8px; }
 .game-shell.has-page .bp.bp-objectives .quest-achievement .quest-progress-rail { grid-column: 1/-1; }
+
+/* Keep the longest mission tab within its own touch target at larger text sizes. */
+@media (max-width: 430px) {
+  .game-shell.has-page .bp.bp-objectives .quest-court-tabs {
+    grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1.22fr);
+  }
+}
+.game-shell.has-page .bp.bp-objectives .quest-court-tabs > button > span {
+  max-width: 100%; white-space: normal; overflow-wrap: anywhere;
+}

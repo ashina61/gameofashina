@@ -1,3 +1,4 @@
+import { usesStandardPace } from '../core/standard-pace'
 import { lootMul } from '../events'
 import { UNITS, UNIT_IDS, power, travelFactor, cargoCapacity, type Army, type Game, type UnitId } from '../engine'
 import { joinBattle, startBattle, type BattleJoin, type BattleSide, type BattleState, type Troops } from '../battle'
@@ -175,7 +176,7 @@ export function npcById(id: string) { return NPC_SETTLEMENTS.find(n => n.id === 
 /** Sefer hedefi: bağımsız yerleşim ya da yapay rakip hükümdarın şehri. */
 export type Target = {
   id: string; name: string; islandId: IslandId; kindName: string; level: number; rival: boolean
-  garrison: Army; wallHp: number; fleet: Troops; loot: Loot; mul: number
+  garrison: Army; wallHp: number; fleet: Troops; loot: Loot; lootRefill: string; mul: number
   /** Savaş alanını belirleyen seviye (Divanhane karşılığı). */
   field: number
 }
@@ -183,14 +184,17 @@ export function targetInfo(empire: Empire, id: string, now: number): Target | un
   const npc = npcById(id)
   if (npc) {
     const st = npcState(empire, id)
+    const standard = usesStandardPace(empire.cities[0].game)
+    // Only the starter village's first win retains the introductory stock.
+    const starter = id === 'sahil-koy' && st.raidedAt === 0
     return { id, name: npc.name, islandId: npc.islandId, kindName: NPC_KINDS[npc.kind].name, level: st.level, rival: false,
-      garrison: garrison(st.level), wallHp: npcWallHp(st.level), fleet: npcFleet(st.level, npc.kind), loot: lootPool(st, now), mul: 1 + st.level * 0.03, field: npcField(st.level, npc.kind) }
+      garrison: garrison(st.level), wallHp: npcWallHp(st.level), fleet: npcFleet(st.level, npc.kind), loot: lootPool(st, now, standard, starter), lootRefill: standard ? '8 saatte' : '45 dakikada', mul: 1 + st.level * 0.03, field: npcField(st.level, npc.kind) }
   }
   const r = rivalById(id)
   if (!r) return undefined
   const L = rivalLevel(empire, r, now)
   return { id, name: r.city, islandId: r.islandId, kindName: `${STYLE_NAMES[r.style]} hükümdar (yapay rakip)`, level: L, rival: true,
-    garrison: rivalGarrison(L, r.style), wallHp: rivalWallHp(L), fleet: rivalFleet(L, r.style), loot: rivalLoot(empire, r, now), mul: rivalAttackMul(L), field: rivalField(L) }
+    garrison: rivalGarrison(L, r.style), wallHp: rivalWallHp(L), fleet: rivalFleet(L, r.style), loot: rivalLoot(empire, r, now), lootRefill: '2 saatte', mul: rivalAttackMul(L), field: rivalField(L) }
 }
 export const targetIsland = (id: string) => npcById(id)?.islandId ?? rivalById(id)?.islandId
 export const targetName = (id: string) => npcById(id)?.name ?? rivalById(id)?.city ?? id
@@ -227,11 +231,13 @@ export function npcField(level: number, kind: NpcKind = 'koy') {
 /** Yapay rakip hükümdarın Divanhanesi: dünya yaşıyla büyür. */
 export function rivalField(level: number) { return Math.min(24, 2 + level) }
 
-/** Yağmalanabilir hazine: son yağmadan beri 45 dakikada dolar. */
+/** Local 1× balance, not an Ikariam loot table; legacy refill stays 45 minutes. */
 export const LOOT_REFILL_MS = 45 * 60_000
-export function lootPool(state: NpcState, now: number): Loot {
-  const fill = Math.min(1, Math.max(0, (now - state.raidedAt) / LOOT_REFILL_MS))
-  const max = 500 * state.level * lootMul(now)
+const STANDARD_NPC_LOOT_REFILL_MS = 8 * 3600_000
+export function lootPool(state: NpcState, now: number, standard = false, starter = false): Loot {
+  const refill = standard ? STANDARD_NPC_LOOT_REFILL_MS : LOOT_REFILL_MS
+  const fill = standard && state.raidedAt === 0 ? 1 : Math.min(1, Math.max(0, (now - state.raidedAt) / refill))
+  const max = (standard && !starter ? 175 : 500) * state.level * lootMul(now)
   return { gold: Math.floor(max * fill), wood: Math.floor(max * 1.5 * fill) }
 }
 
@@ -269,7 +275,11 @@ export function totalMerchants(empire: Empire) { return empire.cities.reduce((n,
 export function idleMerchants(empire: Empire) {
   const sailing = (empire.missions ?? []).reduce((n, m) => n + (m.units.nakliye ?? 0), 0)
   const loaded = empire.shipments.reduce((n, s) => n + shipmentShips(empire, s), 0)
-  return Math.max(0, totalMerchants(empire) - sailing - loaded)
+  const market = (empire.world?.deliveries ?? []).reduce((n, d) => {
+    const city = d.ships && empire.cities.find(c => c.id === d.cityId)
+    return n + (city && city.game.updatedAt < d.eta ? d.ships! : 0)
+  }, 0)
+  return Math.max(0, totalMerchants(empire) - sailing - loaded - market - (empire.colonyVoyage?.ships ?? 0))
 }
 /** Sıradaki geminin fiyatı: her gemiyle artar (Ikariam'daki gibi). */
 export function merchantShipPrice(total: number) { return Math.round(480 * Math.pow(1.15, total) / 10) * 10 }
@@ -324,5 +334,5 @@ export function transportsNeeded(units: Partial<Record<UnitId, number>>) {
 /** Bu şehirde kullanılan hamle puanı: yoldaki görevler + seferdeki nakliye. */
 export function actionsInUse(empire: Empire, cityId: string) {
   return (empire.missions ?? []).filter(m => m.cityId === cityId && !(m.stationed && (m.kind === 'spy' || m.kind === 'support'))).length +
-    empire.shipments.filter(s => s.from === cityId).length
+    empire.shipments.filter(s => s.from === cityId).length + Number(empire.colonyVoyage?.from === cityId)
 }

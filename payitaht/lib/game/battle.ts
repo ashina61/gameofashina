@@ -21,11 +21,14 @@
  * HEKİMLER ölülerin bir kısmını kurtarır. Zar yoktur: aynı iki ordu hep aynı
  * sonucu verir; rapor her turun dizilişini ve kaybını yeniden kurabilir.
  */
-import { UNITS, UNIT_IDS, type UnitId, type UnitRole } from './engine'
+import { UNITS, UNIT_IDS, type Game, type UnitId, type UnitRole } from './engine'
+import { usesStandardPace } from './core/standard-pace'
 
 export type Troops = Partial<Record<UnitId, number>>
 export type BattleSide = {
   troops: Troops
+  /** Kayda geçen cephane kuralı. Alanı olmayan eski savaş aynen sürer. */
+  ammoRule?: 'per-volley'
   /** Saldırı ve savunma (zırh) çarpanları (araştırma, Tophane...). */
   attackMul: number
   defenseMul: number
@@ -234,6 +237,20 @@ export function retreatBattle(st: BattleState) {
 const rally = (t: Troops) => Math.min(12, count(t, 'asci') * 1.5 + count(t, 'ikmal_gemisi') * 3)
 const hpOf = (t: Troops) => UNIT_IDS.reduce((s, id) => s + count(t, id) * UNITS[id].hp, 0)
 
+const perVolley = (a: BattleSide, d: BattleSide) => a.ammoRule === 'per-volley' || d.ammoRule === 'per-volley'
+
+/** New 1× engagements get the revised rule; a second stage inherits the first stage's saved rule. */
+export function battleAmmoRules(game: Pick<Game, 'progressionPace'>, previous?: { a: BattleSide; d: BattleSide }): Pick<BattleSide,'ammoRule'> {
+  return (previous ? perVolley(previous.a, previous.d) : usesStandardPace(game)) ? { ammoRule: 'per-volley' } : {}
+}
+
+function spendAmmo(ammo: Troops, slots: Slot[], volley: boolean) {
+  const fired = slots.map(slot=>slot.id)
+  for (const id of volley ? new Set(fired) : fired) {
+    if (count(ammo,id) > 0) ammo[id] = count(ammo,id) - 1
+  }
+}
+
 /** Bir tur çarpışır; savaş biterse st.over dolar. Tur yapılamadıysa null. */
 export function battleRound(st: BattleState): BattleRound | null {
   if (st.over) return null
@@ -320,9 +337,11 @@ export function battleRound(st: BattleState): BattleRound | null {
   const dBomb = shoot(lD, ammoD, ['air'])
   strike(A, firstRow(lA, ['front', 'range', 'artillery', 'flank']), { dmg: dBomb.h.dmg * defender.attackMul, perHit: dBomb.h.perHit * defender.attackMul }, attacker.defenseMul, st.carryA, la)
   airDuel(A, lA, lD.fighter, defender.attackMul, attacker.defenseMul, st.carryA, la)
-  // Cephane: ateş eden nişancı, kuşatma ve bombardıman birer atım harcar.
-  for (const s of [...aRange.slots, ...aArt.slots, ...aBomb.slots]) if (count(ammoA, s.id) > 0) ammoA[s.id] = count(ammoA, s.id) - 1
-  for (const s of [...dRange.slots, ...dBomb.slots]) if (count(ammoD, s.id) > 0) ammoD[s.id] = count(ammoD, s.id) - 1
+  // In new 1× fights a unit type shares one volley that turn, regardless of occupied slots.
+  // Historical inputs spent a round per occupied slot; retain that path for exact replay.
+  const volley = perVolley(attacker, defender)
+  spendAmmo(ammoA, [...aRange.slots, ...aArt.slots, ...aBomb.slots], volley)
+  spendAmmo(ammoD, [...dRange.slots, ...dBomb.slots], volley)
   // Kayıpları uygula.
   for (const [id, n] of Object.entries(la) as [UnitId, number][]) { A[id] = count(A, id) - n; st.lostA[id] = count(st.lostA, id) + n }
   for (const [id, n] of Object.entries(ld) as [UnitId, number][]) { D[id] = count(D, id) - n; st.lostD[id] = count(st.lostD, id) + n }

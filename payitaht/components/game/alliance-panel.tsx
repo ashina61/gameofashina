@@ -205,7 +205,7 @@ function Goals({ empire, now, run }: { empire: Empire; now: number; run: Run }) 
   const left = Math.max(0, ends - now), days = Math.floor(left / 86_400_000), hours = Math.floor(left % 86_400_000 / 3_600_000)
   return <section className="empire-section">
     <h3><ApprovedArt name="laurel" /> İttifak görevleri</h3>
-    <p className="fine-print">Her hafta üç ortak görev. Tamamlanan her görev akçe ve ittifaka {GOAL_PRESTIGE} itibar kazandırır; itibar sıralamaya eklenir. Yenilenmesine {days} gün {hours} saat.</p>
+    <p className="fine-print">Her hafta en fazla üç ortak görev. Tamamlanan her görev akçe ve ittifaka {GOAL_PRESTIGE} itibar kazandırır; itibar sıralamaya eklenir. Yenilenmesine {days} gün {hours} saat.</p>
     {!g || g.week !== new Date(weekStart(now)).toISOString().slice(0, 10)
       ? <GameButton size="sm" onClick={() => run((e, x) => refreshPactGoals(e, x), 'Bu haftanın görevleri belirlendi.')}>Bu haftanın görevlerini getir</GameButton>
       : g.tasks.map(id => {

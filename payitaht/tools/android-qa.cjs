@@ -11,11 +11,22 @@ async function main() {
   const fixture = JSON.parse(await fs.readFile(path.join(__dirname, 'fixtures/late-game.json'), 'utf8'))
   let browser
   const results = []
+  const qaUrl = qaOrigin('ANDROID_QA_URL')
+  const allowedOrigin = new URL(qaUrl).origin
   try {
     for (const [width, height, scale] of [[360, 740, 1], [390, 844, 1], [430, 932, 1], [390, 844, 1.3]]) {
       browser = await chromium.launch({ executablePath: process.env.QA_CHROME_PATH, args: ['--no-sandbox', '--enable-unsafe-swiftshader'] })
       const label = `${width}-${Math.round(scale * 100)}`
       const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, isMobile: true, hasTouch: true })
+      const unexpectedRequests = []
+      context.on('request', request => {
+        const url = new URL(request.url())
+        if (url.protocol === 'data:' || url.protocol === 'blob:') return
+        if (url.origin !== allowedOrigin || !['GET', 'HEAD'].includes(request.method()) || request.postData() !== null) {
+          // Record origin/method only; never retain query values or request bodies.
+          unexpectedRequests.push({ origin: url.origin, method: request.method() })
+        }
+      })
       await skipGuide(context)
       await context.addInitScript(raw => {
         if (localStorage.getItem('payitaht-android-fixture')) return
@@ -33,6 +44,7 @@ async function main() {
       const page = await context.newPage()
       page.setDefaultTimeout(20_000)
       const errors = [], missing = []
+      page.on('websocket', socket => unexpectedRequests.push({ origin: new URL(socket.url()).origin, method: 'WEBSOCKET' }))
       page.on('pageerror', error => errors.push(error.message))
       page.on('response', response => { if (response.status() === 404) missing.push(response.url()) })
       const settle = async () => {
@@ -57,7 +69,7 @@ async function main() {
         const game = empire.cities.find(city => city.id === empire.activeCityId).game
         return [game.forest.workers, game.mine.miners]
       })
-      await page.goto(qaOrigin('ANDROID_QA_URL'), { waitUntil: 'domcontentloaded' })
+      await page.goto(qaUrl, { waitUntil: 'domcontentloaded' })
       await enterGame(page)
       await page.waitForFunction(() => !!window.__payitahtQa)
       await settle()
@@ -139,9 +151,11 @@ async function main() {
       await privacy.click()
       await page.waitForURL('**/privacy.html')
       await page.getByRole('heading', { name: 'Payitaht Adaları Gizlilik Politikası', exact: true }).waitFor()
+      assert.equal(await page.getByRole('heading', { name: 'Android ve web sürümleri', exact: true }).isVisible(), true)
+      assert.deepEqual(unexpectedRequests, [], `${label}: native flow needs only local reads`)
       assert.deepEqual(errors, [], `${label}: browser errors`)
       assert.deepEqual(missing, [], `${label}: missing native assets`)
-      results.push({ width, height, textScale: scale, paperFailure: width === 360, hud, savedWorkers: await readWorkers(), errors, missing })
+      results.push({ width, height, textScale: scale, paperFailure: width === 360, hud, savedWorkers: await readWorkers(), unexpectedRequests, errors, missing })
       console.log(`Android QA passed: ${width}×${height}, text ${Math.round(scale * 100)}%`)
       await context.close()
       await browser.close()

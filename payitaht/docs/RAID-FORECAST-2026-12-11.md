@@ -1,0 +1,6 @@
+# Sefer öncesi tahmin
+- Kara birliği seçildiğinde sefer sayfası, aynı çıkış şehrinin aynı hedef hakkında en fazla bir saat önce aldığı ve hedef seviyesiyle eşleşen başarılı garnizon ve sur raporlarını kullanır. Başka adaya gidiliyorsa donanma raporu da gerekir. Yoksa sayı uydurulmaz; eksik rapor adları gösterilir.
+- Muharebe tahmini mevcut deterministik oyun motoru ve seçili birliklerin gerçek araştırma/Tophane etkileriyle hesaplanır. Denizden geçiş yoksa kara savaşı için sayı yoktur. Raporlar eskiyebilir, sevk ile varış arasında koşullar değişebilir; sonuç bir kazanma olasılığı veya garanti değildir.
+- Raporun yalnızca oyuncuya açtığı birlik ve sur bilgileri hesapta yer alır. Takviye/çatışma, yetersiz taşıma veya mevcut kural engellerinde sayı verilmez. Birlik, kayıt, süre, fiyat, kayıp uygulama ya da gönderim kurallarına dokunulmadı.
+- Motor testi güncel raporla gerçek sonuç eşitliğini, yanlış şehir/seviye/eski ve eksik raporu, donanma ve çıkarmayı doğrular. Mobilde tahmin açılınca birlik/rapor/kayıt değişmez; 360/390/430 ve %130 yazıda kontrol.
+- İlişkisiz Mercan QA kararsızlığı: kahve defteri kapanırken ada bir kare görünmez olabildiğinden test bazen geri düğmesine hiç basmıyordu. Test defterin kapanmasını ve adanın görünmesini bekler, yine gerçek düğmeye dokunur. Oyun ve ada çizimi değişmedi.

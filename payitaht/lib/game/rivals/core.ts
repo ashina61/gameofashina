@@ -1,3 +1,4 @@
+import { usesStandardPace } from '../core/standard-pace'
 import { BUILDING_IDS, UNITS, UNIT_IDS, type Army, type Good, type UnitId } from '../engine'
 import { type Troops } from '../battle'
 import { activeCity, type Empire } from '../empire'
@@ -68,10 +69,11 @@ export type MemoKind = 'yagma' | 'yardim' | 'hediye' | 'red' | 'dostuna' | 'dusm
 export const MEMO_KINDS: MemoKind[] = ['yagma', 'yardim', 'hediye', 'red', 'dostuna', 'dusmanina']
 export type Memo = { kind: MemoKind; at: number; of?: string }
 export const MEMO_MS = 14 * 24 * HOUR_MS
-export type RivalState = { relation: number; lootedAt: number; treaties: TreatyId[]; giftAt: number; greetDay: string; memo?: Memo[] }
+export const TREATY_HOLD_HOURS = 72
+export type RivalState = { relation: number; lootedAt: number; treaties: TreatyId[]; giftAt: number; greetDay: string; memo?: Memo[]; treatyHold?: Partial<Record<TreatyId, number>> }
 export type Message = { id: string; time: number; from: string; rivalId?: string; subject: string; body: string; read: boolean }
 export type Offer = { id: string; cityId: string; good: Good; amount: number; left: number; price: number; since: number; tick: number }
-export type Delivery = { id: string; cityId: string; good: Good; amount: number; eta: number; from: string }
+export type Delivery = { id: string; cityId: string; good: Good; amount: number; eta: number; from: string; departAt?: number; loadedAt?: number; turnAt?: number; ships?: number }
 export type World = {
   start: number; slot: number; alliance: FactionId | null; allianceAt: number
   rivals: Record<string, RivalState>; messages: Message[]; offers: Offer[]; deliveries: Delivery[]; traded: string[]
@@ -87,6 +89,8 @@ export type World = {
   stories?: Story[]
   /** Son başlayan hikâyenin türü (art arda aynısı gelmesin). */
   lastStory?: StoryKind
+  /** Nişan için, yardım edilen fener gerçekten yeniden yanınca yazılır. */
+  lighthouseRestored?: true
   /** Dünya haberleri: savaş, barış, ticaret, büyüme. */
   news?: News[]
   /** Rakiplerin sana getirdiği teklifler (ticaret, anlaşma, haraç, yardım, hediye). */
@@ -158,7 +162,13 @@ const KIN: MemoKind[] = ['yagma', 'red', 'dostuna'], MINNET: MemoKind[] = ['yard
  */
 export function recall(empire: Empire, rivalId: string, tone: 'kin' | 'minnet', at: number): string {
   const kinds = tone === 'kin' ? KIN : MINNET
-  const m = (peek(empire, rivalId).memo ?? []).find(x => kinds.includes(x.kind) && at - x.at < MEMO_MS && at >= x.at)
+  const s = peek(empire, rivalId)
+  const m = (s.memo ?? []).find(x => kinds.includes(x.kind) && at - x.at < MEMO_MS && at >= x.at)
+  // Treaty breaks use their own bounded clocks, so this memory isn't lost when the six normal entries fill.
+  if (tone === 'kin' && usesStandardPace(empire.cities[0].game)) {
+    const brokenAt = Math.max(-Infinity, ...Object.values(s.treatyHold ?? {}).map(until => (until ?? 0) - TREATY_HOLD_HOURS * HOUR_MS).filter(time => time >= 0))
+    if (at >= brokenAt && at - brokenAt < MEMO_MS && (!m || brokenAt >= m.at)) return `${ago(at - brokenAt)} imzaladığımız anlaşmayı bozdunuz.`
+  }
   if (!m) return ''
   const other = rivalById(m.of ?? '')?.city ?? 'komşumuz'
   const when = ago(at - m.at)
@@ -179,7 +189,8 @@ export function recall(empire: Empire, rivalId: string, tone: 'kin' | 'minnet', 
 
 export function rivalLevel(empire: Empire, r: Rival, now: number) {
   const start = empire.world?.start ?? now
-  return clamp(r.base + Math.floor(Math.max(0, now - start) / (5 * HOUR)) + (empire.world?.power?.[r.id] ?? 0), 1, 40)
+  const step = usesStandardPace(empire.cities[0].game) ? 36 : 5
+  return clamp(r.base + Math.floor(Math.max(0, now - start) / (step * HOUR)) + (empire.world?.power?.[r.id] ?? 0), 1, 40)
 }
 export function rivalGarrison(level: number, style: RivalStyle): Army {
   const k = style === 'savasci' ? 1.4 : style === 'tuccar' ? 0.8 : 1

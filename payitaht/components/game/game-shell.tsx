@@ -1,5 +1,7 @@
 'use client'
 
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
+
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { X, Check } from './ui-art'
 
@@ -31,6 +33,7 @@ import { TreasuryPage } from './treasury-page'
 import { IslandView, NpcPanel } from './island-view'
 import { EmpireOverview } from './overview'
 import { BuildingPage, IkaPage } from './building-page'
+import { MarbleMerchant } from './marble-merchant'
 import { BuildingPreview } from './building-preview'
 import { CityAdmin, TradeCenter, ExperimentPanel, ForestPanel, TavernPanel, WorldPanel, type EnvoyTab, type Op } from './world-panels'
 import { THREAT_WARNING_MS, dispatchBlockade, dispatchRaid, targetName } from '@/lib/game/expeditions'
@@ -51,10 +54,11 @@ import { SovereignPage } from './sovereign-page'
 import { JournalPage, ChangelogPage } from './chronicle-pages'
 import { GodsPanel } from './gods-panel'
 import { ObjectivesPage } from './objectives-page'
+import { showProgress } from './progress-toast'
 
 import { asset } from '@/lib/asset'
 import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
-import { activeCity, islandOf, type IslandId } from '@/lib/game/empire'
+import { activeCity, colonyVoyageDuration, islandOf, type IslandId } from '@/lib/game/empire'
 import type { Cargo } from '@/lib/game/empire'
 import { t } from '@/lib/i18n/tr'
 
@@ -65,7 +69,7 @@ const say = {
   ok: (m: string, sound: Sfx = 'ok') => { play(sound); toast.success(m, { id: m }) },
   no: (m: string) => { play('error'); toast.error(m, { id: m }) },
 }
-type Panel = 'alliance' | 'forest' | 'build' | 'research' | 'journal' | 'settings' | 'economy' | 'objectives' | 'people' | 'cities' | 'army' | 'diplomacy' | 'island' | 'reports' | 'advisor-city' | 'profile' | 'changelog' | 'map' | 'overview' | null
+type Panel = 'alliance' | 'forest' | 'build' | 'research' | 'journal' | 'settings' | 'economy' | 'objectives' | 'people' | 'cities' | 'army' | 'diplomacy' | 'island' | 'reports' | 'advisor-city' | 'profile' | 'changelog' | 'map' | 'overview' | 'merchant' | null
 export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   const { game, empire, command, selectCity, colonize, sendCargo, spy, raid, piracy, run, warning, reset, exportSave, importSave } = useGame()
   /** Danışman sayfalarının sahne görseli (Ikariam'daki gibi her ekranın bir resmi var). */
@@ -79,11 +83,24 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     }
     return panel ? map[panel] ?? undefined : undefined
   }
-  function runOp(op: Op, ok?: string) { const e = run(op); if (e) say.no(e); else if (ok) say.ok(ok) }
+  function runOp(op: Op, ok?: string) { const e = run(op); if (e) { say.no(e); return false } if (ok) say.ok(ok); return true }
   function openRival(id: string, envoy: EnvoyTab | null = null) {
-    setEnvoyTab(envoy); setPanel(null); setSelected(null); setPlot(null); setNpc(id)
+    setBuildingReturn(null); setEnvoyTab(envoy); setPanel(null); setSelected(null); setPlot(null); setNpc(id)
   }
   function dismissPage() {
+    if (buildingReturn && panel === buildingReturn.panel && plot === null && !npc) {
+      const origin = buildingReturn.id
+      openBuilding(origin)
+      setBuildingDetails(true)
+      if (buildingReturn.supply) {
+        setSupplyExpanded(true)
+        if (buildingReturn.keyboard) requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>('.bp-marble-supply summary')?.focus({ preventScroll: true })
+        })
+      }
+      return
+    }
+    setBuildingReturn(null)
     if (panel === 'map') setAtlasSelection(null)
     setPanel(npc && envoyTab ? 'diplomacy' : null)
     setPlot(null); setNpc(null)
@@ -97,16 +114,22 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   const [viewIsland, setViewIsland] = useState<IslandId | null>(null)
   const [atlasRegister, setAtlasRegister] = useState<'cargo' | 'army' | null>(null)
   const [atlasSelection, setAtlasSelection] = useState<AtlasSelection | null>(null)
-  const [atlasOrigin, setAtlasOrigin] = useState<{ view: 'city' | 'island'; island: IslandId | null } | null>(null)
+  const [atlasOrigin, setAtlasOrigin] = useState<{ view: 'city' | 'island'; island: IslandId | null; keyboard?: boolean } | null>(null)
+  function focusMapControl(selector: string) {
+    requestAnimationFrame(() => document.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }))
+  }
   function returnToAtlas() {
     if (!atlasOrigin) return
     setView(atlasOrigin.view); setViewIsland(atlasOrigin.island); setAtlasOrigin(null); setPanel('map')
+    if (atlasOrigin.keyboard) focusMapControl('.world-map [data-map-open-island]')
   }
-  function inspectIslandColony(id: IslandId) {
+  function inspectIslandColony(id: IslandId, coastalSite?: string) {
+    const keyboard = document.activeElement?.matches('.island-view [aria-haspopup="dialog"]:focus-visible, .island-view .map-inspection button:focus-visible')
     const savedCamera = atlasOrigin && atlasSelection?.id === id ? atlasSelection.camera : undefined
     if (atlasOrigin) returnToAtlas()
     else openPanel('map')
-    setAtlasSelection({ id, camera: savedCamera })
+    setAtlasSelection({ id, camera: savedCamera, coastalSite })
+    if (keyboard) focusMapControl('.world-map .map-inspection .bp-close')
   }
   function closeIsland() {
     if (atlasOrigin) returnToAtlas()
@@ -116,6 +139,10 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   useAlerts(empire)
   const notify = useNotifySetting()
   const [panel, setPanel] = useState<Panel>(null)
+  const [showExpansion, setShowExpansion] = useState(false)
+  // A link inside an open building is a child of that building, not a global tab.
+  const [buildingReturn, setBuildingReturn] = useState<{ id: BuildingId; panel: Exclude<Panel, null>; supply?: boolean; keyboard?: boolean } | null>(null)
+  const [supplyExpanded, setSupplyExpanded] = useState(false)
   const [resourcesOpen, setResourcesOpen] = useState(false)
   const [agendaOpen, setAgendaOpen] = useState(false)
   // Dönüşte "yokluğunda olanlar" özeti (kayıt ilk yüklendiğinde bir kez).
@@ -126,6 +153,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
   /** Oyuncunun haritada dokundugu BOS arsa; yapi secimi buradan yapilir. */
   const [plot, setPlot] = useState<number | null>(null)
   const saveImportRef = useRef<HTMLInputElement>(null)
+  const mercanResources = empire && activeCity(empire).islandId === 'mercan'
   const currentCityName = empire ? activeCity(empire).name : 'Sahilhisar'
   // Aktif oturumda tamamlanan inşa/yükseltmeye ses + titreşim + kısa bildirim.
   // Şehir değiştirildiğinde farklı seviyeleri "yeni tamamlandı" sanmamak için cityId de tutulur.
@@ -142,8 +170,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     completionRef.current = { cityId, levels: { ...game.buildings } }
     if (!completed.length) return
     const id = completed[0]
-    const lv = game.buildings[id]
-    say.ok(`${BUILDINGS[id].name} tamamlandı · Seviye ${lv}`, 'fanfare')
+    showProgress({ kind: 'build', id, level: game.buildings[id] })
   }, [game, empire])
   // V2 Faz 3.7 / 3.5: biten araştırmaya parşömen sesi, seferden dönen orduya davul yürüyüşü.
   const learnedRef = useRef<{ cityId: string; n: number } | null>(null)
@@ -216,8 +243,8 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [])
-  function openPanel(value: Panel) { setAtlasRegister(null); setEnvoyTab(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); if (value === 'island' && view === 'city') { setView('island'); return } setNpc(null); setSelected(null); setPlot(null); setMoving(null); if (value === 'map') { if (atlasOrigin) { returnToAtlas(); return } if (panel !== 'map') setAtlasSelection(null) } setPanel(value) }
-  function openBuilding(id: BuildingId) { setAtlasOrigin(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); setNpc(null); setPanel(null); setPlot(null); setMoving(null); setView('city'); setBuildingDetails(false); setSelected(id) }
+  function openPanel(value: Panel) { setShowExpansion(false); setBuildingReturn(null); setAtlasRegister(null); setEnvoyTab(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); if (value === 'island' && view === 'city') { setView('island'); return } setNpc(null); setSelected(null); setPlot(null); setMoving(null); if (value === 'map') { if (atlasOrigin) { returnToAtlas(); return } if (panel !== 'map') setAtlasSelection(null) } setPanel(value) }
+  function openBuilding(id: BuildingId) { setSupplyExpanded(false); setBuildingReturn(null); setAtlasOrigin(null); setResourcesOpen(false); setAgendaOpen(false); setPlacement(null); setNpc(null); setPanel(null); setPlot(null); setMoving(null); setView('city'); setBuildingDetails(false); setSelected(id) }
   function chooseConstruction(id: BuildingId) {
     if (!game || game.buildings[id] > 0 || game.placement[id] !== null || !takesPlot(id)) { openBuilding(id); return }
     setResourcesOpen(false); setAgendaOpen(false); setPanel(null); setSelected(null); setPlot(null); setNpc(null); setMoving(null); setViewIsland(null); setView('city')
@@ -256,14 +283,33 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     if (action.type === 'donate') { say.ok('Bağış madene ulaştı.'); return true }
     if (action.type === 'trade') { say.ok(action.side === 'buy' ? 'Tüccarla anlaşıldı. Mal ambarda.' : 'Mal satıldı.'); return true }
     if (action.type === 'move') { say.ok('Bina yeni yerine taşındı.'); return true }
-    say.ok(action.type === 'build' ? 'Ustalar iş başında. İnşaat başladı!' : action.type === 'research' ? 'Yeni bir keşfe doğru. Araştırma başladı!' : action.type === 'recruit' ? 'Talim meydanı açıldı. Eğitim başladı!' : 'Ödül hazinene eklendi.', action.type === 'build' ? 'build' : action.type === 'recruit' ? 'march' : 'ok')
+    say.ok(action.type === 'build' ? 'Ustalar iş başında. İnşaat başladı!' : action.type === 'research' ? game && usesStandardPace(game) ? 'Araştırma tamamlandı.' : 'Yeni bir keşfe doğru. Araştırma başladı!' : action.type === 'recruit' ? 'Talim meydanı açıldı. Eğitim başladı!' : 'Ödül hazinene eklendi.', action.type === 'build' ? 'build' : action.type === 'recruit' ? 'march' : 'ok')
     return true
   }
+  function openBuildingPanel(id: BuildingId, target: Exclude<Panel, null>) {
+    if (target === 'island' || target === 'forest') {
+      setSelected(null); setView('island'); setPanel(target)
+    } else openPanel(target)
+    setBuildingReturn({ id, panel: target })
+  }
+  function openMarbleSupply(target: 'island' | 'merchant') {
+    const keyboard = !!document.activeElement?.matches('.bp-supply-links button:focus-visible')
+    if (target === 'island') setViewIsland(null)
+    openBuildingPanel('divan', target)
+    setBuildingReturn({ id: 'divan', panel: target, supply: true, keyboard })
+    if (keyboard) requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[role="dialog"] .bp-back')?.focus({ preventScroll: true })
+    })
+  }
   function visitCity(id: string) {
+    const mapKeyboard = document.activeElement?.matches('.island-city:focus-visible, .map-inspection button:focus-visible')
     const error = selectCity(id)
     if (error) { say.no(error); return }
-    setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
+    setBuildingReturn(null); setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
     setAtlasOrigin(null); setAtlasSelection(null); setView('city'); setViewIsland(null)
+    if (mapKeyboard) requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>('[data-nav="city"]')?.focus({ preventScroll: true })
+    })
   }
   function openIslandResource(target: 'island' | 'forest', cityId?: string) {
     if (cityId) {
@@ -273,9 +319,13 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     }
     setNpc(null); setSelected(null); setPlot(null); setPanel(target); setView('island')
   }
-  function foundIsland(islandId: IslandId) {
-    const error = colonize(islandId)
+  function foundIsland(islandId: IslandId, coastalSite?: string) {
+    const error = colonize(islandId, coastalSite)
     if (error) { say.no(error); return }
+    if (empire && colonyVoyageDuration(empire, islandId) > 0) {
+      say.ok('Koloni gemileri yola çıktı. Varış süresini haritada görebilirsin.', 'sail')
+      return
+    }
     setPanel(null); setSelected(null); setPlot(null); setAtlasOrigin(null); setAtlasSelection(null); setView('city'); setViewIsland(null)
     say.ok('Yeni şehir kuruldu. Şimdi bu şehri geliştirebilirsin.')
   }
@@ -296,8 +346,9 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     try {
       const error = importSave(await file.text())
       if (error) { say.no(error); return }
+      completionRef.current = null
       say.ok('Kayıt yedeği geri yüklendi.')
-      setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
+      setBuildingReturn(null); setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
     } catch {
       say.no('Yedek dosyası okunamadı.')
     } finally {
@@ -356,7 +407,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     setSeenByCity(byCity)
     try { localStorage.setItem('payitaht-advisors-seen-by-city', JSON.stringify(byCity)) } catch { /* yalnızca bu oturum */ }
     setPlacement(null); setSelected(null); setPlot(null); setNpc(null); setMoving(null)
-    setEnvoyTab(null)
+    setBuildingReturn(null); setEnvoyTab(null)
     setPanel(id === 'city' ? 'advisor-city' : id === 'army' ? 'reports' : id === 'research' ? 'research' : 'diplomacy')
   }
   const news = game ? advisorNews(game, empire, seen) : { city: 0, army: 0, research: 0, diplo: 0 }
@@ -391,13 +442,13 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     : view === 'island' ? 'island' : !panel && !(selected && buildingDetails) && plot === null && !npc ? 'city' : null
   const activeAdvisor: AdvisorId | null = panel === 'advisor-city' ? 'city' : panel === 'reports' || panel === 'army' ? 'army'
     : panel === 'research' ? 'research' : panel === 'diplomacy' ? 'diplo' : null
-  const titles: Record<Exclude<Panel, null>, string> = { build: 'Şehrini büyüt', research: 'Âlim · Araştırma', journal: 'Şehir günlüğü', settings: 'Ayarlar', economy: 'Hazine ve üretim', objectives: 'Görev defteri', people: 'Şehrin halkı', cities: 'Şehirlerin', army: 'Ordu ve donanma', diplomacy: 'Elçi', alliance: 'İttifak', island: 'Ada madeni', forest: 'Ada ormanı', reports: 'Serasker', 'advisor-city': 'Vezir', profile: 'Hükümdarın Sarayı', changelog: 'Sürüm notları', map: 'Dünya haritası', overview: 'İmparatorluk özeti' }
+  const titles: Record<Exclude<Panel, null>, string> = { build: 'Şehrini büyüt', research: 'Âlim · Araştırma', journal: 'Şehir günlüğü', settings: 'Ayarlar', economy: 'Hazine ve üretim', objectives: 'Görev defteri', people: 'Şehrin halkı', cities: 'Şehirlerin', army: 'Ordu ve donanma', diplomacy: 'Elçi', alliance: 'İttifak', island: mercanResources ? 'Kahve terası' : 'Ada madeni', forest: 'Ada ormanı', reports: 'Serasker', 'advisor-city': 'Vezir', profile: 'Hükümdarın Sarayı', changelog: 'Sürüm notları', map: 'Dünya haritası', overview: 'İmparatorluk özeti', merchant: 'Çarşı · Mermer' }
   return <BannerContext.Provider value={bannerLook(empire)}><main style={Object.fromEntries(['wood', 'paper', 'back', 'close', 'nav-city', 'nav-island', 'nav-map', 'nav-alliance', 'nav-quests', 'page-frame', 'header-frame', 'gold-button-frame', 'tab-frame'].map(name => [`--royal-${name}`, `url("${asset(`/images/game/ui/approved-court/${name}.webp`)}")`]).concat(['header', 'summary', 'edit', 'tabs', 'title', 'ledger', 'honours', 'footer'].map(name => [`--profile-${name}`, `url("${asset(`/images/game/ui/profile-v2/${name}.webp`)}")`]))) as CSSProperties} className={cn('game-shell', !panel && plot === null && !npc && view === 'city' && !(selected && buildingDetails) && 'game-world', selected && !buildingDetails && 'has-building-preview', view === 'island' && 'game-island', ((!!selected && buildingDetails) || !!panel || plot !== null || !!npc) && 'has-page')}>
     {/*
       * ÜST ŞERİT (ika-hud.tsx): şehir seçici, dört danışman ve kaynaklar.
       */}
     {game && <IkaTopBar resourcesOpen={resourcesOpen} onResourcesOpen={setResourcesOpen} game={game} empire={empire} news={news} modes={{ army: badges.army, diplo: badges.diplo, city: badges.city, research: badges.research }} activeAdvisor={activeAdvisor} onProfile={() => openPanel('profile')} onCity={() => openPanel('cities')} onSelectCity={visitCity} onEconomy={() => openPanel('economy')} onAdvisor={openAdvisor} />}
-{game ? <>{empire && <ThreatBanner empire={empire} now={game.updatedAt} onOpen={() => openPanel('army')} />}<div className="game-body"><div className="city-column"><CityScene fleet={cityLifeFleet(empire)} key={empire?.activeCityId} raid={(empire?.threats ?? []).some(t => t.cityId === empire?.activeCityId && (t.intent || t.arriveAt - game.updatedAt <= THREAT_WARNING_MS))} paused={view === 'island' || (!!selected && buildingDetails) || (!!panel && !moving)} siege={citySiegeAppearance(empire)} banner={bannerLook(empire)} shortcuts={(!guided || activityCount > 0) && <CityAgenda open={agendaOpen} onOpenChange={setAgendaOpen} count={offerCount + claimable + activityCount + (empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length}><CityActivity game={game} empire={empire} onBuilding={openBuilding} onArmy={() => openPanel('army')} onResearch={() => openPanel('research')} />{!guided && <CityShortcuts now={game.updatedAt} offers={offerCount} reports={(empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length} daily={claimable + (empire?.daily && empire.daily.loginDay !== empire.daily.day ? 1 : 0)} onObjectives={() => openPanel('objectives')} onOffers={() => openAdvisor('diplo')} onReports={() => openAdvisor('army')} />}</CityAgenda>} game={game} placing={plot !== null || moving !== null} buildTarget={placement?.id ?? null} chosenPlot={placement?.plot ?? null} onBuilding={openBuilding} onPlot={openPlot} onRoad={cell => act({ type: 'road', cell })} moving={moving} movePlot={movePlot} onMine={() => { setSelected(null); setPlot(null); setPanel('island') }} onMovePlot={setMovePlot} />{view === 'island' && empire && <IslandView backRef={islandPreview} onColony={inspectIslandColony} onColonize={foundIsland} empire={empire} islandId={viewIsland ?? activeCity(empire).islandId} onIsland={setViewIsland} now={game.updatedAt} onSelectCity={visitCity} onCity={closeIsland} returningToAtlas={!!atlasOrigin} onMine={id => openIslandResource('island', id)} onForest={id => openIslandResource('forest', id)} onNpc={openRival} onReports={() => openAdvisor('army')} />}</div></div>
+{game ? <>{empire && <ThreatBanner empire={empire} now={game.updatedAt} onOpen={() => openPanel('army')} />}<div className="game-body"><div className="city-column"><CityScene fleet={cityLifeFleet(empire)} key={empire?.activeCityId} raid={(empire?.threats ?? []).some(t => t.cityId === empire?.activeCityId && (t.intent || t.arriveAt - game.updatedAt <= THREAT_WARNING_MS))} paused={view === 'island' || (!!selected && buildingDetails) || (!!panel && !moving)} siege={citySiegeAppearance(empire)} banner={bannerLook(empire)} shortcuts={(!guided || activityCount > 0) && <CityAgenda open={agendaOpen} onOpenChange={setAgendaOpen} count={offerCount + claimable + activityCount + (empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length}><CityActivity game={game} empire={empire} onBuilding={openBuilding} onArmy={() => openPanel('army')} onResearch={() => openPanel('research')} />{!guided && <CityShortcuts now={game.updatedAt} offers={offerCount} reports={(empire?.reports ?? []).filter(r => r.cityId === cityId && r.time > seen.army).length} daily={claimable + (empire?.daily && empire.daily.loginDay !== empire.daily.day ? 1 : 0)} onObjectives={() => openPanel('objectives')} onOffers={() => openAdvisor('diplo')} onReports={() => openAdvisor('army')} />}</CityAgenda>} game={game} placing={plot !== null || moving !== null} buildTarget={placement?.id ?? null} chosenPlot={placement?.plot ?? null} onBuilding={openBuilding} onPlot={openPlot} onRoad={cell => act({ type: 'road', cell })} moving={moving} movePlot={movePlot} onMine={() => { setSelected(null); setPlot(null); setPanel('island') }} onMovePlot={setMovePlot} />{view === 'island' && empire && <IslandView backRef={islandPreview} onColony={inspectIslandColony} onColonize={foundIsland} empire={empire} islandId={viewIsland ?? activeCity(empire).islandId} onIsland={setViewIsland} now={game.updatedAt} onSelectCity={visitCity} onCity={closeIsland} returningToAtlas={!!atlasOrigin} previewCoastalSite={atlasOrigin && atlasSelection?.id === viewIsland ? atlasSelection?.coastalSite : undefined} onMine={id => openIslandResource('island', id)} onForest={id => openIslandResource('forest', id)} onNpc={openRival} onReports={() => openAdvisor('army')} />}</div></div>
       {/* TAŞIMA ONAY ŞERİDİ — referanstaki yeşil ✓/✗. */}
       {moving && <div className="move-confirm">
         <span className="move-confirm-title">{BUILDINGS[moving].name} taşınıyor</span>
@@ -417,9 +468,10 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
         <div className="quest-chip-main"><span className="quest-chip-text"><strong>{BUILDINGS[placement.id].name} için arsa seç</strong><small>{freePlotsFor(game, placement.id).length} uygun arsa · Şehirde işaretli bir arsaya dokun.</small></span></div>
         <button type="button" className="quest-chip-go" onClick={() => setPlacement(null)}>{t.action.cancel}</button>
       </aside> : expanding
-        ? <ExpansionChip steps={expansion} onOpen={() => openPanel('objectives')} onGo={goExpansion} />
+        ? <ExpansionChip steps={expansion} onOpen={() => { openPanel('objectives'); setShowExpansion(true) }} onGo={goExpansion} />
         : foundingCity && <QuestChip game={game} placement={null} onCancelPlacement={() => setPlacement(null)}
-          onOpen={() => openPanel('objectives')} onGo={target} onClaim={id => act({ type: 'claim', id })} />)}
+          onOpen={() => openPanel('objectives')} onGo={target} onClaim={id => act({ type: 'claim', id })}
+          onExplore={() => { setAtlasOrigin(null); setViewIsland(null); setAgendaOpen(false); setResourcesOpen(false); setView('island') }} />)}
       {guided && !away && !moving && (!placement || placement.id === guided.building) && <GuideSpot step={guided} choosingPlot={!!placement && !selected} />}</> : <div className="game-loading"><img src={cityBuildingImage('divan', 8)} alt="" width={150} height={150} /><h1>Şehrin uyanıyor…</h1><p>Sahilhisar kapılarını açıyor.</p></div>}
     {game && selected && !buildingDetails && <BuildingPreview key={`${cityId}-${selected}`} game={game} id={selected}
       plot={placement?.plot ?? undefined} onClose={() => {
@@ -433,42 +485,46 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
         }
       }} />}
     <IkaNav active={navActive} badges={{ objectives: claimable, alliance: unreadCirculars }} modes={{ objectives: badges.objectives, alliance: badges.alliance }} onSelect={key => {
-      setResourcesOpen(false); setAgendaOpen(false)
+      setBuildingReturn(null); setResourcesOpen(false); setAgendaOpen(false)
       setPlacement(null); setSelected(null); setPlot(null); setNpc(null)
       if (key === 'city') { setAtlasOrigin(null); setAtlasSelection(null); setPanel(null); setMoving(null); setView('city'); setViewIsland(null) }
       else if (key === 'island') { setPanel(null); setView('island') }
       else if (key === 'alliance') openPanel('alliance')
       else openPanel(key === 'map' ? 'map' : 'objectives')
     }} />
-    {game && selected && buildingDetails && <BuildingPage toolbar={<PageStocks game={game} onOpen={() => openPanel('economy')} />} game={game} empire={empire} id={selected} onClose={() => setBuildingDetails(false)}
+    {game && selected && buildingDetails && <BuildingPage toolbar={<PageStocks game={game} onOpen={() => openBuildingPanel(selected, 'economy')} />} game={game} empire={empire} id={selected} onClose={() => setBuildingDetails(false)}
       onBuild={() => act({ type: 'build', id: selected })} onFlip={() => act({ type: 'flip', id: selected })} onMove={() => startMove(selected)}
-      onCommand={act} run={runOp} onRecruit={(id, count) => act({ type: 'recruit', id, count })} onBuildingNav={openBuilding}
-      onNav={p => { setSelected(null); if (p === 'island' || p === 'forest') { setView('island'); setPanel(p) } else openPanel(p) }}>{selected === 'divan' && empire && <CityAdmin empire={empire} game={game} now={game.updatedAt} onCommand={act} run={runOp} />}{selected === 'kahvehane' && <TavernPanel game={game} onCommand={act} />}{selected === 'medrese' && <ExperimentPanel game={game} onCommand={act} />}{(selected === 'siginak' || selected === 'elcilik') && empire && <ForeignSpies register={selected === 'siginak' || selected === 'elcilik'} empire={empire} game={game} now={game.updatedAt} run={runOp} />}{selected === 'ticaret_merkezi' && empire && <TradeCenter register empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} />}{selected === 'karagoz' && <TheatrePanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'tekke' && <GuildPanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'mabet' && <GodsPanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'cami' && <TemplePanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'tophane' && <UpgradePanel game={game} onCommand={act} />}{selected === 'kara_pazar' && <ExchangePanel game={game} onCommand={act} />}{selected === 'korsan_kalesi' && empire && <PiracyPanel empire={empire} now={game.updatedAt} onPiracy={(id, units) => { const e = piracy(id, units); if (e) say.no(e); else say.ok('Filo denize açıldı.', 'sail') }} />}</BuildingPage>}
-    {(panel || plot !== null || npc) && <IkaPage toolbar={!npc && panel !== 'economy' && panel !== 'people' && panel !== 'cities' && panel !== 'army' && panel !== 'reports' && panel !== 'map' && panel !== 'overview' && plot === null && panel !== 'build' && panel !== 'forest' && panel !== 'island' && panel !== 'profile' && panel !== 'settings' && panel !== 'changelog' && panel !== 'journal' && panel !== 'objectives' && panel !== 'advisor-city' && panel !== 'diplomacy' && panel !== 'alliance' && panel !== 'research' && game && <PageStocks game={game} onOpen={() => openPanel('economy')} />} sheet={false} onClose={dismissPage}
+      onCommand={act} run={runOp} onRecruit={(id, count) => act({ type: 'recruit', id, count })} onBuildingNav={openBuilding} onSupply={selected === 'divan' ? openMarbleSupply : undefined} supplyExpanded={supplyExpanded}
+      onNav={p => openBuildingPanel(selected, p)}>{selected === 'divan' && empire && <CityAdmin empire={empire} game={game} now={game.updatedAt} onCommand={act} run={runOp} />}{selected === 'kahvehane' && <TavernPanel game={game} onCommand={act} />}{selected === 'medrese' && <ExperimentPanel game={game} onCommand={act} />}{(selected === 'siginak' || selected === 'elcilik') && empire && <ForeignSpies register={selected === 'siginak' || selected === 'elcilik'} empire={empire} game={game} now={game.updatedAt} run={runOp} />}{selected === 'ticaret_merkezi' && empire && <TradeCenter register empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} />}{selected === 'karagoz' && <TheatrePanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'tekke' && <GuildPanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'mabet' && <GodsPanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'cami' && <TemplePanel game={game} now={game.updatedAt} onCommand={act} />}{selected === 'tophane' && <UpgradePanel game={game} onCommand={act} />}{selected === 'kara_pazar' && <ExchangePanel game={game} onCommand={act} />}{selected === 'korsan_kalesi' && empire && <PiracyPanel empire={empire} now={game.updatedAt} onPiracy={(id, units) => { const e = piracy(id, units); if (e) say.no(e); else say.ok('Filo denize açıldı.', 'sail') }} />}</BuildingPage>}
+    {(panel || plot !== null || npc) && <IkaPage toolbar={!npc && panel !== 'economy' && panel !== 'merchant' && panel !== 'people' && panel !== 'cities' && panel !== 'army' && panel !== 'reports' && panel !== 'map' && panel !== 'overview' && plot === null && panel !== 'build' && panel !== 'forest' && panel !== 'island' && panel !== 'profile' && panel !== 'settings' && panel !== 'changelog' && panel !== 'journal' && panel !== 'objectives' && panel !== 'advisor-city' && panel !== 'diplomacy' && panel !== 'alliance' && panel !== 'research' && game && <PageStocks game={game} onOpen={() => openPanel('economy')} />} sheet={false} onClose={dismissPage}
       title={npc ? targetName(npc) : plot !== null ? (PLOTS[plot]?.islet ? 'Korsan adası' : PLOTS[plot]?.zone === 'liman' ? 'Deniz arsası' : 'Boş arsa') : panel ? titles[panel] : 'Şehrin'}
-      subtitle={npc ? (npc.startsWith('r-') ? 'Yapay rakip hükümdar' : 'Bağımsız yerleşim') : plot !== null ? 'Bu arsaya hangi yapıyı kuracaksın?' : panel === 'build' ? 'Her yapı, yeni bir başlangıç.' : panel === 'research' ? 'İlim, şehrinin en değerli hazinesidir.' : panel === 'people' ? 'Emeği nereye ayıracağına sen karar ver.' : panel === 'army' ? 'Asker halktan çıkar. Bedelini bilerek öde.' : panel === 'cities' ? 'Hükmünün altındaki her şehir.' : panel === 'map' ? 'Adalar, rakipler ve deniz yolları' : panel === 'overview' ? 'Şehirlerin kaynak, yapı ve ordu defterleri' : panel === 'diplomacy' ? 'Yapay rakipler: sıralama, anlaşmalar, pazar, mektuplar' : panel === 'island' ? 'Lüks mal yatağı, ada harikası ve tüccar' : panel === 'forest' ? 'Oduncular, kereste ve ormanın büyümesi' : panel === 'alliance' ? (empire?.world?.pact ? `${empire.world.pact.name} [${empire.world.pact.tag}]` : 'Birlikten kuvvet doğar') : currentCityName}
-      hero={npc || panel === 'army' || panel === 'map' || panel === 'overview' || panel === 'reports' || panel === 'forest' || panel === 'island' || panel === 'research' || panel === 'build' || plot !== null ? undefined : panelHero()} className={panel === 'army' ? 'bp-muster bp-atlas bp-campaign bp-royal' : npc || panel === 'reports' ? 'bp-campaign bp-royal' : panel === 'forest' || panel === 'island' ? 'bp-island-register bp-royal' : plot !== null || panel === 'build' ? 'bp-construction bp-royal' : !npc && plot === null ? panel === 'people' || panel === 'cities' ? 'bp-population bp-royal' : panel === 'map' ? 'bp-mapview bp-atlas bp-royal' : panel === 'overview' ? 'bp-atlas bp-royal' : panel === 'objectives' ? 'bp-objectives bp-royal' : panel === 'changelog' ? 'bp-annals bp-royal bp-archive' : panel === 'journal' ? 'bp-annals bp-journal bp-royal' : panel === 'profile' ? 'bp-court bp-royal bp-profile' : panel === 'settings' ? 'bp-court bp-royal bp-settings' : panel === 'alliance' ? 'bp-diplomatic bp-royal bp-alliance' : panel === 'advisor-city' ? 'bp-vizier bp-royal' : panel === 'diplomacy' ? 'bp-diplomatic bp-royal' : panel === 'economy' ? 'bp-treasury bp-royal' : panel === 'research' ? 'bp-research bp-royal' : undefined : undefined}>{game && <>
+      subtitle={npc ? (npc.startsWith('r-') ? 'Yapay rakip hükümdar' : 'Bağımsız yerleşim') : plot !== null ? 'Bu arsaya hangi yapıyı kuracaksın?' : panel === 'build' ? 'Her yapı, yeni bir başlangıç.' : panel === 'research' ? 'İlim, şehrinin en değerli hazinesidir.' : panel === 'people' ? 'Emeği nereye ayıracağına sen karar ver.' : panel === 'army' ? 'Asker halktan çıkar. Bedelini bilerek öde.' : panel === 'cities' ? 'Hükmünün altındaki her şehir.' : panel === 'map' ? 'Adalar, rakipler ve deniz yolları' : panel === 'overview' ? 'Şehirlerin kaynak, yapı ve ordu defterleri' : panel === 'diplomacy' ? 'Yapay rakipler: sıralama, anlaşmalar, pazar, mektuplar' : panel === 'island' ? (mercanResources ? 'Kahve yetiştiriciliği, ada harikası ve tüccar' : 'Lüks mal yatağı, ada harikası ve tüccar') : panel === 'forest' ? 'Oduncular, kereste ve ormanın büyümesi' : panel === 'alliance' ? (empire?.world?.pact ? `${empire.world.pact.name} [${empire.world.pact.tag}]` : 'Birlikten kuvvet doğar') : currentCityName}
+      hero={npc || panel === 'army' || panel === 'map' || panel === 'overview' || panel === 'reports' || panel === 'forest' || panel === 'island' || panel === 'research' || panel === 'merchant' || panel === 'build' || plot !== null ? undefined : panelHero()} className={panel === 'army' ? 'bp-muster bp-atlas bp-campaign bp-royal' : npc || panel === 'reports' ? 'bp-campaign bp-royal' : panel === 'forest' || panel === 'island' ? 'bp-island-register bp-royal' : plot !== null || panel === 'build' ? 'bp-construction bp-royal' : !npc && plot === null ? panel === 'people' || panel === 'cities' ? 'bp-population bp-royal' : panel === 'map' ? 'bp-mapview bp-atlas bp-royal' : panel === 'overview' ? 'bp-atlas bp-royal' : panel === 'objectives' ? 'bp-objectives bp-royal' : panel === 'changelog' ? 'bp-annals bp-royal bp-archive' : panel === 'journal' ? 'bp-annals bp-journal bp-royal' : panel === 'profile' ? 'bp-court bp-royal bp-profile' : panel === 'settings' ? 'bp-court bp-royal bp-settings' : panel === 'alliance' ? 'bp-diplomatic bp-royal bp-alliance' : panel === 'advisor-city' ? 'bp-vizier bp-royal' : panel === 'diplomacy' ? 'bp-diplomatic bp-royal' : panel === 'economy' || panel === 'merchant' ? 'bp-treasury bp-royal' : panel === 'research' ? 'bp-research bp-royal' : undefined : undefined}>{game && <>
       {plot !== null && <PlotPicker game={game} plot={plot} onBuild={(id, at) => { if (act({ type: 'build', id, plot: at })) setPlot(null) }} />}
       {panel === 'people' && <PeoplePage game={game} cityName={empire ? activeCity(empire).name : 'Şehir'} onAssign={(id, value) => act({ type: 'workers', id, value })} onBuilding={openBuilding} onForest={() => { setViewIsland(null); setView('island'); setPanel('forest') }} onIsland={() => { setViewIsland(null); setView('island'); setPanel('island') }} />}
       {panel === 'cities' && empire && <SettlementsPage initialTab={atlasRegister === 'cargo' ? 'cargo' : 'cities'} run={runOp} game={game} empire={empire} onBuilding={openBuilding} onSelectCity={visitCity} onCargo={dispatchCargo} onMap={() => openPanel('map')} />}
       {panel === 'map' && empire && <WorldMap backRef={atlasPreview} empire={empire} now={game.updatedAt} initial={atlasSelection}
-        onOpenActivity={(kind, cityId) => { if (cityId) visitCity(cityId); openPanel(kind === 'cargo' ? 'cities' : 'army'); setAtlasRegister(kind) }} onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={(id, camera) => { setAtlasSelection({ id, camera }); setAtlasOrigin({ view, island: viewIsland }); setViewIsland(id); setPanel(null); setView('island') }} />}
+        onOpenActivity={(kind, cityId) => { if (cityId) visitCity(cityId); openPanel(kind === 'cargo' ? 'cities' : 'army'); setAtlasRegister(kind) }} onSelectCity={visitCity} onColonize={foundIsland} onViewIsland={(id, camera, coastalSite) => { setAtlasSelection({ id, camera, coastalSite }); const keyboard = document.activeElement?.matches('[data-map-open-island]:focus-visible'); setAtlasOrigin({ view, island: viewIsland, keyboard }); setViewIsland(id); setPanel(null); setView('island'); if (keyboard) focusMapControl('.island-view [data-map-preview-back]') }} />}
       {panel === 'army' && empire && <ArmyRegister initialTab={atlasRegister === 'army' ? 'missions' : 'land'} game={game} empire={empire} run={runOp} onRecruit={(id, count) => act({ type: 'recruit', id, count })} onBuild={openBuilding} onIsland={() => { setViewIsland(null); setView('island'); setPanel(null) }} />}
       {panel === 'diplomacy' && empire && <WorldPanel empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} initial={envoyTab ?? ((empire.world?.proposals ?? []).some(p => p.until > game.updatedAt) ? 'offers' : (empire.world?.messages ?? []).some(m => !m.read) ? 'mail' : 'diplo')} />}
-      {panel === 'island' && empire && <IslandPanel game={game} islandName={islandOf(activeCity(empire)).name} onMiners={value => act({ type: 'miners', value })} onDonate={amount => act({ type: 'donate', amount })} onTrade={(id, side, amount) => act({ type: 'trade', id, side, amount })}><TemplePanel game={game} now={game.updatedAt} onCommand={act} /></IslandPanel>}
+      {panel === 'island' && empire && <IslandPanel game={game} onWorkshop={openBuilding} coffee={!!mercanResources} islandName={islandOf(activeCity(empire)).name} onMiners={value => act({ type: 'miners', value })} onDonate={amount => act({ type: 'donate', amount })} onTrade={(id, side, amount) => act({ type: 'trade', id, side, amount })}><TemplePanel game={game} now={game.updatedAt} onCommand={act} /></IslandPanel>}
       {panel === 'forest' && <ForestPanel game={game} onCommand={act} />}
       {panel === 'alliance' && empire && <AlliancePanel empire={empire} now={game.updatedAt} run={runOp} onRival={openRival} onEmbassy={() => openBuilding('elcilik')} />}
       {npc && empire && <NpcPanel key={npc} initialTab={envoyTab && npc.startsWith('r-') ? 'relations' : 'raid'} empire={empire} npcId={npc} now={game.updatedAt} onSpy={count => { const e = spy(npc, count); if (e) say.no(e); else say.ok('Casuslar yola çıktı.', 'sail') }} onRaid={units => { const e = raid(npc, units); if (e) say.no(e); else { say.ok('Ordu sefere çıktı.', 'sail'); setNpc(null) } }} onOccupy={units => runOp((e, t) => dispatchRaid(e, npc, units, t, 'occupy'), 'Ordu işgale çıktı.')} onBlockade={units => runOp((e, t) => dispatchBlockade(e, npc, units, t), 'Filo ablukaya çıktı.')} run={runOp} />}
       {panel === 'reports' && empire && <ArmyAdvisor empire={empire} game={game} run={runOp} onArmy={() => openPanel('army')} />}
-      {panel === 'advisor-city' && empire && <CityAdvisor empire={empire} game={game} onCity={visitCity} onBuilding={openBuilding} onCities={() => openPanel('cities')} onBuildList={() => openPanel('build')} onOverview={() => openPanel('overview')} onJournal={() => openPanel('journal')} />}
+      {panel === 'advisor-city' && empire && <CityAdvisor empire={empire} game={game} onCity={visitCity} onBuilding={openBuilding} onCities={() => openPanel('cities')} onBuildList={() => openPanel('build')} onOverview={() => openPanel('overview')} onJournal={() => openPanel('journal')} onDevelopment={target => {
+        if (target === 'economy' || target === 'reports' || target === 'research') openPanel(target)
+        else openBuilding(target)
+      }} />}
       {panel === 'overview' && empire && <EmpireOverview empire={empire} onCity={visitCity} />}
-      {panel === 'build' && <BuildingList game={game} onSelect={chooseConstruction} />}
+      {panel === 'build' && <BuildingList game={game} onSelect={chooseConstruction} onResearch={() => openPanel('research')} />}
       {panel === 'research' && <><ResearchPanel game={game} onResearch={id => act({ type: 'research', id })} /><details className="academy-advice"><summary>Âlimin önerisi</summary><div className="academy-counsel"><PersonArt kind="alim" size={64} /><p>{researchAdvice(game)}</p></div></details><details className="academy-advice"><summary>Gelecek araştırmaları</summary><FuturePanel game={game} onCommand={act} /></details></>}
       {panel === 'journal' && <JournalPage game={game} cityName={currentCityName} />}
       {panel === 'profile' && empire && <SovereignPage empire={empire} now={game.updatedAt} run={runOp} onCity={visitCity} onSettings={() => openPanel('settings')} onChangelog={() => openPanel('changelog')} />}
       {panel === 'changelog' && <ChangelogPage />}
+      {panel === 'merchant' && <MarbleMerchant game={game} onCommand={act} />}
       {panel === 'economy' && <TreasuryPage game={game} cityName={currentCityName} onBuilding={id => { setView('city'); setViewIsland(null); openBuilding(id) }} onPeople={() => { setView('city'); openPanel('people') }} onForest={() => { setViewIsland(null); setView('island'); setPanel('forest') }} onIsland={() => { setViewIsland(null); setView('island'); setPanel('island') }} />}
-      {panel === 'objectives' && <ObjectivesPage game={game} empire={empire} foundingCity={foundingCity} cityName={currentCityName}
+      {panel === 'objectives' && <ObjectivesPage game={game} empire={empire} showExpansion={showExpansion} foundingCity={foundingCity} cityName={currentCityName}
         onExpansion={goExpansion} onClaim={id => act({ type: 'claim', id })} onGo={target} onFoundingCity={() => visitCity(empire!.cities[0].id)} run={runOp} />}
       {panel === 'settings' && <SettingsPanel empire={empire} run={runOp} warning={warning} native={native}
         pwa={{ installed, installAvailable, install, offlineState, prepareOffline, canPrepareOffline }} notify={notify}

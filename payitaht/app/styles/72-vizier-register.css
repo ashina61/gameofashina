@@ -42,3 +42,15 @@
 .game-shell.has-page .bp.bp-vizier .vizier-news-day p { margin: 0 0 8px; }
 .game-shell.has-page .bp.bp-vizier .vizier-news-day time { color: var(--c-ink-muted); }
 .game-shell.has-page .bp.bp-vizier button:focus-visible { outline: 2px solid var(--c-gold-deep); outline-offset: 3px; }
+
+/* Optional plans use the existing ledger and painted buttons, not a new global tab. */
+.game-shell.has-page .bp.bp-vizier .vizier-path-options { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-options > button { min-width: 0; min-height: 48px; gap: 6px; padding-inline: 8px; white-space: normal; position: relative; border-image: var(--royal-page-frame) 20 / 5px / 0 stretch; box-shadow: none; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-options .royal-art { width: 24px; height: 24px; flex: 0 0 24px; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-next { margin-top: 12px; min-width: 0; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-next h4 { margin-block: 6px; font: 700 19px/1.3 'Payitaht Profile Roman',Georgia,serif; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-next p { margin: 4px 0 8px; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-options > button[aria-pressed='false'] { background: var(--royal-wood); }
+.game-shell.has-page .bp.bp-vizier .vizier-path-options > button[aria-pressed='true'] { background: var(--academy-silk) center / cover; }
+.game-shell.has-page .bp.bp-vizier .vizier-path-options .royal-art { filter: brightness(1.45); }
+.game-shell.has-page .bp.bp-vizier .vizier-path-check { position: absolute; top: 4px; inset-inline-end: 7px; width: 13px; height: 13px; color: var(--c-gold-pale); }

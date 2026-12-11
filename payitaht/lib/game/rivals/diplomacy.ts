@@ -1,9 +1,10 @@
+import { usesStandardPace } from '../core/standard-pace'
 import { UNITS, UNIT_IDS, capacity, counterSpy, logEvent } from '../engine'
 import { type Troops } from '../battle'
 import { activeCity, advanceEmpire, type CityRecord, type Empire } from '../empire'
 import { pactHelpLevel } from '../pact'
 import { busyAtWar, worldNews, PACES } from '../ai'
-import { BONDS, EXPEL_COOLDOWN_MS, FACTIONS, type FactionId, HOUR, type MemoKind, RIVALS, type Rival, TREATIES, type TreatyId, isAlly, mail, peek, playerScore, recall, relate, remember, rivalById, rivalFleet, rivalGarrison, rivalLevel, rivalScore, rivalState, roll, world } from './core'
+import { BONDS, EXPEL_COOLDOWN_MS, FACTIONS, type FactionId, HOUR, type MemoKind, RIVALS, type Rival, TREATIES, TREATY_HOLD_HOURS, type TreatyId, isAlly, mail, peek, playerScore, recall, relate, remember, rivalById, rivalFleet, rivalGarrison, rivalLevel, rivalScore, rivalState, roll, world } from './core'
 
 export function embassyLevel(empire: Empire) { return Math.max(...empire.cities.map(c => c.game.buildings.elcilik)) }
 export function treatyCost(empire: Empire, r: Rival, now: number) { return 150 * rivalLevel(empire, r, now) }
@@ -16,10 +17,21 @@ function accepts(empire: Empire, r: Rival, kind: TreatyId) {
 export function culturalTreaties(empire: Empire) {
   return Object.values(empire.world?.rivals ?? {}).filter(s => s.treaties.includes('kultur')).length
 }
+/** Same-rival and same-treaty refusal after breaking a signed deal, a new 1× rule. */
+export function treatyHoldHours(empire: Empire, rivalId: string, kind: TreatyId, now: number) {
+  if (!usesStandardPace(activeCity(empire).game)) return 0
+  return Math.max(0, Math.ceil(((peek(empire, rivalId).treatyHold?.[kind] ?? 0) - now) / HOUR))
+}
+export function treatyHoldReason(empire: Empire, rivalId: string, kind: TreatyId, now: number) {
+  const hours = treatyHoldHours(empire, rivalId, kind, now)
+  return hours ? `Bu anlaşmayı bozdun. Aynı hükümdarla yeniden imzalamak için ${hours} sa bekle.` : undefined
+}
 export function proposeTreaty(source: Empire, rivalId: string, kind: TreatyId, now: number): { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
   const r = rivalById(rivalId)
   if (!r || !TREATIES[kind]) return { empire, error: 'Bilinmeyen anlaşma.' }
+  const hold = treatyHoldReason(empire, rivalId, kind, now)
+  if (hold) return { empire, error: hold }
   const s = rivalState(empire, rivalId)
   if (s.treaties.includes(kind)) return { empire, error: 'Bu anlaşma zaten yürürlükte.' }
   if (embassyLevel(empire) < 1) return { empire, error: 'Anlaşma için Elçilik gerekli.' }
@@ -52,11 +64,19 @@ export function proposeTreaty(source: Empire, rivalId: string, kind: TreatyId, n
 export function cancelTreaty(source: Empire, rivalId: string, kind: TreatyId, now: number): { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
   const r = rivalById(rivalId)
+  if (!r || !peek(empire, rivalId).treaties.includes(kind)) return { empire, error: 'Böyle bir anlaşma yok.' }
   const s = rivalState(empire, rivalId)
-  if (!r || !s.treaties.includes(kind)) return { empire, error: 'Böyle bir anlaşma yok.' }
   s.treaties = s.treaties.filter(t => t !== kind)
   relate(empire, rivalId, -10)
-  mail(empire, now, r.ruler, `${TREATIES[kind].name} bozuldu`, 'Sözünüzden döndünüz. Bunu unutmayacağız.', rivalId)
+  const standard = usesStandardPace(activeCity(empire).game)
+  if (standard) {
+    s.treatyHold = { ...s.treatyHold, [kind]: now + TREATY_HOLD_HOURS * HOUR }
+    const w = world(empire)
+    if (w.proposals) w.proposals = w.proposals.filter(p => p.rivalId !== rivalId || p.kind !== 'anlasma' || p.treaty !== kind)
+  }
+  mail(empire, now, r.ruler, `${TREATIES[kind].name} bozuldu`, standard
+    ? `Sözünüzden döndünüz. ${TREATY_HOLD_HOURS} saat boyunca bu anlaşmayı yeniden imzalamayacağız.`
+    : 'Sözünüzden döndünüz. Bunu unutmayacağız.', rivalId)
   return { empire }
 }
 export function sendGift(source: Empire, rivalId: string, gold: number, now: number): { empire: Empire; error?: string } {
@@ -218,7 +238,7 @@ function revenge(empire: Empire, r: Rival, city: CityRecord, at: number) {
  * denizci limanı abluka eder, savaşçı ya da kin güden şehri işgal eder,
  * diğerleri yağmalar. Şehirde casusu varsa ordusu daha iyi hazırlanır.
  */
-export function declareWar(empire: Empire, r: Rival, city: CityRecord, at: number, intent: 'raid' | 'occupy' | 'blockade') {
+export function declareWar(empire: Empire, r: Rival, city: CityRecord, at: number, intent: 'raid' | 'occupy' | 'blockade', warningHours: 2 | 24 = 2) {
   const L = rivalLevel(empire, r, at)
   const spy = (world(empire).spies ?? []).some(x => x.rivalId === r.id && x.cityId === city.id)
   const k = (intent === 'raid' ? 0.6 : 0.75) * (spy ? 1.15 : 1)
@@ -228,12 +248,12 @@ export function declareWar(empire: Empire, r: Rival, city: CityRecord, at: numbe
   const overseas = r.islandId !== city.islandId
   const fleet = overseas || intent === 'blockade'
     ? Object.fromEntries(Object.entries(rivalFleet(L, r.style)).map(([id, n]) => [id, Math.ceil((n ?? 0) * k)])) as Troops : {}
-  const arriveAt = at + 2 * HOUR
+  const arriveAt = at + warningHours * HOUR
   empire.threats = [...(empire.threats ?? []), { id: `war-${r.id}-${at}`, cityId: city.id, npcId: r.id, level: L, arriveAt, troops, fleet, intent }]
   const aim = intent === 'occupy' ? 'şehrinizi işgal etmek' : intent === 'blockade' ? 'limanınızı abluka etmek' : 'hazinenizi yağmalamak'
   const grudge = recall(empire, r.id, 'kin', at)
-  mail(empire, at, r.ruler, 'Savaş ilanı', `${grudge ? grudge + ' ' : ''}${city.name} üzerine yürüyoruz; niyetimiz ${aim}. Ordumuz iki saate kapınızda.${spy ? ' Casuslarımız surlarınızı iyi tanıyor.' : ''}`, r.id)
-  logEvent(city.game, `${r.ruler} savaş ilan etti! Ordusu iki saate ${city.name} kapısında (${aim.split(' ').pop()}).`, at)
+  mail(empire, at, r.ruler, 'Savaş ilanı', `${grudge ? grudge + ' ' : ''}${city.name} üzerine yürüyoruz; niyetimiz ${aim}. Ordumuz ${warningHours} saat sonra kapınızda.${spy ? ' Casuslarımız surlarınızı iyi tanıyor.' : ''}`, r.id)
+  logEvent(city.game, `${r.ruler} savaş ilan etti! Ordusu ${warningHours} saat sonra ${city.name} kapısında (${aim.split(' ').pop()}).`, at)
   worldNews(empire, at, 'savas', `${r.ruler} (${r.city}) senin şehrin ${city.name} üzerine yürüyor.`, [r.id])
 }
 /** Saatlik dünya olayı: düşman bir hükümdar savaş ilan eder mi? */
@@ -244,7 +264,10 @@ export function considerWar(empire: Empire, at: number, s: number) {
   const cities = empire.cities.filter(c => c.game.buildings.divan >= pace.warDivan && !(empire.threats ?? []).some(t => t.cityId === c.id))
   if (!cities.length) return
   // Kışkırtılmamış savaşçı hükümdarlar dünyanın ilk günlerinde saldırmaz (hareketli tempoda bekleme yok).
-  const seasoned = at - w.start >= pace.graceHours * HOUR
+  // Only unsolicited declarations wait. Grudges and explicit faction war still apply.
+  // End the protection after the first colony or the first week, whichever comes first.
+  const pioneerGrace = (w.pace ?? 'normal') !== 'hareketli' && empire.cities.length === 1 && at - w.start < 7 * 24 * HOUR
+  const seasoned = !pioneerGrace && at - w.start >= pace.graceHours * HOUR
   // Başka bir rakiple savaşan hükümdarın ordusu cephededir.
   const cands = RIVALS.filter(r => !pacified(empire, r.id) && !isAlly(empire, r.id) && !busyAtWar(empire, r.id) &&
     (peek(empire, r.id).relation <= -10 || w.pact?.stance[r.faction] === 'savas' || (r.style === 'savasci' && seasoned && peek(empire, r.id).relation <= 0)))
@@ -257,7 +280,10 @@ export function considerWar(empire: Empire, at: number, s: number) {
     const city = spyCity ?? cities[Math.floor(roll(`warc-${r.id}-${s}`) * cities.length)]
     const intent = r.style === 'denizci' && city.game.buildings.liman > 0 ? 'blockade'
       : r.style === 'savasci' || rel <= -40 ? 'occupy' : 'raid'
-    declareWar(empire, r, city, at, intent)
+    const notice = (w.pace ?? 'normal') !== 'hareketli' && rel > -10 &&
+      w.pact?.stance[r.faction] !== 'savas' && at - w.start < 14 * 24 * HOUR &&
+      empire.cities.length <= 2 ? 24 : 2
+    declareWar(empire, r, city, at, intent, notice)
     return
   }
 }

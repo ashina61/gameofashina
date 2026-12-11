@@ -1,5 +1,7 @@
 'use client'
 
+import { newSettlementPace } from '@/lib/game/core/standard-pace'
+
 /**
  * GİRİŞ EKRANI — oyun açılınca önce bu gelir.
  *
@@ -69,7 +71,7 @@ export function TitleScreen({ onStart }: { onStart: () => void }) {
     setError('')
     if (hasSave && !confirmWipe) { setConfirmWipe(true); return }
     const now = Date.now()
-    let e = initialEmpire(now)
+    let e = initialEmpire(now, newSettlementPace())
     const named = setProfile(e, { ruler: ruler || 'Ertuğrul', crest, color }, now)
     if (named.error) { setError(named.error); return }
     e = named.empire

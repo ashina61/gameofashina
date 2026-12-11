@@ -1,4 +1,5 @@
 'use client'
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import { ObjectiveArt } from './quest-art'
 import { flyGoods } from '@/lib/fx'
 
@@ -16,10 +17,12 @@ export const resourceIcons: Record<Resource, ArtIcon> = { gold: AkceArt, wood: K
 export const luxuryIcons: Record<Luxury, ArtIcon> = { kahve: KahveArt, mermer: MermerArt, kristal: KristalArt, kukurt: KukurtArt }
 export function ResourceBar({ game, onSelect }: { game: Game; onSelect: () => void }) {
   const production = rates(game)
+  const standard = usesStandardPace(game)
   const full = fullResources(game)
   const nearly = nearlyFullResources(game)
   return <section className="resource-bar" aria-label="Şehir kaynakları">{RESOURCE_IDS.map(id => {
     const Icon = resourceIcons[id]
+    const flow = Math.floor(production[id] * (standard ? 60 : 1))
     const isFull = full.includes(id)
     const isNearly = nearly.includes(id)
     /*
@@ -28,10 +31,10 @@ export function ResourceBar({ game, onSelect }: { game: Game; onSelect: () => vo
      * Dolmaya yakin olan yalnizca renkle uyarilir - erken panik yaratmadan.
      */
     return <button key={id} className={cn(`resource resource-${id}`, isFull && 'resource-full', isNearly && 'resource-nearly')} onClick={onSelect}
-      aria-label={`${RESOURCE_NAMES[id]}: ${formatNumber(game.resources[id])}, dakikada ${formatNumber(production[id])}${isFull ? '. Ambar dolu, üretim boşa gidiyor' : isNearly ? '. Ambar dolmak üzere' : ''}`}>
+      aria-label={`${RESOURCE_NAMES[id]}: ${formatNumber(game.resources[id])}, ${standard ? 'saatte' : 'dakikada'} ${formatNumber(flow)}${isFull ? '. Ambar dolu, üretim boşa gidiyor' : isNearly ? '. Ambar dolmak üzere' : ''}`}>
       <span className="resource-symbol">{isFull ? <TriangleAlert aria-hidden="true" /> : <Icon aria-hidden="true" />}</span>
       {/* Uretim TAM SAYIYA yuvarlanir: yuvarlanmamis ondalik "+16.3637484..." gibi tasiyordu. */}
-      <span className="resource-copy"><span className="resource-name">{RESOURCE_NAMES[id]}</span><strong>{formatNumber(game.resources[id])}</strong><span className="resource-rate">{isFull ? 'Ambar dolu' : <>+{formatNumber(production[id])}<span>/dk</span></>}</span></span>
+      <span className="resource-copy"><span className="resource-name">{RESOURCE_NAMES[id]}</span><strong>{formatNumber(game.resources[id])}</strong><span className="resource-rate">{isFull ? 'Ambar dolu' : <>{flow >= 0 ? '+' : ''}{formatNumber(flow)}<span>/{standard ? 'sa' : 'dk'}</span></>}</span></span>
     </button>
   })}<button className="resource resource-population" onClick={onSelect} aria-label={`Nüfus: ${formatNumber(population(game))}`}>
     <span className="resource-symbol"><Landmark aria-hidden="true" /></span>

@@ -68,6 +68,7 @@ test('first colony guidance appears without a raid or level-five Divanhane', () 
   place(empire, 'saray')
   capital.army.nakliye = 4
   capital.resources = { gold: 3000, wood: 3000, knowledge: 40 }
+  capital.research.push('pusula', 'genisleme')
   const founded = foundColony(empire, 'hisarada', NOW)
   assert.equal(founded.error, undefined)
   const step = nextStep(founded.empire)
@@ -84,6 +85,9 @@ test('the expansion plan follows the real colony and shipment entry points acros
   place(empire, 'divan', 3)
   place(empire, 'liman')
   place(empire, 'saray')
+  assert.equal(nextStep(empire)?.id, 'expansion-study')
+  assert.equal(nextStep(empire)?.target.panel, 'research')
+  capitalCity(empire).game.research.push('pusula', 'genisleme')
   assert.equal(nextStep(empire)?.id, 'fleet')
   capitalCity(empire).game.army.nakliye = 3
   capitalCity(empire).game.resources = { gold: 4000, wood: 4000, knowledge: 40 }

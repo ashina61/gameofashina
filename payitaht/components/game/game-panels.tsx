@@ -1,4 +1,6 @@
 'use client'
+
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import { PersonArt } from './workforce'
 
 import { PageDetails } from './mobile-page'
@@ -10,11 +12,12 @@ import { AkceArt, IlimArt, KumSaatiArt, NufusArt } from './resource-art'
 import { GameButton } from './game-button'
 import { NowNext } from './stat-kit'
 import { CostDisplay, JobProgress } from './game-widgets'
-import { BUILDINGS, MAX_LEVEL, RESEARCH, RESEARCH_IDS, RESEARCH_BRANCHES, UNITS, UNIT_IDS, activeJob, cargoCapacity, cityDefense, cost, duration, buildReason, power, rates, recruitReason, researchReason, scientistCount, scientistUpkeepPerMinute, idleWorkers, soldiers, takesPlot, tradeCapacity, unitCost, unitDuration, wallDefense, type BuildingId, type ResearchId, type ResearchBranch, type UnitId, type Game, formatRate } from '@/lib/game/engine'
+import { BUILDINGS, MAX_LEVEL, RESEARCH, RESEARCH_IDS, RESEARCH_BRANCHES, UNITS, UNIT_IDS, activeJob, cargoCapacity, cityDefense, cost, duration, buildReason, power, rates, recruitReason, researchReason, researchCost, scientistCount, scientistUpkeepPerMinute, idleWorkers, soldiers, takesPlot, tradeCapacity, unitCost, unitDuration, wallDefense, type BuildingId, type ResearchId, type ResearchBranch, type UnitId, type Game, formatRate } from '@/lib/game/engine'
 import { asset } from '@/lib/asset'
 import { luxuryCost, unitLuxuryCost } from '@/lib/game/engine'
-import { effectLines } from '@/lib/game/building-info'
+import { effectLines, formatUpgradeValue, upgradeReturn } from '@/lib/game/building-info'
 import { firstSessionStep } from '@/lib/game/first-session'
+import { researchReadout } from '@/lib/game/research-readout'
 import { FIELD_ROW_NAMES, ROLE_NAMES } from '@/lib/game/glossary'
 import { Term } from './term'
 import { actionPoints, armyUpkeep, type UnitRole } from '@/lib/game/engine'
@@ -58,7 +61,7 @@ const researchState = (game: Game, id: ResearchId) => {
   const reason = researchReason({ ...game, study: null }, id)
   return game.research.includes(id) ? 'done' : game.study?.id === id ? 'active' : reason && /gerekli|Önce/.test(reason) && !/devam eden/.test(reason) ? 'locked' : 'open'
 }
-const clockMin = (m: number) => { const h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} g ${h % 24} sa` : h ? `${h} sa ${Math.round(m % 60)} dk` : `${Math.max(1, Math.round(m))} dk` }
+const clockMin = (m: number) => { const h = Math.floor(m / 60), d = Math.floor(h / 24); return d ? `${d} g ${h % 24} sa` : h ? `${h} sa ${m % 60} dk` : `${m} dk` }
 export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (id: ResearchId) => void }) {
   const firstOpen = (b: ResearchBranch) => RESEARCH_IDS.find(id => RESEARCH[id].branch === b && !game.research.includes(id))
   const [branch, setBranch] = useState<ResearchBranch>(() => RESEARCH_BRANCHES.find(b => firstOpen(b.key))?.key ?? 'ekonomi')
@@ -66,10 +69,13 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
   const detail = useRef<HTMLElement>(null)
   const ids = RESEARCH_IDS.filter(id => RESEARCH[id].branch === branch)
   const sel = picked && RESEARCH[picked].branch === branch ? picked : firstOpen(branch) ?? ids[0]
-  const rate = rates(game).knowledge
+  const currentRates = rates(game), rate = currentRates.knowledge
+  const standard = usesStandardPace(game)
   const r = RESEARCH[sel], reason = researchReason(game, sel), state = researchState(game, sel)
   const firstStudy = sel === 'tools' && state === 'open' && firstSessionStep(game)?.objective.id === 'first-research'
-  const short = Math.max(0, r.cost - game.resources.knowledge)
+  const points = researchCost(game, sel)
+  const short = Math.max(0, points - game.resources.knowledge)
+  const readout = researchReadout(game, sel)
   // Dal sayfaları: şeride dokununca kaydırılır, parmakla kaydırınca dal değişir.
   const pager = useRef<HTMLDivElement>(null)
   const settle = useRef<number | undefined>(undefined)
@@ -93,7 +99,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
     if (el) el.scrollLeft = RESEARCH_BRANCHES.findIndex(b => b.key === branch) * el.clientWidth
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   return <div className="research-panel rs">
-    <p className="research-balance"><IlimArt aria-hidden="true" /><span><b>{Math.floor(game.resources.knowledge).toLocaleString('tr-TR')} ilim</b><small>{formatRate(rate, true)} ilim / dk</small></span></p>
+    <p className="research-balance"><IlimArt aria-hidden="true" /><span><b>{Math.floor(game.resources.knowledge).toLocaleString('tr-TR')} ilim</b><small>{formatRate(rate * (usesStandardPace(game) ? 60 : 1), true)} ilim / {usesStandardPace(game) ? 'saat' : 'dk'}</small></span></p>
     {game.study && <JobProgress job={game.study} now={game.updatedAt} />}
     {/* V2 Faz 2.6: sekme ızgarası yerine dal adlarıyla şerit; dallar yan yana kaydırılır. */}
     <div className="rs-strip" role="tablist" aria-label="Araştırma dalları">
@@ -116,9 +122,14 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
         <li className={game.buildings.medrese >= r.required ? 'is-ok' : 'is-no'}>{game.buildings.medrese >= r.required ? <Check className="size-3" /> : <LockKeyhole className="size-3" />}Medrese {r.required}. seviye</li>
       </ul>
       <div className="rs-cost">
-        <span className={short > 0 && state !== 'done' ? 'is-short' : undefined}><IlimArt className="rs-lamp" />{r.cost.toLocaleString('tr-TR')} ilim</span>
-        <span><KumSaatiArt className="size-4" />{r.duration} sn</span>
-        {state !== 'done' && short > 0 && <span className="rs-when">{rate > 0 ? `Yeterli ilim ~${clockMin(short / rate)} sonra` : 'İlim üretimi yok: Medrese\'ye âlim ata'}</span>}
+        <span className={short > 0 && state !== 'done' ? 'is-short' : undefined}><IlimArt className="rs-lamp" />{points.toLocaleString('tr-TR')} ilim</span>
+        <span><KumSaatiArt className="size-4" />{usesStandardPace(game) ? 'Puanla açılır' : `${r.duration} sn`}</span>
+        {readout && <span className="rs-when">{readout.kind === 'storage'
+          ? `Ambar en çok ${readout.limit.toLocaleString('tr-TR')} ilim alıyor. Önce Ambarı geliştir.`
+          : readout.kind === 'scholars' ? "İlim üretimi yok: Medrese'ye âlim ata"
+          : readout.kind === 'funding' ? 'Âlim maaşları karşılanmıyor. İlim birikmesi için akçe geliri artırılmalı.'
+          : readout.limited ? `~${clockMin(readout.minutes)} üretim gerekir; bir çevrimdışı oturum yetmez.`
+          : `Yeterli ilim ~${clockMin(readout.minutes)} sonra`}</span>}
       </div>
       {state === 'done' ? <p className="report-win"><Check className="size-4" /> Keşfedildi</p>
         : <GameButton disabled={!!reason} data-guide="research" onClick={() => onResearch(sel)}><BookOpen data-icon="inline-start" />{state === 'active' ? 'Sürüyor' : 'Araştır'}</GameButton>}
@@ -131,6 +142,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
       <span><KumSaatiArt className="size-4" /><b>{formatRate(rate * 60, true)}</b><small>ilim/saat</small></span>
       <span><AkceArt className="rs-lamp" /><b>{formatRate(-scientistUpkeepPerMinute(game) * 60)}</b><small>akçe/saat</small></span>
     </div>
+    {standard && currentRates.gold < 0 && scientistCount(game) > 0 && <p className="fine-print">Akçe tükenince ilim üretimi, şehrin karşılayabildiği âlim maaşına göre azalır.</p>}
     </details>
     {/* Her dalın araştırmaları dikey defterde; ön koşul ve kilitler mevcut kurallardan gelir. */}
     <div className="rs-branches" ref={pager} onScroll={onPage}>{RESEARCH_BRANCHES.map(b => {
@@ -138,7 +150,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
       // Dikey defter: her satır kendi ön koşulunu ve mevcut kilidini gösterir.
       const node = (id: ResearchId): ReactNode => {
         const st = researchState(game, id), why = st === 'locked' ? researchReason({ ...game, study: null }, id) : null
-        const note = st === 'done' ? 'Keşfedildi' : st === 'active' ? 'Âlimler çalışıyor' : why ?? `${RESEARCH[id].cost.toLocaleString('tr-TR')} ilim · ${RESEARCH[id].duration} sn`
+        const note = st === 'done' ? 'Keşfedildi' : st === 'active' ? 'Âlimler çalışıyor' : why ?? `${researchCost(game, id).toLocaleString('tr-TR')} ilim · ${usesStandardPace(game) ? 'Puanla açılır' : `${RESEARCH[id].duration} sn`}`
         return <li key={id} className={`is-${st}`}><button type="button" aria-pressed={id === sel} className={`is-${st}`} onClick={() => { setPicked(id); requestAnimationFrame(() => { const card = detail.current; card?.scrollIntoView({ block: 'start', behavior: 'instant' }); card?.focus({ preventScroll: true }) }) }}>
           <span className="rs-node"><ResearchEmblem id={id} size={44} state={st} /><b className="rs-num" data-tiny>{list.indexOf(id) + 1}</b></span>
           <span className="rs-copy"><span className="rs-name">{RESEARCH[id].name}</span><small>{note}</small></span>
@@ -405,6 +417,13 @@ export { IslandPanel } from './island-register'
 
 /** Seviye etkisi: şu anki seviye ve bir sonraki seviyede ne değişir. */
 export function BuildingEffects({ game, id, level, max }: { game: Game; id: BuildingId; level: number; max: number }) {
+  const forecast = upgradeReturn(game, id)
+  if (forecast) return <section className="building-effects sk-effects" aria-label="Seviye etkisi">
+    <p className="bp-note">Yükseltme bittiğinde, şehrin mevcut koşullarıyla.</p>
+    {forecast.metrics.map(row => <NowNext key={row.label} label={row.label} now={formatUpgradeValue(row.now, row.unit)}
+      next={formatUpgradeValue(row.next, row.unit)} nowLabel={level > 0 ? `Sv. ${level}` : 'Kurulmadı'} nextLabel={`Sv. ${level + 1}`} />)}
+    {forecast.note && <p className="bp-note">{forecast.note}</p>}
+  </section>
   const now = level > 0 ? effectLines(game, id, level) : []
   const next = level < max ? effectLines(game, id, level + 1) : []
   const rows = (next.length ? next : now).map((line, i) => ({ label: line.label, now: now[i]?.value ?? '—', next: next[i]?.value }))

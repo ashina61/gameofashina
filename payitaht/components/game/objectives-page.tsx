@@ -13,10 +13,12 @@ import { OBJECTIVES, objectiveDone, formatNumber, timeLeft, type Game, type Reso
 import { firstSessionLabels, firstSessionStep } from '@/lib/game/first-session'
 import { advanceEmpire, type Empire } from '@/lib/game/empire'
 import { DAILY_TASKS, claimLogin, claimTask, loginReward, taskProgress } from '@/lib/game/daily'
-import { MILESTONES, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
+import { milestonesFor, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
 import { seasonWeek, SEASONS } from '@/lib/game/events'
 import { flyGoods } from '@/lib/fx'
-import type { Run } from './world-panels'
+import type { Op } from './world-panels'
+import { showProgress } from './progress-toast'
+import { lowMotion } from '@/lib/motion'
 
 function AchievementArt(_props: IconProps) { return <ApprovedArt name="laurel" /> }
 
@@ -34,7 +36,7 @@ const REWARD_ICONS = { gold: AkceArt, wood: KeresteArt, knowledge: IlimArt }
 const REWARD_NAMES = { gold: 'Akçe', wood: 'Kereste', knowledge: 'İlim' }
 const scene = (id: Scene) => asset(`/images/game/quests/${id}.webp`)
 const taskScene: Record<string, Scene> = { builds: 'builders', trained: 'army', researched: 'scholar', donated: 'builders', raids: 'army', spies: 'capital', piracy: 'harbour', shipments: 'harbour' }
-const milestoneScene = (id: string): Scene => id.startsWith('research') ? 'scholar' : id.startsWith('colony') ? 'harbour' : id.startsWith('army') || id.startsWith('raids') || id.startsWith('walls') ? 'army' : 'capital'
+const milestoneScene = (id: string): Scene => id.startsWith('research') ? 'scholar' : (id.startsWith('colony') || id === 'lighthouse') ? 'harbour' : id.startsWith('army') || id.startsWith('raids') || id.startsWith('walls') ? 'army' : 'capital'
 const objectiveScene = (go: string): Scene => go === 'research' || go === 'medrese' || go === 'mabet' ? 'scholar' : go === 'army' || go === 'kisla' ? 'army' : go === 'island' || go === 'liman' ? 'harbour' : go === 'divan' || go === 'people' ? 'capital' : 'builders'
 
 function Rewards({ reward }: { reward: Reward }) {
@@ -52,8 +54,8 @@ function Progress({ value, need, label }: { value: number; need: number; label: 
     <span className="quest-progress-rail" role="progressbar" aria-valuemin={0} aria-valuemax={need} aria-valuenow={current} aria-label={label}><i style={{ width: `${need > 0 ? current / need * 100 : 0}%` }} /></span>
   </div>
 }
-function Claim({ state, reward, onClaim, label = 'Ödülü al' }: { state: State; reward: Reward; onClaim: () => void; label?: string }) {
-  return state === 'ready' ? <GameButton className="quest-claim" onClick={event => { flyGoods(event.currentTarget, reward); onClaim() }}><Gift painted aria-hidden="true" />{label}</GameButton>
+function Claim({ state, reward, onClaim, label = 'Ödülü al' }: { state: State; reward: Reward; onClaim: () => boolean | void; label?: string }) {
+  return state === 'ready' ? <GameButton className="quest-claim" onClick={event => { if (onClaim() !== false && !lowMotion()) flyGoods(event.currentTarget, reward) }}><Gift painted aria-hidden="true" />{label}</GameButton>
     : <span className={`quest-action-status is-${state}`}>{state === 'claimed' ? <Check aria-hidden="true" /> : <ScrollText aria-hidden="true" />}{state === 'claimed' ? 'Ödül hazinene eklendi' : 'Görevi tamamla'}</span>
 }
 function RuleTitle({ children, count }: { children: ReactNode; count?: string }) {
@@ -61,16 +63,18 @@ function RuleTitle({ children, count }: { children: ReactNode; count?: string })
 }
 
 /** A bespoke game screen; the engine remains responsible for every condition and payout. */
-export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, onGo, onExpansion, onFoundingCity, run }: {
-  game: Game; empire: Empire | undefined; foundingCity: boolean; cityName: string
+export function ObjectivesPage({ game, empire, showExpansion, foundingCity, cityName, onClaim, onGo, onExpansion, onFoundingCity, run }: {
+  game: Game; empire: Empire | undefined; showExpansion?: boolean; foundingCity: boolean; cityName: string
   onExpansion: (target: ExpansionTarget) => void
-  onClaim: (id: string) => void; onGo: (id: string) => void; onFoundingCity: () => void; run: Run
+  onClaim: (id: string) => boolean; onGo: (id: string) => void; onFoundingCity: () => void; run: (op: Op, ok?: string) => boolean
 }) {
   const [tab, setTab] = useState<Tab>('city')
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [readyOnly, setReadyOnly] = useState(false)
+  const [justClaimed, setJustClaimed] = useState<string | null>(null)
   const id = useId(), tabs = useRef<(HTMLButtonElement | null)[]>([])
   const pageRef = useRef<HTMLDivElement>(null), featureRef = useRef<HTMLElement>(null)
+  const milestoneFallback = useRef<HTMLButtonElement>(null)
   useLayoutEffect(() => { pageRef.current?.closest<HTMLElement>('.bp-scroll')?.scrollTo({ top: 0, behavior: 'instant' }) }, [tab])
   useLayoutEffect(() => {
     if (!selectedId || tab !== 'city' || !featureRef.current) return
@@ -94,19 +98,31 @@ export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, 
     return rank(a) - rank(b)
   })
   const dailyReady = empire ? tasks.filter(t => !daily?.claimed.includes(t.id) && taskProgress(empire, t.id) >= t.need).length : 0
-  const milestoneReady = empire ? MILESTONES.filter(m => !empire.milestones?.includes(m.id) && milestoneDone(empire, m)).length : 0
+  const milestones = milestonesFor(empire)
+  const milestoneReady = empire ? milestones.filter(m => !empire.milestones?.includes(m.id) && milestoneDone(empire, m)).length : 0
   const counts = { city: cityReady.length, daily: dailyReady + (daily && daily.loginDay !== daily.day ? 1 : 0), milestones: milestoneReady }
   const totalReady = Object.values(counts).reduce((sum, value) => sum + value, 0)
   const week = seasonWeek(game.updatedAt)
   const actDaily = (task?: string) => run((e, now) => { const next = advanceEmpire(e, now); return { empire: next, error: task ? claimTask(next, task, now) : claimLogin(next, now) } }, 'Ödül hazinene eklendi.')
-  const actMilestone = (key: string) => run((e, now) => { const next = advanceEmpire(e, now); return { empire: next, error: claimMilestone(next, key, now) } }, 'Başarım ödülü hazinene eklendi.')
+  const actMilestone = (key: string, title: string) => {
+    const done = run((e, now) => { const next = advanceEmpire(e, now); return { empire: next, error: claimMilestone(next, key, now) } })
+    if (!done) return false
+    setJustClaimed(key)
+    showProgress({ kind: 'achievement', title })
+    requestAnimationFrame(() => {
+      const summary = pageRef.current?.querySelector<HTMLElement>(`details[data-milestone="${key}"] > summary`)
+      const nextFocus = summary ?? milestoneFallback.current
+      nextFocus?.focus({ preventScroll: true })
+    })
+    return true
+  }
   const loginDone = !!daily && daily.loginDay === daily.day
   const previousDay = daily ? new Date(Date.parse(`${daily.day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : ''
   const streak = Math.max(1, loginDone ? daily!.streak : daily?.loginDay === previousDay ? daily.streak + 1 : 1)
   const loginDay = Math.min(7, streak)
-  const achievements = [...MILESTONES].sort((a, b) => {
+  const achievements = [...milestones].sort((a, b) => {
     if (!empire) return 0
-    const rank = (m: typeof a) => empire.milestones?.includes(m.id) ? 2 : milestoneDone(empire, m) ? 0 : 1
+    const rank = (m: typeof a) => m.id === justClaimed ? -1 : empire.milestones?.includes(m.id) ? 2 : milestoneDone(empire, m) ? 0 : 1
     return rank(a) - rank(b) || milestoneProgress(empire, b) / b.need - milestoneProgress(empire, a) / a.need
   }).filter(m => !readyOnly || (empire && !empire.milestones?.includes(m.id) && milestoneDone(empire, m)))
 
@@ -141,7 +157,7 @@ export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, 
       }}><Icon painted aria-hidden="true" /><span>{label}</span>{counts[key] > 0 && <b className="quest-tab-count" aria-label={`${counts[key]} ödül hazır`}>{counts[key]}</b>}</button>)}</div>
     <section className="quest-court-book" role="tabpanel" id={`${id}-${tab}-page`} aria-labelledby={`${id}-${tab}-tab`}>
       {tab === 'city' && <>
-        {foundingCity && first ? <>{foundation}{expansion.length > 0 && <PageDetails title="Koloni yolculuğu"><ExpansionPlan steps={expansion} onGo={onExpansion} /></PageDetails>}</> : <>
+        {foundingCity && first && !showExpansion ? <>{foundation}{expansion.length > 0 && <PageDetails title="Koloni yolculuğu"><ExpansionPlan steps={expansion} onGo={onExpansion} /></PageDetails>}</> : <>
           <ExpansionPlan steps={expansion} onGo={onExpansion} />
           {expansion.length ? <PageDetails title="Kurucu şehrin fermanları">{foundation}</PageDetails> : foundation}
         </>}
@@ -161,11 +177,11 @@ export function ObjectivesPage({ game, empire, foundingCity, cityName, onClaim, 
         <aside className="quest-season"><span className="quest-season-seal"><ScrollText painted aria-hidden="true" /></span><div><small>BU HAFTA · {Math.max(0, Math.ceil((week.end - game.updatedAt) / 86_400_000))} gün kaldı</small><h3>{week.id ? SEASONS[week.id].name : 'Sakin hafta'}</h3><p>{week.id ? SEASONS[week.id].effect : 'Divan, şehrin gündelik işlerini takip ediyor.'}</p></div></aside>
       </>}
       {tab === 'milestones' && <>
-        <RuleTitle count={`${empire?.milestones?.length ?? 0} / ${MILESTONES.length} nişan kazanıldı`}>İmparatorluk nişanları</RuleTitle>
-        <div className="quest-achievement-filter"><button type="button" aria-pressed={!readyOnly} onClick={() => setReadyOnly(false)}>Bütün nişanlar</button><button type="button" aria-pressed={readyOnly} onClick={() => setReadyOnly(true)}>Ödül hazır · {milestoneReady}</button></div>
+        <RuleTitle count={`${empire?.milestones?.length ?? 0} / ${milestones.length} nişan kazanıldı`}>İmparatorluk nişanları</RuleTitle>
+        <div className="quest-achievement-filter"><button type="button" aria-pressed={!readyOnly} onClick={() => setReadyOnly(false)}>Bütün nişanlar</button><button ref={milestoneFallback} type="button" aria-pressed={readyOnly} onClick={() => setReadyOnly(true)}>Ödül hazır · {milestoneReady}</button></div>
         <div className="quest-achievements">{empire && achievements.map(m => {
           const state: State = empire.milestones?.includes(m.id) ? 'claimed' : milestoneDone(empire, m) ? 'ready' : 'ongoing'
-          return <details key={m.id} className={`quest-achievement is-${state}`} open={state === 'ready'}><summary><span className="quest-achievement-picture"><img src={scene(milestoneScene(m.id))} alt="" loading="lazy" /><span className="quest-medal" aria-hidden="true"><ApprovedArt name="laurel" /></span></span><span><h3>{m.title}</h3><Seal state={state} /></span></summary><div className="quest-achievement-body"><p>{m.text}</p><Progress value={milestoneProgress(empire, m)} need={m.need} label="Başarım" /><Rewards reward={m.reward} /><Claim state={state} reward={m.reward} onClaim={() => actMilestone(m.id)} /></div></details>
+          return <details key={m.id} data-milestone={m.id} className={`quest-achievement is-${state}`} open={state === 'ready'}><summary><span className="quest-achievement-picture"><img src={scene(milestoneScene(m.id))} alt="" loading="lazy" /><span className="quest-medal" aria-hidden="true"><ApprovedArt name="laurel" /></span></span><span><h3>{m.title}</h3><Seal state={state} /></span></summary><div className="quest-achievement-body"><p>{m.text}</p><Progress value={milestoneProgress(empire, m)} need={m.need} label="Başarım" /><Rewards reward={m.reward} /><Claim state={state} reward={m.reward} onClaim={() => actMilestone(m.id, m.title)} /></div></details>
         })}</div>
         {readyOnly && !achievements.length && <div className="quest-empty"><img src={scene('treasury')} alt="" /><h3>Sıradaki nişan seni bekliyor</h3><p>Henüz alınmayı bekleyen bir başarım ödülü yok.</p><GameButton variant="outline" onClick={() => setReadyOnly(false)}>Bütün nişanları göster</GameButton></div>}
       </>}

@@ -1,11 +1,12 @@
+import { usesStandardPace } from './standard-pace'
 import { SHOWS, SHOW_IDS, emptyShows, showLength, showCooldownMs, showFavor, type ShowId } from '../theatre'
 import { GODS, GOD_IDS, OFFER_RATE, patronChangeMs, powerRestMs, lutufCap, type GodId } from '../gods'
 import { GUILDS, GUILD_IDS, GUILD_MAX, PATRON_COOLDOWN_MS, devotionFor, guildLevel, patronSlots, type GuildId } from '../guilds'
 import { isRoadCell } from '../layout'
-import { ANARCHY_MS, BUILDING_IDS, type BuildingId, COAST_FACING_IDS, type CoastBuildingId, type CoastFacing, FOREST_MAX_LEVEL, GOVERNMENTS, GOVERNMENT_COOLDOWN_MS, GOVERNMENT_IDS, type Game, type Good, type GovernmentId, LUXURY_IDS, LUXURY_NAMES, type Luxury, MIRACLES, PLOTS, MIRACLE_COOLDOWN_MS, RESEARCH_BRANCHES, RESOURCE_IDS, type ResearchBranch, TRADE_GOODS, type ResearchId, WONDER_MAX, WORKER_IDS, type WorkerId, forestUpgradeCost, governmentCost, miracleCost, miracleMinutes, takesPlot, wonderCost, zoneOf } from './types'
+import { ANARCHY_MS, BUILDING_IDS, type BuildingId, COAST_FACING_IDS, type CoastBuildingId, type CoastFacing, FOREST_MAX_LEVEL, GOVERNMENTS, GOVERNMENT_COOLDOWN_MS, GOVERNMENT_IDS, type Game, type Good, type GovernmentId, LUXURY_IDS, LUXURY_NAMES, type Luxury, MIRACLES, PLOTS, MIRACLE_COOLDOWN_MS, RESEARCH_BRANCHES, RESOURCE_IDS, type ResearchBranch, TRADE_GOODS, type ResearchId, WONDER_MAX, WORKER_IDS, type WorkerId, forestDonationQuote, forestUpgradeCost, startStandardForestUpgrade, governmentCost, miracleCost, miracleMinutes, takesPlot, wonderCost, zoneOf } from './types'
 import { BUILDINGS, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
 import { GOOD_NAMES, MINE_MAX_LEVEL, addGood, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, duration, exchangeLimit, exchangeRate, futureCost, futureReason, goodAmount, logEvent, luxuryCost, maxPopulation, merchantBuyPrice, merchantLimit, merchantSellPrice, mineUpgradeCost, payLuxury, population, rates, soldiers, unitLuxuryCost, upgradeCost, upgradeReason, workerCapacity } from './economy'
-import { advance, buildReason, freePlotsFor, ISLET_BUILDING, objectiveDone, recruitReason, researchReason, unitCost, unitDuration } from './rules'
+import { advance, buildReason, divanSupplyBlocker, freePlotsFor, ISLET_BUILDING, objectiveDone, recruitReason, researchReason, researchCost, unitCost, unitDuration } from './rules'
 
 export type Command =
   | { type: 'build'; id: BuildingId; plot?: number }
@@ -26,7 +27,7 @@ export type Command =
   /** Ada madenine kereste bağışla (maden seviyesi yükselir). */
   | { type: 'donate'; amount: number }
   /** Çarşıdaki tüccardan lüks kaynak al ya da sat. */
-  | { type: 'trade'; id: Luxury; side: 'buy' | 'sell'; amount: number }
+  | { type: 'trade'; id: Luxury; side: 'buy' | 'sell'; amount: number; reserveDivan?: boolean }
   /** Cami'ye imam ata. */
   | { type: 'priests'; value: number }
   /** Adanın harikasına kereste bağışla. */
@@ -112,9 +113,15 @@ export function execute(source: Game, command: Command, now: number): { game: Ga
   } else if (command.type === 'research') {
     const reason = researchReason(g, command.id)
     if (reason) return { game: g, error: reason }
-    g.resources.knowledge -= RESEARCH[command.id].cost
-    g.study = { id: command.id, kind: 'research', start: now, end: now + RESEARCH[command.id].duration * 1000 }
-    logEvent(g, `${RESEARCH[command.id].name} araştırması başladı.`, now)
+    g.resources.knowledge -= researchCost(g, command.id)
+    if (usesStandardPace(g)) {
+      g.research.push(command.id)
+      g.stats.researched++
+      logEvent(g, `${RESEARCH[command.id].name} araştırması tamamlandı.`, now)
+    } else {
+      g.study = { id: command.id, kind: 'research', start: now, end: now + RESEARCH[command.id].duration * 1000 }
+      logEvent(g, `${RESEARCH[command.id].name} araştırması başladı.`, now)
+    }
   } else if (command.type === 'road') {
     /*
      * Yol dosemek/silmek SESSIZ ve BEDAVA: oyuncu haritada bos zemine dokunup
@@ -160,6 +167,14 @@ export function execute(source: Game, command: Command, now: number): { game: Ga
     if (amount > merchantLimit(g)) return { game: g, error: `Tüccar tek seferde en fazla ${merchantLimit(g)} birim işler.` }
     if (command.side === 'buy') {
       const price = Math.ceil(amount * merchantBuyPrice(g))
+      if (command.reserveDivan) {
+        const blocker = divanSupplyBlocker(g)
+        if (blocker) return { game: g, error: blocker }
+        const required = luxuryCost(g, 'divan').mermer ?? 0
+        const missing = Math.max(0, Math.ceil(required - g.luxury.mermer))
+        if (command.id !== 'mermer' || required > capacity(g) || amount > missing) return { game: g, error: 'Mermer ihtiyacı değişti. Teklifi yeniden kontrol et.' }
+        if (g.resources.gold - price < cost(g, 'divan').gold) return { game: g, error: 'Yükseltme akçesi ayrıldığında bu partiye bütçe yetmiyor.' }
+      }
       if (g.resources.gold < price) return { game: g, error: `${price} akçe gerekli.` }
       if (g.luxury[command.id] + amount > capacity(g)) return { game: g, error: 'Ambarda yer yok.' }
       g.resources.gold -= price
@@ -299,11 +314,14 @@ export function execute(source: Game, command: Command, now: number): { game: Ga
     const amount = Math.floor(command.amount)
     if (!Number.isSafeInteger(amount) || amount <= 0) return { game: g, error: 'Geçersiz bağış.' }
     if (g.forest.level >= FOREST_MAX_LEVEL) return { game: g, error: 'Orman en yüksek seviyede.' }
-    if (g.resources.wood < amount) return { game: g, error: 'Bu kadar kereste yok.' }
-    g.resources.wood -= amount
-    g.forest.wood += amount
-    g.stats.donated += amount
-    while (g.forest.level < FOREST_MAX_LEVEL && g.forest.wood >= forestUpgradeCost(g.forest.level)) {
+    const received = forestDonationQuote(g, amount)
+    if (received <= 0) return { game: g, error: 'Kalan tüm orman kademeleri karşılandı.' }
+    if (g.resources.wood < received) return { game: g, error: 'Bu kadar kereste yok.' }
+    g.resources.wood -= received
+    g.forest.wood += received
+    g.stats.donated += received
+    if (usesStandardPace(g)) startStandardForestUpgrade(g, now)
+    else while (g.forest.level < FOREST_MAX_LEVEL && g.forest.wood >= forestUpgradeCost(g.forest.level)) {
       g.forest.wood -= forestUpgradeCost(g.forest.level)
       g.forest.level += 1
       logEvent(g, `Ada ormanı ${g.forest.level}. seviyeye ulaştı.`, now)

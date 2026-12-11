@@ -51,7 +51,7 @@ export const BUILDINGS: Record<BuildingId, BuildingDef> = {
   medrese: { name: 'Medrese', category: 'BİLİM', description: 'Gelecek, bilgiyle kurulur. İlim üretir ve kalıcı bonuslar veren araştırmaları açar.', base: 120, art: true, needs: { id: 'divan', level: 2 } },
   carsi: { name: 'Çarşı', category: 'TİCARET', description: 'Esnafın sesi, şehrin bereketi. Çalışan her esnaf hazineye akçe taşır.', base: 110, art: true },
   hamam: { name: 'Hamam', category: 'HALKIN HUZURU', description: 'Halkın huzuru, şehrin gücüdür. Her seviye şehrin geçindirebileceği nüfusu artırır.', base: 130, art: true },
-  saray: { name: 'Saray', category: 'YÖNETİM', description: 'Hükmünü uzağa taşır. Yalnızca başkentte kurulur; seviyesi kaç koloni kurabileceğini belirler ve kolonilerdeki yolsuzluğu azaltır.', base: 320, art: true, needs: { id: 'divan', level: 3 }, only: 'capital' },
+  saray: { name: 'Saray', category: 'YÖNETİM', description: 'Hükmünü uzağa taşır. Yalnızca başkentte kurulur; her seviyesi bir koloniye izin verir. Kolonilerde yolsuzluğu Valilik azaltır.', base: 320, art: true, needs: { id: 'divan', level: 3 }, only: 'capital' },
   elcilik: { name: 'Elçilik', category: 'YÖNETİM', description: 'Komşularınla konuşmanın kapısı. Diplomasi danışmanını ve ittifak defterini açar.', base: 200, art: true, needs: { id: 'divan', level: 2 } },
   kisla: { name: 'Kışla', category: 'ASKERÎ', description: 'Halkından asker yetiştirir. Her eğitilen vatandaş üretimden düşer — ordunun bedeli budur.', base: 180, art: true, needs: { id: 'divan', level: 2 } },
   surlar: { name: 'Surlar', category: 'ASKERÎ', description: 'Şehrin taş kalkanı. Her seviye savunmaya asker gerektirmeyen güç ekler. Arsa kaplamaz — şehrin çevresine örülür.', base: 150, art: true, zone: 'sur', needs: { id: 'kisla', level: 1 } },
@@ -263,7 +263,7 @@ export const RESEARCH: Record<ResearchId, { branch: ResearchBranch; name: string
   // DENİZCİLİK (devam)
   guverte: { branch: 'denizcilik', name: 'Güverte Topları', description: 'Deniz birliklerinin saldırısı ek %10 artar.', cost: 260, duration: 60, required: 3, needs: 'yelken' },
   korsanlik: { branch: 'denizcilik', name: 'Korsanlık', description: 'Korsan seferlerinin ganimeti %20 artar.', cost: 300, duration: 65, required: 3 },
-  genisleme: { branch: 'denizcilik', name: 'Genişleme', description: 'Yeni koloni için Saray bir seviye daha az yeter.', cost: 420, duration: 80, required: 4, needs: 'pusula' },
+  genisleme: { branch: 'denizcilik', name: 'Genişleme', description: 'Koloni kurma yetkisini açar. Her Saray seviyesi bir koloni yönetebilir.', cost: 300, duration: 1800, required: 3, needs: 'pusula' },
   zift: { branch: 'denizcilik', name: 'Zift', description: 'Gemilerin bakım gideri %25 azalır.', cost: 340, duration: 70, required: 3 },
   yabanci_kultur: { branch: 'denizcilik', name: 'Yabancı Kültürler', description: 'Ticaret Limanı\'nda yükleme iki kat hızlanır.', cost: 380, duration: 75, required: 4, needs: 'haritacilik' },
   hafif_tekne: { branch: 'denizcilik', name: 'Hafif Tekneler', description: 'Karamürsel yapılabilir: hızlı ve ucuz kanat gemisi.', cost: 220, duration: 55, required: 2, needs: 'yelken' },

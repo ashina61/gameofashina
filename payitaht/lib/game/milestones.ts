@@ -4,10 +4,11 @@
  * tutulmaz); kayıtta yalnızca ödülü alınmış hedeflerin kimliği durur.
  */
 import { capacity, logEvent, population, type Resource } from './engine'
+import { usesStandardPace } from './core/standard-pace'
 import { activeCity, type Empire } from './empire'
 
 export type Milestone = {
-  id: string; title: string; text: string; need: number
+  id: string; title: string; text: string; need: number; standardOnly?: true
   progress: (e: Empire) => number
   reward: Partial<Record<Resource, number>>
 }
@@ -29,14 +30,16 @@ export const MILESTONES: Milestone[] = [
   { id: 'saray5', title: 'Saray halkı', text: 'Sarayı 5. seviyeye çıkar', need: 5, progress: e => maxOf(e, g => g.buildings.saray), reward: { gold: 8000 } },
   { id: 'research40', title: 'Ulema', text: '40 araştırmayı tamamla', need: 40, progress: e => maxOf(e, g => g.research.length), reward: { knowledge: 5000, gold: 6000 } },
   { id: 'divan20', title: 'Payitaht', text: 'Bir Divanhane\'yi 20. seviyeye çıkar', need: 20, progress: e => maxOf(e, g => g.buildings.divan), reward: { gold: 30000, wood: 30000 } },
+  { id: 'lighthouse', title: 'Denizin ışığı', text: 'İlk koloninden sonra Elçilik → Teklifler’de fener onarımına destek ver ve fenerin yeniden yanmasını bekle.', need: 1, standardOnly: true, progress: e => Number(e.world?.lighthouseRestored === true), reward: { knowledge: 60 } },
 ]
 
+export const milestonesFor = (e?: Empire | null) => MILESTONES.filter(m => !m.standardOnly || !!e && usesStandardPace(e.cities[0].game))
 export const milestoneProgress = (e: Empire, m: Milestone) => Math.min(m.need, m.progress(e))
 export const milestoneDone = (e: Empire, m: Milestone) => m.progress(e) >= m.need
 
 /** Ödülü alır (empire yerinde değişir); hata metni döner. */
 export function claimMilestone(empire: Empire, id: string, now: number): string | undefined {
-  const m = MILESTONES.find(x => x.id === id)
+  const m = milestonesFor(empire).find(x => x.id === id)
   if (!m) return 'Böyle bir hedef yok.'
   if (empire.milestones?.includes(id)) return 'Ödül zaten alındı.'
   if (!milestoneDone(empire, m)) return 'Hedef henüz tamamlanmadı.'

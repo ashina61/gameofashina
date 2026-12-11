@@ -1,5 +1,7 @@
 'use client'
 
+import { newSettlementPace } from '@/lib/game/core/standard-pace'
+
 import { useEffect } from 'react'
 import useSWR, { mutate as mutateCache } from 'swr'
 import { execute, type Command, type UnitId } from '@/lib/game/engine'
@@ -86,7 +88,7 @@ function load(): Empire {
     }
   }
   const now = gameNow(lastSeenOf(memory))
-  const empire = advanceEmpire(memory ?? initialEmpire(now), now)
+  const empire = advanceEmpire(memory ?? initialEmpire(now, newSettlementPace()), now)
   if (restored) away = awaySummary(restored, empire)
   save(empire)
   return empire
@@ -147,8 +149,8 @@ export function useGame() {
     empire.activeCityId = cityId
     commit(empire)
   }
-  function colonize(islandId: IslandId): string | undefined {
-    const result = foundColony(load(), islandId, gameNow())
+  function colonize(islandId: IslandId, coastalSite?: string): string | undefined {
+    const result = foundColony(load(), islandId, gameNow(), coastalSite)
     if (result.error) return result.error
     commit(result.empire)
   }
@@ -179,7 +181,7 @@ export function useGame() {
     commit(result.empire)
   }
   function reset() {
-    const empire = initialEmpire(Date.now())
+    const empire = initialEmpire(Date.now(), newSettlementPace())
     corrupt = false
     rebaseClock(empire)
     commit(empire)

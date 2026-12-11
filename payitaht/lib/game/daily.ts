@@ -7,6 +7,10 @@
  */
 import { RESEARCH, RESEARCH_IDS, UNITS, UNIT_IDS, capacity, logEvent, type Resource } from './engine'
 import { activeCity, type Empire } from './empire'
+import { usesStandardPace } from './core/standard-pace'
+import { forestDonationQuote } from './core/types'
+
+export const usesStandardGoals = (empire: Empire) => usesStandardPace(empire.cities[0].game)
 
 export type Counters = {
   builds: number; trained: number; researched: number; donated: number
@@ -25,7 +29,14 @@ export const DAILY_TASKS: DailyTask[] = [
   { id: 'spy1', text: 'Bir casus görevi gönder', key: 'spies', need: 1, reward: { gold: 400 } },
   { id: 'piracy1', text: 'Bir korsan seferinde gemi ele geçir', key: 'piracy', need: 1, reward: { gold: 900 } },
   { id: 'ship1', text: 'Şehirlerin arasında bir nakliye gönder', key: 'shipments', need: 1, reward: { wood: 500, gold: 300 } },
+  // Standard-world tasks keep rewards useful without skipping research or refunding the wood donated.
+  { id: 'build2-1x', text: 'Şehirlerinde iki inşaat tamamla', key: 'builds', need: 2, reward: { gold: 300, wood: 80 } },
+  { id: 'forest100', text: 'Ada ormanına 100 kereste bağışla', key: 'donated', need: 100, reward: { gold: 150 } },
+  { id: 'study1', text: 'Medresede bir araştırmayı tamamla', key: 'researched', need: 1, reward: { gold: 300 } },
 ]
+
+const STANDARD_DAILY_IDS = ['build2-1x', 'train20', 'study1', 'forest100', 'raid1', 'spy1', 'piracy1', 'ship1']
+const NEW_DAILY_IDS = ['build2-1x', 'forest100', 'study1']
 
 export const dayKey = (now: number) => new Date(now).toISOString().slice(0, 10)
 const prevDay = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10)
@@ -47,6 +58,11 @@ export function dailyTaskAvailable(empire: Empire, task: DailyTask) {
     return unit.branch === branch && unit.role !== 'spy' && unit.role !== 'transport'
       && game.buildings[unit.home] >= unit.level && (!unit.tech || game.research.includes(unit.tech))
   }))
+  if (task.id === 'forest100') return games.some(game => forestDonationQuote(game, task.need) >= task.need)
+  if (usesStandardGoals(empire)) {
+    if (task.key === 'spies') return games.some(game => game.army.casus > 0 || game.drills.some(job => job.id === 'casus'))
+    if (task.key === 'shipments') return empire.cities.length >= 2 && games.some(game => game.army.nakliye > 0) && games.some(game => game.buildings.liman >= 1)
+  }
   switch (task.key) {
     case 'trained': return canTrain('kara') || canTrain('deniz')
     case 'researched': return games.some(game => RESEARCH_IDS.some(id => {
@@ -73,8 +89,14 @@ function pick(day: string, pool: DailyTask[], count = 3) {
 /** Gün değiştiyse yeni görevleri kurar (advanceEmpire çağırır). */
 export function ensureDaily(empire: Empire, now: number) {
   const day = dayKey(now)
-  const available = DAILY_TASKS.filter(task => dailyTaskAvailable(empire, task))
-  if (empire.daily?.day === day) {
+  const standard = usesStandardGoals(empire)
+  const existingDay = empire.daily?.day === day
+  // Never swap a newly assigned standard task mid-day, even if a ship or its city is lost.
+  if (existingDay && standard) return
+  const available = DAILY_TASKS.filter(task => (
+    standard && !existingDay ? STANDARD_DAILY_IDS.includes(task.id) : !NEW_DAILY_IDS.includes(task.id)
+  ) && dailyTaskAvailable(empire, task))
+  if (existingDay && empire.daily) {
     // Repair inaccessible tasks in older saves while retaining earned rewards
     // and the original counter baseline. Never reroll a claimed task.
     const daily = empire.daily
@@ -87,7 +109,10 @@ export function ensureDaily(empire: Empire, now: number) {
     daily.tasks = [...keep, ...replacements]
     return
   }
-  empire.daily = { day, base: counters(empire), tasks: pick(day, available), claimed: [], streak: empire.daily?.streak ?? 0, loginDay: empire.daily?.loginDay ?? '' }
+  empire.daily = {
+    day, base: counters(empire), tasks: pick(day, available), claimed: [],
+    streak: empire.daily?.streak ?? 0, loginDay: empire.daily?.loginDay ?? '',
+  }
 }
 export function taskProgress(empire: Empire, id: string) {
   const t = DAILY_TASKS.find(x => x.id === id)!

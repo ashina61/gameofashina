@@ -412,3 +412,7 @@
 .rank-rights :is(svg, .painted-icon) { width: 13px; height: 13px; }
 .rank-who { color: var(--c-ink-muted); font-size: 12px; }
 .pact-texts textarea, .pact-texts .text-input { box-sizing: border-box; max-width: 100%; }
+
+.map-viewport { overflow-anchor: none; }
+.map-zoom-controls .map-zoom-reading { color: #fff0c7; font: 700 12px/1 Georgia,serif; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.map-zoom-controls button:disabled { opacity: .55; cursor: default; }

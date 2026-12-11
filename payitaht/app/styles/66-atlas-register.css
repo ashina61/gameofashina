@@ -123,3 +123,89 @@
 .game-shell .map-inspection .bp-bar { position: relative; padding: 8px 56px 8px 12px; border-radius: 10px 10px 0 0; flex-shrink: 0; }
 .game-shell .map-inspection .bp-title small { display: none; }
 .game-shell.has-page .bp.map-inspection { top: auto !important; }
+
+
+/* A plot picked on the atlas is only a preview until Koloni kur. */
+.wm-sheet .atlas-site-picker {
+  display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center;
+  gap: 10px; margin-block: 5px 7px;
+}
+.wm-sheet .atlas-site-picker select {
+  width: 100%; min-width: 0; min-height: 44px; padding: 6px 8px;
+  border: 1px solid var(--c-gold-deep); border-radius: 0;
+  background: var(--academy-paper) center / cover; color: var(--c-ink);
+  font: 16px/1.35 Georgia,serif;
+}
+.island-view[data-island="mercan"] .island-reserved[aria-current="location"] {
+  outline: 2px solid #ffdf91; outline-offset: 1px; border-radius: 8px;
+  background: #e6c87926;
+}
+
+/* One compact reading order for the island and world production panels. */
+.map-resource-summary { display: grid; gap: 6px; margin-block: 8px; }
+.map-resource-readout { min-width: 0; border-block-end: 1px solid currentColor; padding: 5px 0; }
+.map-resource-readout h3 { margin: 0 0 4px; font: 700 .86rem/1.3 Georgia,serif; }
+.map-resource-readout dl { display: flex; flex-wrap: wrap; gap: 5px 12px; margin: 0; }
+.map-resource-readout dl > div { min-width: 0; flex: 1 1 max-content; max-width: 100%; }
+.map-resource-readout dt { font-size: .72rem; line-height: 1.35; }
+.map-resource-readout dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.map-resource-readout > small { display: block; font-weight: 700; }
+.wm-sheet .map-resources-locked { margin-block: 6px 0; }
+
+.colony-preview {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center;
+  gap: 10px; margin-block: 8px; padding: 5px 0;
+  border-block: 1px solid #9b774e;
+}
+.colony-preview-map { position: relative; aspect-ratio: 3 / 4; background: #133d45; }
+.colony-preview-map[data-island="mercan"] { aspect-ratio: 4 / 5; }
+.colony-preview-map > img { display: block; width: 100%; height: 100%; }
+.colony-preview-marker {
+  position: absolute; width: 10px; height: 10px; transform: translate(-50%, -50%);
+  border: 2px solid #fff1c3; border-radius: 50%; background: #953b20; box-shadow: 0 0 0 1px #321b13;
+}
+.colony-preview-body h3 { margin: 0; font: 700 .9rem/1.2 Georgia,serif; }
+.wm-sheet .colony-preview-body p { margin: 1px 0 0; font-size: .78rem; }
+
+.map-layer-tools { display:flex; align-items:center; gap:8px; padding:3px 8px; font:700 13px/1.25 Georgia,serif; background:#ead7ab; color:#422918; }
+.map-layer-tools select { min-width:0; min-height:44px; flex:1; max-width:16rem; color:inherit; background:#f6e8c8; border:1px solid #9b774e; }
+.map-layer-tools select:focus-visible { outline:2px solid #522e18; outline-offset:1px; }
+.map-layer-summary { margin-block:8px; padding:6px 0; border-block:1px solid #9b774e; }
+.map-layer-summary h3 { margin:0; font:700 .9rem/1.3 Georgia,serif; }
+.map-layer-summary ul { margin:0; padding-inline-start:18px; }
+.island-label small[data-relation="friendly"] { color:#cef5ad; }
+.island-label small[data-relation="tense"] { color:#ffd3b7; }
+
+/* Route kinds read in monochrome as well: solid, dashed and dotted. */
+.wm-motion-path { fill: none; stroke: #f5dc8c; stroke-width: 2.5; stroke-linecap: round; opacity: .86; pointer-events: none; vector-effect: non-scaling-stroke; }
+.wm-motion-path.is-army { stroke: #ffb393; stroke-dasharray: 8 6; }
+.wm-motion-path.is-war { stroke: #ffadba; stroke-dasharray: 1 5; }
+.wm-motion-path.is-selected { opacity: 1; stroke-width: 3.5; }
+.wm-motion-key { width: 16px; border-top: 2px solid #f5dc8c; }
+.wm-motion-key.is-army { border-top: 2px dashed #ffb393; }
+.wm-motion-key.is-war { border-top: 2px dotted #ffadba; }
+.wm-motion-army > circle { fill: #542d29; }
+
+.wm-traffic-cluster text { fill: #fff1c6; font: 700 22px Georgia,serif; pointer-events: none; }
+.wm-traffic-cluster[aria-pressed="true"] > circle { stroke: #fff4ca; stroke-width: 3px; }
+.wm-traffic-list { display: grid; gap: 8px; }
+.wm-traffic-list > button { display: grid; gap: 3px; min-height: 48px; width: 100%; padding: 7px 10px; border: 1px solid #a78b5c; border-radius: 5px; background: #f2e3c1; color: #382719; text-align: start; }
+.wm-traffic-list > button strong { font: 700 14px/1.25 Georgia,serif; }
+.wm-traffic-list > button small { font: 13px/1.27 Georgia,serif; }
+.wm-traffic-list > button:focus-visible { outline: 2px solid #4b2f1b; outline-offset: 2px; }
+
+.map-inspection .wm-colony-compare { margin-block: 8px; border: 1px solid #a78b5c; border-radius: 5px; background: #f5e8c7; color: #39281a; }
+.wm-colony-compare > summary { min-height: 44px; padding: 11px 9px; cursor: pointer; font: 700 .9rem/1.4 Georgia,serif; }
+.wm-colony-compare > summary:focus-visible { outline: 2px solid #563818; outline-offset: 2px; }
+.wm-colony-compare-body { padding: 0 8px 5px; }
+.wm-colony-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; font: .8rem/1.35 Georgia,serif; }
+.wm-colony-compare th, .wm-colony-compare td { border-bottom: 1px solid #cbb184; padding: 6px 4px; overflow-wrap: anywhere; text-align: start; }
+.wm-colony-compare thead th { color: #513116; background: #ebd9ad; }
+.wm-colony-compare tr > :first-child { width: 27%; }
+.map-inspection .wm-colony-compare .wm-colony-compare-body > p { margin: 6px 0; font-size: .78rem; }
+
+/* Prioritize the next actionable requirement; the full costs stay visible below it. */
+.wm-sheet .atlas-colony .atlas-colony-next {
+  margin-block: 5px; padding: 5px 8px; border-inline-start: 3px solid #8c611d;
+  border-radius: 3px; background: #f1e4c6; color: #392511;
+}

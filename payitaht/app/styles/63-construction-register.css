@@ -66,3 +66,9 @@
 @media (prefers-reduced-motion: reduce) {
   .game-shell.has-page .bp-construction .construction-entry > summary > :last-child { transition: none; }
 }
+
+.construction-wait{grid-column:1/-1;min-width:0;padding:.55rem .65rem;border-inline-start:3px solid #a4753e;background:#f3e4c6;color:#3e291b;font-size:.83rem;line-height:1.4;overflow-wrap:anywhere}
+.construction-wait p{margin:0}
+.construction-wait time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.construction-wait button{min-height:44px;max-width:100%;margin-top:.35rem;white-space:normal;text-align:center}
+.game-shell.has-page .bp-construction .construction-queue small{display:block;margin-top:.2rem;color:#5c4230}

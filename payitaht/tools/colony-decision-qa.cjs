@@ -21,6 +21,7 @@ place(original, 'liman', 2)
 original.game.army.nakliye = 15
 original.game.resources.gold = 10000
 original.game.resources.wood = 10000
+original.game.research.push('pusula', 'genisleme')
 const first = foundColony(initial, 'zeytin', now)
 assert.equal(first.error, undefined)
 const second = foundColony(first.empire, 'sakiz', now)

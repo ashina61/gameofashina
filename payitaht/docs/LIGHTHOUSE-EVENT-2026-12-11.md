@@ -1,0 +1,6 @@
+# 5.10 · Sönen fener ve Denizin ışığı
+
+- Yeni 1× kayıtta ilk koloni tamamlandıktan sonra sivil bir deniz feneri hikâyesi mevcut öykü yuvalarından birini kullanabilir. Saatlik tetikleyici, en çok iki eşzamanlı hikâye, eski kayıtlar ve diğer kaynak/fiyat/savaş kuralları değişmez.
+- Lodos haberi → onarım çağrısı → yeniden yanan fener. Oyuncu **Elçi → Teklifler** bölümünde isterse mevcut şehrinin hazinesinden 200 akçe ayırır. Ekrana girmek ödeme yapmaz. Vakit geçerse veya teklif geri çevrilirse ilişki/para cezası yok; şehir onarımı üstlenir. Yetersiz akçe teklifi tüketmez. Diğer teklifler, onarım çağrısının 24 saatlik süresini yemez.
+- Destek, ilgili beylikle ilişkiyi 5 artırır; kalan süre 6 saatten uzunsa onarımı hızlandırır. Bu yardım sandığıdır, bir gemi teslimatı ya da savaş katkısı değildir. Onarımın haberi yayınlanınca **Görevler → Başarımlar** altında bir defalık 60 ilim ödüllü nişan açılır. Yeniden giriş hem yapılan seçimi hem alınan ödülü saklar. Tamamlandıktan sonra aynı destek çağrısı tekrar çıkmaz.
+- Testler: doğal saatlik simülasyonda çağrı, kabul/ret/sona erme, 199 akçeyle ret, 24 saat boyunca görünürlük, kayıt/yükleme, tek ödeme/ödül, 14 günlük eski ve tek şehirli yeni kayıt karşılaştırması. Oynanabilir dışa aktarmada 360/390/430 px ve %130 yazıda Elçi → Teklifler → 6 saat sonra Haberler → Başarımlar akışı.

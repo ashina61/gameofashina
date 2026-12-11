@@ -52,7 +52,7 @@
 .game-shell.has-page .bp-campaign .bs.bs2 { border: 0 solid transparent; border-image: var(--academy-frame) 40 / 14px / 0 stretch; border-radius: 0; background: var(--academy-paper) center / 400px 200px; box-shadow: none; }
 .game-shell.has-page .bp-campaign .bs2-hero { min-height: 80px; padding: 12px; }
 .game-shell.has-page .bp-campaign .bs2-hero small { font: 14px/1.4 Georgia,serif; }
-.game-shell.has-page .bp-campaign .bs-skip { min-width: 44px; min-height: 44px; }
+.game-shell.has-page .bp-campaign .bs2-hero > .bs-skip { position: static; translate: none; min-width: 44px; min-height: 44px; margin-top: 4px; }
 .game-shell.has-page .bp-campaign .bs2-cmd { border: 0 solid transparent; border-image: var(--academy-frame) 40 / 10px / 0 stretch; border-radius: 0; background: var(--academy-paper); }
 .game-shell.has-page .bp-campaign .bs2-cols { display: grid; grid-template-columns: 1fr; gap: 10px; }
 .game-shell.has-page .bp-campaign .bs2-col { gap: 8px; }
@@ -74,3 +74,7 @@
 .game-shell.has-page .bp.bp-campaign .raid-unit > .gbtn { min-width: 0; width: 100%; }
 .game-shell.has-page .bp.bp-campaign .batch-row > .gbtn[aria-label] { min-width: 48px; width: 48px; padding: 8px; }
 .game-shell.has-page .bp.bp-campaign .court-tabs > button > .painted-icon { display: block; width: 24px; height: 24px; }
+
+.game-shell.has-page .bp-campaign .raid-forecast { margin: 8px 0 12px; min-width: 0; }
+.game-shell.has-page .bp-campaign .raid-forecast h4 { margin: 0 0 4px; }
+.game-shell.has-page .bp-campaign .raid-forecast p { margin: 3px 0; overflow-wrap: anywhere; }

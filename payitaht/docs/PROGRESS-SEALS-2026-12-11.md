@@ -1,0 +1,5 @@
+# İlerlemeyi fark edilir kılan mühürler
+- Aktif oturumda tamamlanan bina, önceki bildirimin aynı metninde kendi yeni seviye görselini taşır. Fanfare aynıdır; yeni pencereler açılmaz. İlk yükleme, şehir değiştirme ya da yedekten gelen bina seviyeleri yeni tamamlanma sayılmaz.
+- Bir nişanı almak yalnız motor başarılı dediğinde kısa defne mührü ve unvanıyla onaylanır. Kilitli hedefe, ikinci talebe, sekmeye girişe, eski ödüle veya kaydı yeniden açmaya efekt verilmez. Filtre yüzünden kapanan karttan klavye odağı filtreye, kalan kartta başlığa döner. Son alınan nişan defter açıkken üstte kalır.
+- Mühür 460 ms boyunca yalnız kendi içinde hareket eder. Sistem hareketi azalttığında veya oyunun Az hareket ayarı etkinken bildirim mührü sabit kalır. Ödüller, kayıt, inşaat ve araştırma süreleri değişmez.
+- Oynanış doğrulaması kontrollü kayıtta aynı 1× Divanhane işini ve kazanılmaya hazır Denizin Işığı nişanını kontrol eder: 390 px normal; 360 px OS Az Hareket; 430 px oyun ayarı. Yeniden açınca ekstra efekt ya da ödül olmamalı. Bu otomatik tarayıcı testidir; gerçek telefon veya oyuncu testi değildir.

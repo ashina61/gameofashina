@@ -1,9 +1,10 @@
 import { lutufCap, lutufRate } from '../gods'
 import { himmetCap, himmetRate } from '../guilds'
 import { type Zone } from '../layout'
-import { type BuildingId, FAITH_CAP, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
+import { usesStandardPace } from './standard-pace'
+import { type BuildingId, FAITH_CAP, FOREST_MAX_LEVEL, startStandardForestUpgrade, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
 import { BUILDINGS, BUILDING_EFFECTS, LOCAL_PRODUCTION_RESOURCE, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
-import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, rates, unitLuxuryCost, workerCapacity } from './economy'
+import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, nominalRates, scholarFunding, unitLuxuryCost, workerCapacity } from './economy'
 
 /**
  * ÇEVRİMDIŞI ÜRETİM SINIRI (V2 Faz 5.3): oyun kapalıyken kaynaklar 8 saat
@@ -14,7 +15,18 @@ export function offlineCapHours(g: Game): number { return Math.min(24, 8 + g.bui
 /** Yokluğun başındaki Ambar seviyesi geçerlidir, sonradan biten yükseltme değil. */
 export function offlineProductionWindow(g: Game, now: number) {
   const capHours = offlineCapHours(g)
-  return { capHours, cutoff: Math.min(now, g.updatedAt + capHours * 3600_000) }
+  return { capHours, cutoff: usesStandardPace(g) ? now : Math.min(now, g.updatedAt + capHours * 3600_000) }
+}
+
+/** A completed building level, before the final mine/forest/priest clamps. Pure so previews share the same rule. */
+export function completedBuildingLevel(g: Game, id: BuildingId): Pick<Game, 'buildings' | 'workers'> {
+  const buildings = { ...g.buildings, [id]: g.buildings[id] + 1 }
+  const workers = { ...g.workers }
+  if (!usesStandardPace(g) && (WORKER_IDS as readonly string[]).includes(id)) {
+    const slot = id as WorkerId
+    workers[slot] = Math.min(workerCapacity({ ...g, buildings }, slot), workers[slot] + WORKERS_PER_LEVEL)
+  }
+  return { buildings, workers: clampWorkers({ ...g, buildings, workers }) }
 }
 
 export function advance(source: Game, now: number): Game {
@@ -26,8 +38,12 @@ export function advance(source: Game, now: number): Game {
   let cursor = start
   function produce(until: number) {
     const minutes = Math.max(0, Math.min(until, cutoff) - Math.min(cursor, cutoff)) / 60_000
-    const speed = rates(g)
-    for (const r of RESOURCE_IDS) g.resources[r] = Math.min(capacity(g), g.resources[r] + speed[r] * minutes)
+    const speed = nominalRates(g)
+    const funding = scholarFunding(g, speed), funded = Math.min(funding.fullMinutes, minutes)
+    const scienceMinutes = funded + (minutes - funded) * funding.emptyShare
+    for (const r of RESOURCE_IDS) {
+      g.resources[r] = Math.max(0, Math.min(capacity(g), g.resources[r] + speed[r] * (r === 'knowledge' ? scienceMinutes : minutes)))
+    }
     const lux = luxuryRates(g)
     for (const r of LUXURY_IDS) g.luxury[r] = Math.max(0, Math.min(capacity(g), g.luxury[r] + lux[r] * minutes))
     // Nüfus tavana doğru büyür; tavan düştüyse hemen iner.
@@ -58,21 +74,26 @@ export function advance(source: Game, now: number): Game {
   for (const job of g.drills) if (job.end <= now) jobs.push(job)
   g.drills = g.drills.filter(job => job.end > now)
   jobs.sort((a, b) => a.end - b.end)
+  function finishForestBy(until: number) {
+    while (g.forest.upgradeEnd !== undefined && g.forest.upgradeEnd <= until) {
+      const done = g.forest.upgradeEnd
+      produce(Math.max(cursor, done))
+      delete g.forest.upgradeEnd
+      g.forest.level++
+      logEvent(g, `Ada ormanı ${g.forest.level}. seviyeye ulaştı.`, done)
+      if (g.forest.level === FOREST_MAX_LEVEL) {
+        g.resources.wood = Math.min(capacity(g), g.resources.wood + g.forest.wood)
+        g.forest.wood = 0
+      } else startStandardForestUpgrade(g, done)
+    }
+  }
   for (const job of jobs) {
+    finishForestBy(job.end)
     produce(Math.max(cursor, job.end))
     if (job.kind === 'build') {
       const id = job.id as BuildingId
-      g.buildings[id] += 1
-      /*
-       * Yeni seviye yeni isci kapasitesi acar. Bosta halk varsa fark
-       * KENDILIGINDEN doldurulur: oyuncunun her yukseltmeden sonra panele
-       * girip elle atama yapmasi gereksiz bir angarya olurdu.
-       */
-      if ((WORKER_IDS as readonly string[]).includes(id)) {
-        const slot = id as WorkerId
-        g.workers[slot] = Math.min(workerCapacity(g, slot), g.workers[slot] + WORKERS_PER_LEVEL)
-      }
-      g.workers = clampWorkers(g)
+      // Yeni yerler, motorun nüfus ve asker sınırlarına kadar otomatik dolar.
+      Object.assign(g, completedBuildingLevel(g, id))
       g.stats.builds += 1
       logEvent(g, `${BUILDINGS[id].name} ${g.buildings[id]}. seviyeye ulaştı.`, job.end)
     } else if (job.kind === 'research') {
@@ -94,6 +115,7 @@ export function advance(source: Game, now: number): Game {
       logEvent(g, `${count} ${UNITS[id].name} sancağın altına girdi.`, job.end)
     }
   }
+  finishForestBy(now)
   produce(now)
   g.mine.miners = clampMiners(g)
   g.forest.workers = clampForest(g)
@@ -167,6 +189,13 @@ export const MAX_LEVEL: Record<BuildingId, number> = {
   ticaret_merkezi: 32, harita_arsivi: 32, valilik: 32, korsan_kalesi: 32, kara_pazar: 32, siginak: 32, tekke: 32, mabet: 32, karagoz: 32,
 }
 
+/** A focused quote is for the next real Divanhane upgrade, not a future tier. */
+export function divanSupplyBlocker(game: Game): string | null {
+  if (game.buildings.divan >= MAX_LEVEL.divan) return 'Divanhane en yüksek seviyede.'
+  if (game.queue.some(job => job.id === 'divan')) return 'Divanhane yükseltmesi zaten inşaat sırasında.'
+  return null
+}
+
 export function requiredLocalProduction(id: BuildingId): Luxury | undefined {
   return (LOCAL_PRODUCTION_RESOURCE as Partial<Record<BuildingId, Luxury>>)[id]
 }
@@ -208,6 +237,9 @@ export function buildReason(g: Game, id: BuildingId): string | null {
   const capital = g.empire?.capital ?? true
   if (only === 'capital' && !capital) return 'Saray yalnızca başkentte kurulur; kolonide Valilik kur.'
   if (only === 'colony' && capital) return 'Valilik yalnızca kolonilerde kurulur; başkentte Saray var.'
+  if (usesStandardPace(g) && id === 'saray' && g.buildings.saray === 0 && !g.research.includes('genisleme')) {
+    return 'Saray inşaatı için Medrese’de Genişleme araştırmasını tamamla.'
+  }
   // Hic kurulmamis yapi once KENDI BOLGESINDE bir arsaya yerlestirilmeli.
   if (takesPlot(id) && g.placement[id] === null && freePlotsFor(g, id).length === 0) {
     return id === ISLET_BUILDING ? 'Korsan Kalesi için Korsan Adası boş olmalı.'
@@ -282,6 +314,21 @@ export function recruitReason(g: Game, id: UnitId, count: number): string | null
   return null
 }
 
+/**
+ * Payitaht 1× research milestones: partway toward the 2026 Gameforge forum
+ * timings, without importing the other game's much bigger research tree.
+ * Required for late specializations only; tutorial and expansion are unchanged.
+ */
+const STANDARD_RESEARCH_POINTS: Partial<Record<ResearchId, number>> = {
+  su_terazisi: 3440, yasama: 1570, burokrasi: 5230, utopya: 15170,
+  mekanik_kalem: 3500, deney: 2500, kus_ucusu: 4370, balistik: 1130,
+  barut: 2800, top_dokum: 7520, dalgic: 7700, buhar: 9330,
+  havan: 5760,
+}
+export function researchCost(g: Pick<Game, 'progressionPace'>, id: ResearchId): number {
+  return usesStandardPace(g) ? STANDARD_RESEARCH_POINTS[id] ?? RESEARCH[id].cost : RESEARCH[id].cost
+}
+
 export function researchReason(g: Game, id: ResearchId): string | null {
   if (g.research.includes(id)) return 'Araştırma tamamlandı.'
   if (g.study) return 'Önce devam eden araştırmayı tamamla.'
@@ -289,7 +336,7 @@ export function researchReason(g: Game, id: ResearchId): string | null {
   const needs = RESEARCH[id].needs
   if (needs && !g.research.includes(needs)) return `Önce ${RESEARCH[needs].name} araştırılmalı.`
   if (g.buildings.medrese < RESEARCH[id].required) return `Medrese ${RESEARCH[id].required}. seviye gerekli.`
-  if (g.resources.knowledge < RESEARCH[id].cost) return 'Yeterli ilim puanı yok.'
+  if (g.resources.knowledge < researchCost(g, id)) return 'Yeterli ilim puanı yok.'
   return null
 }
 export function objectiveDone(g: Game, id: string) { return OBJECTIVES.find(o => o.id === id)?.done(g) ?? false }

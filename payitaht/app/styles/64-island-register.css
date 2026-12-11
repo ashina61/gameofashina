@@ -122,3 +122,147 @@
 
 .island-spot[aria-pressed="true"] { outline: 2px solid var(--gold); outline-offset: 4px; border-radius: 8px; }
 .island-spot[aria-pressed="true"] > img { transform: translateY(-3px); }
+
+/* Mercan: naked flags let the painted coastal clearings remain visible. */
+.island-view[data-island="mercan"] .island-reserved { place-content: center; min-width: 44px; }
+.island-view[data-island="mercan"] .island-reserved > .painted-icon,
+.island-view[data-island="mercan"] .island-reserved > svg { width: 23px; height: 23px; transform: translateY(-11.5px); pointer-events: none; filter: drop-shadow(0 1px 2px #2b1c0d); }
+.island-view[data-island="mercan"] .island-reserved > span { display: none; }
+
+
+/* Mercan marks are grounded by the picture's lower edge; captions never
+   shift the foot or extend the tap area into a different point of interest. */
+.island-view[data-island="mercan"] .island-spot {
+  --merc-marker-height: 49px;
+  height: var(--merc-marker-height);
+  width: clamp(48px,16%,68px);
+  transform: translate(-50%, -100%);
+  overflow: visible;
+}
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) { --merc-marker-height: 55px; }
+.island-view[data-island="mercan"] .island-spot > img { height: var(--merc-marker-height); min-width: 0; flex-shrink: 0; filter: none; }
+.island-view[data-island="mercan"] .island-spot .island-label {
+  position: absolute; inset: 100% auto auto 50%; transform: translateX(-50%);
+  margin: 0; min-height: 0; max-width: 93px; padding: 2px 5px;
+  pointer-events: none;
+}
+.island-view[data-island="mercan"] .island-spot:not(.island-city) .island-label > small { display: none; }
+
+/* The two workplaces are scenery first: low coffee beds and a taller
+   timber clearing, both still pegged to their original map coordinates. */
+.island-view[data-island="mercan"] .island-spot.island-mine {
+  --merc-marker-height: 50px;
+  width: clamp(76px, 25%, 101px);
+}
+.island-view[data-island="mercan"] .island-spot.island-forest {
+  --merc-marker-height: 63px;
+  width: clamp(68px, 22%, 89px);
+}
+
+/* In Mercan, the city icon is the actual, level-aware city hall. The
+   label signals ownership; a different building silhouette never does. */
+.island-view[data-island="mercan"] .island-spot.island-city { --merc-marker-height: 65px; }
+.island-view[data-island="mercan"] .island-city .island-label { border-color: #f4d58b; background: #482e14; }
+.island-view[data-island="mercan"] .island-rival .island-label { background: #192d3b; }
+
+/* Mercan’s permanent landmarks live inside the island painting. These are
+   selectable footprints, not a second layer of scenery. */
+.island-view[data-island="mercan"] [data-painted-landmark] > .island-label {
+  padding: 2px 6px;
+  border-color: #d2b87e55;
+  background: #243024db;
+  box-shadow: 0 1px 2px #10221d66;
+}
+.island-view[data-island="mercan"] [data-painted-landmark]:is(:hover,:focus-visible) > .island-label { background: #3d3c26; }
+.island-view[data-island="mercan"] [data-painted-landmark="forest"] { --merc-marker-height: 48px; }
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) > img {
+  filter: drop-shadow(0 2px 1px #30302170);
+}
+
+/* Wide Mercan has more sea above and below it on tall phones. Auto margins
+   keep that space balanced; they collapse naturally if the map is zoomed. */
+.island-view[data-island="mercan"] .map-viewport {
+  display: flex;
+  flex-direction: column;
+}
+.island-view[data-island="mercan"] .map-viewport-space { flex: none; margin-block: auto; }
+
+/* A city is read as a small place within Mercan, not a large map pin.
+   The artwork is the city’s actual Divanhane; its hit target and name stay full size. */
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) {
+  --merc-marker-height: 46px;
+  width: 48px;
+  justify-content: flex-end;
+}
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) > img {
+  /* Compensate for the closer opening view; do not enlarge the town art. */
+  width: 37px;
+  height: 28px;
+  filter: saturate(.78) brightness(.92) drop-shadow(0 1px 1px #322b206e);
+}
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival)::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 5px auto auto 50%;
+  width: 11px;
+  height: 12px;
+  transform: translateX(-2px);
+  background: #af4235;
+  clip-path: polygon(0 0,100% 12%, 81% 38%, 14% 31%, 14% 100%, 0 100%);
+  pointer-events: none;
+}
+.island-view[data-island="mercan"] .island-spot.island-rival::before { background: #426b8a; }
+.island-view[data-island="mercan"] .island-spot:is(.island-city,.island-rival) .island-label {
+  border-color: #d0b484;
+  background: #f3e2b8;
+  color: #352d23;
+  box-shadow: 0 1px 2px #29251652;
+}
+.game-shell .island-view[data-island="mercan"] .island-city .island-label small {
+  color: #5f4828;
+  text-shadow: none;
+}
+.island-view[data-island="mercan"] .island-map-viewport {
+  /* A soft teal veil keeps the sea texture continuous without competing with landmarks. */
+  background: linear-gradient(150deg, #2b85924d, #174f75a6),
+    url('../../public/images/game/terrain/world-sea.webp') center / cover;
+  background-color: #17677b;
+}
+
+/* Zeytin's three closely stacked landmark rows use compact sprites so each
+   named button remains reachable above and below its neighbours. */
+.island-view[data-island="zeytin"] .island-spot:not(.island-city) > img { height: 50px; }
+
+.island-map :is(.island-spot, .island-reserved)[aria-pressed="true"] { outline: 2px solid #ffe19d; outline-offset: 2px; border-radius: 5px; }
+
+/* Mercan only: the painted landmarks remain where they are. A restrained
+   material cue makes coffee and timber readable without a second map sprite. */
+.island-view[data-island="mercan"] [data-painted-landmark]:is([data-painted-landmark="mine"],[data-painted-landmark="forest"]) > .island-label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  max-width: 105px;
+  white-space: nowrap;
+}
+.island-view[data-island="mercan"] .island-label > img.island-workplace-icon {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+.island-view[data-island="mercan"] [data-painted-landmark="mine"] > .island-label { background: #37281df0; border-color: #ceaa6d; }
+.island-view[data-island="mercan"] [data-painted-landmark="forest"] > .island-label { background: #233526f0; border-color: #a8ba81; }
+.island-view[data-island="mercan"] [data-painted-landmark][aria-pressed="true"] > .island-label { outline: 1px solid #ffdf9d; }
+.island-workplace-portrait { margin: 0 0 12px; }
+.island-workplace-portrait > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; border: 1px solid #ba985d; object-fit: cover; }
+.island-workplace-portrait > figcaption { padding: 5px 0; font: 12px/1.35 Georgia, serif; }
+
+/* The player-owned deposit's workshop uses the existing painted ledger. */
+.game-shell.has-page .bp-island-register .island-workshop-heading { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 10px; align-items: center; }
+.game-shell.has-page .bp-island-register .island-workshop-heading > img { width: 56px; height: 48px; object-fit: contain; }
+.game-shell.has-page .bp-island-register .island-workshop-heading p { margin: 3px 0 0; }
+.game-shell.has-page .bp-island-register .island-workshop .island-facts > div { align-items: baseline; gap: 10px; }
+.game-shell.has-page .bp-island-register .island-workshop .island-facts :is(dt,dd) { min-width: 0; overflow-wrap: anywhere; }
+.game-shell.has-page .bp-island-register .island-workshop-open { width: 100%; margin-top: 8px; }

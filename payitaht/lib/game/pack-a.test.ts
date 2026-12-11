@@ -121,6 +121,7 @@ test('troops move between own cities and only as many as fit', () => {
   const cap = e.cities[0].game
   place(cap, 'saray', 1); place(cap, 'liman', 1); cap.army.nakliye = 4
   cap.resources = { gold: 5000, wood: 5000, knowledge: 0 }
+  cap.research.push('pusula', 'genisleme')
   e = foundColony(e, 'zeytin', now).empire
   e.activeCityId = 'city-1'
   e.cities[0].game.army.yeniceri = 30

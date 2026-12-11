@@ -420,14 +420,27 @@
 [data-sonner-toaster] [data-sonner-toast][data-type='error'] { background: linear-gradient(180deg, #fff1ea, #f4d2c2); border-color: var(--c-bad-deep); color: #6e1a10; }
 [data-sonner-toaster] [data-sonner-toast][data-type='error'] [data-icon] { color: var(--c-bad-deep); }
 
+[data-sonner-toaster] [data-sonner-toast].game-progress-toast { gap: 12px; }
+[data-sonner-toaster] [data-sonner-toast].game-progress-toast [data-icon] { width: 25px; height: 25px; flex: 0 0 25px; }
+.game-progress-seal {
+  display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; border-radius: 50%;
+  background: radial-gradient(#fae5aa, #bb8047); box-shadow: inset 0 0 0 1px #6d3f23, 0 1px 2px #35220d66;
+  animation: game-progress-seal-in 460ms ease-out both;
+}
+.game-progress-seal img { width: 23px; height: 23px; object-fit: contain; }
+@keyframes game-progress-seal-in {
+  0% { opacity: .5; transform: scale(.78); }
+  60% { opacity: 1; transform: scale(1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+html[data-motion='az'] .game-progress-seal { animation: none; }
+@media (prefers-reduced-motion: reduce) { .game-progress-seal { animation: none; } }
+
 /* ── DÜNYA HARİTASI: rakip savaşları ve yoldaki gemiler ─────────────────── */
-.wm-war-line { stroke: #c0392b; stroke-width: 3; stroke-dasharray: 7 6; fill: none; opacity: 0.85; animation: wm-march 1.2s linear infinite; }
-@keyframes wm-march { to { stroke-dashoffset: -26; } }
 .wm-war-mark { animation: wm-pulse 1.6s ease-in-out infinite; transform-box: fill-box; }
 @keyframes wm-pulse { 50% { opacity: 0.55; } }
 .wm-ship { filter: drop-shadow(0 1px 1px #0008); }
-.wm-dot.wm-war { background: #c0392b; }
-@media (prefers-reduced-motion: reduce) { .wm-war-line, .wm-war-mark { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .wm-war-mark { animation: none; } }
 .pace-tabs { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; margin-bottom: 6px; }
 .pace-tabs button { padding: 10px 4px; font-size: 12.5px; }
 .proposals { display: flex; flex-direction: column; gap: 10px; }
@@ -473,3 +486,5 @@
 .rival-war { display: flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 700; color: var(--c-bad-deep); }
 
 /* ── ALT MENÜ (0.25): beş düğme, ortada yükseltilmiş Harita madalyonu ───── */
+
+.game-shell.has-page .bf-head .bf-rule { display: block; flex-basis: 100%; color: var(--c-cream); font: 600 13px/1.4 Georgia,serif; padding: 4px 7px 7px; }

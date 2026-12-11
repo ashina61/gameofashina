@@ -54,6 +54,10 @@ const ENTRIES: Record<string, string> = {
   'Takas oranı': 'Kara Pazar\'da kaç birim verip bir birim aldığın. Oran ne kadar küçükse o kadar iyi.',
   'Takas partisi': 'Kara Pazar\'da bir seferde takas edebileceğin en çok mal.',
   // Üretim
+  'Boşta kişi başına temel vergi': 'Bir boşta kişinin, şehir etkilerinden önce bir saatte ödediği vergi.',
+  'Tam kadroda temel akçe': 'Bütün esnaf yerleri doluyken, şehir etkileri ve giderler öncesi saatlik akçe.',
+  'Tam kadroda temel kereste': 'Bütün oduncu yerleri doluyken, ada ormanı ve şehir etkileri öncesi saatlik kereste.',
+  'Tam kadroda temel ilim': 'Bütün âlim yerleri doluyken, şehir etkileri ve maaş eksikliği öncesi saatlik ilim.',
   'Oduncu yeri': 'Kereste ocağında çalışabilen oduncu sayısı.',
   'Tam kadroda kereste': 'Bütün oduncu yerleri doluyken dakikadaki kereste.',
   'Âlim yeri': 'Medresede çalışabilen âlim sayısı. Âlimler ilim üretir ve maaş alır.',
