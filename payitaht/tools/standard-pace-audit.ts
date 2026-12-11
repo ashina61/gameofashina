@@ -1,7 +1,7 @@
 import { ISLANDS, advanceEmpire, foundColony, initialEmpire, buyMerchantShip, nextColonyCost, colonyBlockers, syncShared } from '../lib/game/empire'
 import { setPace } from '../lib/game/ai'
 import { idleMerchants } from '../lib/game/expeditions'
-import { buildReason, execute, freePlotsFor, workerCapacity, rates, capacity, researchReason, type BuildingId, type WorkerId, type ResearchId } from '../lib/game/engine'
+import { buildReason, execute, freePlotsFor, workerCapacity, rates, capacity, OBJECTIVES, objectiveDone, researchReason, type BuildingId, type WorkerId, type ResearchId } from '../lib/game/engine'
 import type { ProgressionPace } from '../lib/game/core/standard-pace'
 import { loginTimes, type Profile } from '../lib/game/pace'
 const DAY = 86_400_000
@@ -67,6 +67,9 @@ function audit(profile: Profile, pace?: ProgressionPace, startAt = start, strate
         if (r.error) return false
         cap.game = r.game
         return true
+      }
+      if (process.argv.includes('--claim-city-goals')) {
+        for (const objective of OBJECTIVES) if (!cap.game.claimed.includes(objective.id) && objectiveDone(cap.game, objective.id)) run({type:'claim',id:objective.id})
       }
       // Same active actions in both modes; reserve townspeople for tax income.
       const staffing = { kereste: 35, medrese: cap.game.research.includes('genisleme') ? 12 : 20, carsi: 0 }

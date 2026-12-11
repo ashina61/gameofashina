@@ -101,3 +101,32 @@ başlangıçta aktif üçüncü koloninin ilk oynanabilir girişi 7→8. Aktif t
 stratejinin zayıf tarihleri 18/29/24 olarak kalıyor; bu deney tek başına
 genel ekonomi dengesinin kabulü değildir. Ayrı iki ve üç şehirli
 nakliye kontrolleri zaman, yük, tek teslimat ve filo iadesi üzerine.
+
+### 1× bağımsız yerleşim ganimeti
+
+Normal üretim saatlikken bağımsız yerleşim ganimetinin eski 45 dakikalık
+yenilenmesi saat başına tekrarlı kaynağı fazlaca öne çıkardı. 1× için
+denenen Payitaht kuralı: Karaçalı'nın ilk öğretici galibiyetinde eski havuz,
+diğer ve tekrarlı bağımsız hedeflerde %35 havuz ve 8 saat yenilenme.
+Sefer süresi, asker gücü, rakip hükümdar ganimeti ve eski kayıt ekonomisi
+değişmedi. İlk rapor, kayıplar ve yükün bir kez düşmesi test edildi.
+Rakamlar bire bir Ikariam değildir; [topluluk savaş rehberi][barbarian]
+yalnızca tekrarlı zafer sonrası hedefin güçlenme yönünü destekleyen referans.
+
+Yedi günlük kontrol (sabit başlangıç, yeni asker basılmadı, aynı Karaçalı
+hedefi, üç giriş aralığı, erken ve gelişmiş iki ordu): İlk zafer 25 mızrakçıda
+414 kereste/276 akçe ve 2 kayıpla değişmedi. Gelişmiş orduda ilk zaferden
+sonra toplam kereste, saatte bir girişte 4.956 → 302; sekiz saatte bir
+4.578 → 2.362; günde bir 4.578 → 2.362. Erken ordunun günde bir ikinci
+ganimeti 252 kereste olarak kaldı. Sonuç aynı oyuncunun 30 günlük gerçek
+oyunu değildir; ganimet masrafını veya farklı hedefleri modellemez.
+
+[barbarian]: https://forum.ikariam.gameforge.com/forum/thread/78470-kater-s-barbarian-battle-guide/?postID=1058537
+
+Ayrı 30 koşuda `--claim-city-goals` sırf tamamlanan mevcut şehir
+fermanlarını, gerçek tek seferlik `claim` komutuyla topladı (günlük hediye,
+ordu veya ilave para eklenmedi). İlk iki koloninin günleri değişmedi.
+Başkent odaklı aktif üçüncü koloni 8/8/18/29/24 → 8/8/10/10/10;
+günde bir üçüncü koloni 13/15/13/15/21 → 13/13/13/13/13. Mevcut
+ödüllerin oyuncuya düzgün görünmesi, aniden akçe basmaktan daha iyi seçenek.
+7. gün Divanhane bu stratejilerde 4–6. seviyede kaldı.

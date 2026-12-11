@@ -192,7 +192,7 @@ export function NpcPanel({ empire, npcId, now, initialTab = 'raid', onSpy, onRai
       {rival && rivalWarLine(empire, rival.id) && <p className="rival-war"><Swords className="size-3" />{rivalWarLine(empire, rival.id)}</p>}
       <p className="fine-print">{rival
         ? `Yapay rakip hükümdar (gerçek oyuncu değil). Gücü dünya yaşıyla büyür; yağmalanan hazinesi 2 saatte dolar${pool.gold > 0 ? '' : ' — şu an boş'}.`
-        : `Bağımsız bir yerleşim (gerçek oyuncu değil). Yağmalanınca toparlanır ve bir seviye güçlenir; hazinesi 45 dakikada dolar${pool.gold > 0 ? '' : ' — şu an boş'}.`}</p>
+        : `Bağımsız bir yerleşim (gerçek oyuncu değil). Yağmalanınca toparlanır ve bir seviye güçlenir; hazinesi ${npc.lootRefill} dolar${pool.gold > 0 ? '' : ' — şu an boş'}.`}</p>
     </article>
 
     <CourtTabs items={[{ id: 'raid', label: 'Sefer', Icon: Flag }, { id: 'spy', label: 'Casusluk', Icon: ScrollText }, ...(rival ? [{ id: 'relations' as const, label: 'İlişkiler', Icon: Flag }] : [])]} value={tab} onChange={setTab} label="Hedef defteri">

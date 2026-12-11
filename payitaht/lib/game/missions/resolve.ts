@@ -307,7 +307,7 @@ function resolveSpyTask(empire: Empire, m: Mission) {
   const d = npc.rival ? null : npcDefense(npc.level, false)
   const lines: string[] = [`Seviye ${npc.level} ${npc.kindName}.`]
   if (task.type === 'hazine') lines.push(`Hazine: ${npc.loot.gold} akçe ve ${npc.loot.wood} kereste.`,
-    npc.rival ? 'Yağmalanan hazine 2 saatte dolar.' : 'Yağmalanan hazine 45 dakikada dolar.')
+    `Yağmalanan hazine ${npc.lootRefill} dolar.`)
   if (task.type === 'garnizon') lines.push(`Garnizon: ${unitList(npc.garrison)}.`,
     `Savaş meydanı: ${field.name} (Divanhane ${npc.field} karşılığı · ön cephe ${field.front}, kanat ${field.flank}, menzil ${field.range}, kuşatma ${field.artillery}, hava ${field.air}+${field.fighter} yuva).`)
   if (task.type === 'sur') lines.push(d ? `Sur: seviye ${npcWall(npc.level)}, can ${npc.wallHp}.` : `Sur canı ${npc.wallHp}.`,
