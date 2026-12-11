@@ -1,5 +1,5 @@
 import { UNITS, UNIT_IDS, capacity, power, BUILDING_EFFECTS, logEvent, actionPoints, travelFactor, idleWorkers, garrisonLimit, garrisonUsed, inGarrison, RESEARCH, RESEARCH_BRANCHES, RESEARCH_IDS, type Army, type Game, type UnitId } from '../engine'
-import { MAX_ROUNDS, ROUND_MS, battleRound, endBattle, fieldSize, replayBattle, retreatBattle, troopList, type BattleResult, type BattleSide, type Troops } from '../battle'
+import { MAX_ROUNDS, ROUND_MS, battleAmmoRules, battleRound, endBattle, fieldSize, replayBattle, retreatBattle, troopList, type BattleResult, type BattleSide, type Troops } from '../battle'
 import { activeCity, advanceEmpire, bump, type CityRecord, type Empire } from '../empire'
 import { isAlly, onRivalRaided, rivalAttackMul, rivalById, rivalFleet, rivalGarrison, rivalIntel, rivalLevel, rivalState, rivalWallHp, FACTIONS, factionMembers, mail } from '../rivals'
 import { ESCORT_MUL, type LiveBattle, MAX_MISSIONS, MAX_NPC_LEVEL, MAX_REPORTS, MAX_THREATS, type Mission, type NpcState, RAID_UNITS, type Report, SPY_TYPES, SPY_TYPE_IDS, type SpyType, type StoredBattle, type Target, WARSHIPS, actionsInUse, availableUnits, cloneSide, hasTroops, joinLive, liveBattleAt, npcById, npcDefense, npcWall, openBattle, piracyTarget, rivalField, seaTravelMs, targetInfo, targetIsland, targetName, targetTravelMs, transportsNeeded, trimReports, underSiege } from './world'
@@ -113,7 +113,7 @@ export function resolveArrival(empire: Empire, m: Mission) {
   const fleet = blockadedByUs ? {} : npc.fleet
   const ships = only(m.units, WARSHIPS)
   const openNaval = () => {
-    m.battle = openBattle('naval', 'Deniz savaşı', 'Filomuz', `${npc.name} donanması`, { troops: ships, ...multipliers(g, ships, 'deniz') },
+    m.battle = openBattle('naval', 'Deniz savaşı', 'Filomuz', `${npc.name} donanması`, { troops: ships, ...multipliers(g, ships, 'deniz'), ...battleAmmoRules(g) },
       { troops: { ...fleet }, attackMul: npc.mul, defenseMul: npc.mul, fieldLevel: npc.field, naval: true }, m.arriveAt)
   }
   if (m.kind === 'blockade') {
@@ -204,7 +204,7 @@ function resolveSupportWatch(empire: Empire, m: Mission) {
     const ourShips = only(m.units, WARSHIPS)
     const fleet = merge(scale(rivalFleet(own, r.style), 0.5), ourShips)
     const ms = multipliers(g, ourShips, 'deniz')
-    const na: BattleSide = { troops: enemyFleet, attackMul: rivalAttackMul(L), defenseMul: rivalAttackMul(L) }
+    const na: BattleSide = { troops: enemyFleet, ...battleAmmoRules(g), attackMul: rivalAttackMul(L), defenseMul: rivalAttackMul(L) }
     const nd: BattleSide = { troops: fleet, attackMul: ms.attackMul, defenseMul: ms.defenseMul, fieldLevel: rivalField(own), naval: true }
     battles.push({ title: 'Liman savunması', attacker: `${foe.city} donanması`, defender: `${r.city} limanı ve filomuz`, a: cloneSide(na), d: cloneSide(nd) })
     const nres = hasTroops(fleet) ? replayBattle(na, nd) : null
@@ -221,7 +221,7 @@ function resolveSupportWatch(empire: Empire, m: Mission) {
     const ours = only(m.units, RAID_UNITS)
     const defenders = merge(scale(rivalGarrison(own, r.style), 0.5), ours)
     const mul = multipliers(g, ours, 'kara')
-    const a: BattleSide = { troops: band, attackMul: rivalAttackMul(L), defenseMul: rivalAttackMul(L) }
+    const a: BattleSide = { troops: band, ...battleAmmoRules(g), attackMul: rivalAttackMul(L), defenseMul: rivalAttackMul(L) }
     const d: BattleSide = { troops: defenders, attackMul: mul.attackMul, defenseMul: mul.defenseMul, wall: rivalWallHp(own), fieldLevel: rivalField(own) }
     battles.push({ title: 'Müttefik savunması', attacker: `${foe.city} ordusu`, defender: `${r.city} ve birliklerimiz`, a: cloneSide(a), d: cloneSide(d) })
     const res = replayBattle(a, d)
@@ -334,7 +334,7 @@ function resolveSpyTask(empire: Empire, m: Mission) {
 /** Kara savaşını başlat (surlu garnizona karşı). */
 function openLand(m: Mission, g: Game, npc: Target, at: number, lines: string[], done: StoredBattle[]) {
   const land = only(m.units, RAID_UNITS)
-  m.battle = openBattle('land', 'Kara savaşı', 'Ordumuz', npc.name, { troops: land, ...multipliers(g, land, 'kara') },
+  m.battle = openBattle('land', 'Kara savaşı', 'Ordumuz', npc.name, { troops: land, ...multipliers(g, land, 'kara'), ...battleAmmoRules(g, done[0]) },
     { troops: only(npc.garrison, [...UNIT_IDS]), attackMul: npc.mul, defenseMul: npc.mul, wall: npc.wallHp, fieldLevel: npc.field }, at, lines, done)
 }
 
@@ -520,7 +520,7 @@ function resolveDeploy(empire: Empire, from: CityRecord, m: Mission) {
 function openPiracy(city: CityRecord, m: Mission) {
   const target = piracyTarget(m.npcId)
   if (!target) { m.resolved = true; return }
-  m.battle = openBattle('naval', 'Deniz baskını', 'Korsan filomuz', target.name, { troops: { ...m.units }, ...multipliers(city.game, m.units, 'deniz') },
+  m.battle = openBattle('naval', 'Deniz baskını', 'Korsan filomuz', target.name, { troops: { ...m.units }, ...multipliers(city.game, m.units, 'deniz'), ...battleAmmoRules(city.game) },
     { troops: { ...target.escort }, ...ESCORT_MUL, fieldLevel: target.level * 2, naval: true }, m.arriveAt)
 }
 function concludePiracy(empire: Empire, m: Mission, city: CityRecord, result: BattleResult, at: number, done: StoredBattle[]) {

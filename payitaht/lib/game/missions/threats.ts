@@ -1,7 +1,7 @@
 import { usesStandardPace } from '../core/standard-pace'
 import { threatIntervalMul } from '../events'
 import { UNITS, capacity, logEvent, miracle, LUXURY_IDS, type Game, type UnitId } from '../engine'
-import { ROUND_MS, battleRound, endBattle, replayBattle, troopList, type BattleSide, type Troops } from '../battle'
+import { ROUND_MS, battleAmmoRules, battleRound, endBattle, replayBattle, troopList, type BattleSide, type Troops } from '../battle'
 import { godBuff } from '../gods'
 import { advanceEmpire, type CityRecord, type Empire } from '../empire'
 import { allyHelp, rivalById } from '../rivals'
@@ -108,7 +108,7 @@ function openDefense(empire: Empire, t: Threat): boolean {
   }
   if (hasTroops(ships) && hasTroops(t.fleet)) {
     const m = multipliers(g, ships, 'deniz'), shield = 1 + miracle(g, 'kalkan') * 0.1, mul = 1 + t.level * 0.03
-    t.battle = openBattle('naval', 'Deniz savaşı', targetName(t.npcId), 'Donanmamız', { troops: { ...t.fleet }, attackMul: mul, defenseMul: mul },
+    t.battle = openBattle('naval', 'Deniz savaşı', targetName(t.npcId), 'Donanmamız', { troops: { ...t.fleet }, ...battleAmmoRules(g), attackMul: mul, defenseMul: mul },
       { troops: ships, attackMul: m.attackMul * shield, defenseMul: m.defenseMul * shield, fieldLevel: Math.max(g.buildings.liman, g.buildings.tersane), naval: true }, t.arriveAt, fear)
   } else openLandDefense(empire, t, t.arriveAt, fear, [])
   return true
@@ -127,7 +127,7 @@ function openLandDefense(empire: Empire, t: Threat, at: number, lines: string[],
   const defenders: Troops = { ...land }
   for (const [id, n] of Object.entries(spare) as [UnitId, number][]) defenders[id] = (defenders[id] ?? 0) + n
   t.spare = spare; t.ownLost = {}
-  t.battle = openBattle('land', 'Şehir savunması', targetName(t.npcId), 'Şehrimiz', { troops: { ...t.troops }, attackMul: mul, defenseMul: mul },
+  t.battle = openBattle('land', 'Şehir savunması', targetName(t.npcId), 'Şehrimiz', { troops: { ...t.troops }, ...battleAmmoRules(g, done[0]), attackMul: mul, defenseMul: mul },
     { troops: defenders, attackMul: m.attackMul * shield, defenseMul: m.defenseMul * shield, wall: cityWallHp(g), fieldLevel: g.buildings.divan,
       healPerDoctor: m.healPerDoctor, moraleMul: m.moraleMul }, at, lines, done)
 }
@@ -299,7 +299,7 @@ export function liberateCity(source: Empire, cityId: string, kind: Siege['kind']
   const units = only(availableUnits(empire, cityId), kind === 'occupy' ? RAID_UNITS : WARSHIPS)
   if (!hasTroops(units)) return { empire, error: kind === 'occupy' ? 'Şehirde kara birliği yok. Başka şehirden birlik aktar ya da Kışla\'da eğit.' : 'Limanda savaş gemisi yok. Tersane\'de gemi yap.' }
   const m = multipliers(g, units, branch), mul = 1 + s.level * 0.03
-  const a: BattleSide = { troops: units, attackMul: m.attackMul, defenseMul: m.defenseMul, fieldLevel: kind === 'occupy' ? g.buildings.divan : Math.max(g.buildings.liman, g.buildings.tersane), naval: kind === 'blockade', healPerDoctor: m.healPerDoctor, moraleMul: m.moraleMul }
+  const a: BattleSide = { troops: units, ...battleAmmoRules(g), attackMul: m.attackMul, defenseMul: m.defenseMul, fieldLevel: kind === 'occupy' ? g.buildings.divan : Math.max(g.buildings.liman, g.buildings.tersane), naval: kind === 'blockade', healPerDoctor: m.healPerDoctor, moraleMul: m.moraleMul }
   const d: BattleSide = { troops: { ...s.troops }, attackMul: mul, defenseMul: mul, fieldLevel: g.buildings.divan, naval: kind === 'blockade' }
   const res = replayBattle(a, d)
   for (const [id, n] of Object.entries(res.attackerLost) as [UnitId, number][]) g.army[id] = Math.max(0, g.army[id] - Math.max(0, n - (res.healed[id] ?? 0)))

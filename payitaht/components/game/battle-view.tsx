@@ -68,6 +68,7 @@ export function BattleView({ stored, live }: { stored: StoredBattle; live?: Live
         <GameButton size="sm" variant="outline" disabled={i >= rounds.length - 1} onClick={() => setPick(i + 1 >= rounds.length - 1 && live ? null : i + 1)} aria-label="Sonraki tur"><ChevronRight /></GameButton>
       </div>
       {live && <small className="bf-next">Sıradaki tur {Math.floor(secs / 60)}:{String(secs % 60).padStart(2, '0')}</small>}
+      {(stored.a.ammoRule === 'per-volley' || stored.d.ammoRule === 'per-volley') && <small className="bf-rule">Cephane: Ateş eden her birlik türü turda bir atım harcar.</small>}
     </div>
     <Side name={stored.defender} line={r.lineupD} field={result.field} loss={r.defenderLoss} morale={r.moraleD} top />
     {wallMax > 0 && <div className="bf-wall" title="Sur">

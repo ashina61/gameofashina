@@ -1,4 +1,4 @@
-import { battle, type BattleResult, type Troops } from './battle'
+import { battle, battleAmmoRules, type BattleResult, type Troops } from './battle'
 import { UNITS, UNIT_IDS, type UnitId } from './engine'
 import { activeCity, type Empire } from './empire'
 import { targetCheck } from './missions/dispatch'
@@ -62,11 +62,11 @@ export function raidForecast(empire: Empire, targetId: string, picked: Troops, n
   const mul = rivalAttackMul(npc.level)
   const defendedFleet = overseas && hasTroops(navy) && !(empire.missions ?? []).some(m => m.npcId === targetId && m.kind === 'blockade' && m.stationed)
   const sea = !defendedFleet ? null : !hasTroops(fleet) ? { win: false, lost: 0 } : stage(battle(
-    { troops:fleet, ...multipliers(city.game, fleet, 'deniz') },
+    { troops:fleet, ...multipliers(city.game, fleet, 'deniz'), ...battleAmmoRules(city.game) },
     { troops:navy, attackMul:mul, defenseMul:mul, fieldLevel:npc.field, naval:true },
   ))
   const ground = sea && !sea.win ? null : stage(battle(
-    { troops:land, ...multipliers(city.game, land, 'kara') },
+    { troops:land, ...multipliers(city.game, land, 'kara'), ...battleAmmoRules(city.game) },
     { troops:garrison, attackMul:mul, defenseMul:mul, fieldLevel:npc.field, wall },
   ))
   return { state: 'estimate', ground, sea, oldest, defense: defense ? Number(defense[1]) : null, noEscort: defendedFleet && !hasTroops(fleet) } as const
