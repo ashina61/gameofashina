@@ -26,7 +26,7 @@ import { GameButton } from './game-button'
 import {
   ANARCHY_MS, BUILDINGS, GOVERNMENTS, GOVERNMENT_COOLDOWN_MS, GOOD_NAMES, GOVERNMENT_IDS, UNITS, UNIT_IDS,
   anarchy, capacity, governmentCost,
-  LUXURY_IDS, type BuildingId, type Command, type Game, type Good, type Luxury, type Resource, type UnitId, formatRate, travelFactor, merchantBuyPrice, merchantSellPrice, merchantLimit,
+  LUXURY_IDS, type BuildingId, type Command, type Game, type Good, type Luxury, type Resource, type UnitId, formatRate, merchantBuyPrice, merchantSellPrice, merchantLimit,
 } from '@/lib/game/engine'
 import { activeCity, renameCity, type Empire } from '@/lib/game/empire'
 import { DAILY_TASKS, claimLogin, claimTask, loginReward, taskProgress } from '@/lib/game/daily'
@@ -39,7 +39,7 @@ import {
   FACTIONS, FAIR_PRICE, MARKET_GOODS, RIVALS, STYLE_NAMES, TREATIES, acceptOffer, offerReason, compareOfferPrices, cancelOfferReason, cancelOffer, cancelTreaty, factionMembers,
   factionStanding, fillRate, joinAlliance, leaveAlliance, marketOffers, offerSlots, postOffer, proposeTreaty, rankings, readMessages,
   rivalById, rivalLevel, sendGift, stationTribute, treatyCost, writeLetter, type FactionId, type RankKey, type TreatyId,
-  buyMercenaries, mercenaryOffers, seaMinutes, friendOf, enemyOf,
+  buyMercenaries, mercenaryOffers, seaMinutes, marketDeliveryTiming, friendOf, enemyOf,
 } from '@/lib/game/rivals'
 import { luxuryIcons, resourceIcons } from './game-widgets'
 import { UnitFigure } from './unit-art'
@@ -466,9 +466,9 @@ function GoodsTrade({ empire, now, run }: { empire: Empire; now: number; run: Ru
     </div>
     <p className="trade-order-note">{side === 'sell' ? 'En düşük birim fiyat önce' : 'En yüksek birim fiyat önce'}</p>
     {!offers.length ? <p className="fine-print">Şu an bu süzgece uyan teklif yok. Süzgeci genişlet ya da bir saat sonra yeniden bak.</p>
-      : <div className="trade-table">{offers.map(({ o, r, dist }) => { const reason = offerReason(empire, o); return <article key={o.id} className="trade-row trade-offer" data-offer={o.id}>
+      : <div className="trade-table">{offers.map(({ o, r }) => { const reason = offerReason(empire, o); const timing = marketDeliveryTiming(city.game, r.islandId, city.islandId, o.amount, o.side === 'buy'); return <article key={o.id} className="trade-row trade-offer" data-offer={o.id}>
         <span className="trade-good">{(() => { const I = (LUXURY_IDS as readonly string[]).includes(o.good) ? luxuryIcons[o.good as Luxury] : resourceIcons[o.good as Resource]; return <I className="trade-icon" /> })()}</span>
-        <span className="trade-main"><strong>{num(o.amount)} {GOOD_NAMES[o.good]}</strong><small>{r.city} · {r.ruler} (yapay rakip) · ~{Math.round(dist * travelFactor(city.game))} dk</small></span>
+        <span className="trade-main"><strong>{num(o.amount)} {GOOD_NAMES[o.good]}</strong><small>{r.city} · {r.ruler} (yapay rakip) · ~{Math.round(timing.totalMs / 60_000)} dk{timing.loadingMs > 0 && (side === 'buy' ? ' · bedelin dönüşü' : ' · teslim')}</small></span>
         <span className="trade-price"><b>{o.price}</b><small>akçe/birim</small><em className={(side === 'sell' ? o.price <= FAIR_PRICE[o.good] : o.price >= FAIR_PRICE[o.good]) ? 'is-good' : 'is-bad'}>adil {FAIR_PRICE[o.good]}</em></span>
         <GameButton size="sm" disabled={!!reason} aria-describedby={reason ? `offer-${o.id}-reason` : undefined} variant={side === 'sell' ? 'default' : 'outline'} onClick={() => run((e, x) => acceptOffer(e, o.id, x), side === 'sell' ? 'Mal yolda.' : 'Mal yola çıktı; bedeli gelecek.')}>{side === 'sell' ? `Al · ${num(Math.round(o.amount * o.price))} akçe` : `Sat · ${num(Math.round(o.amount * o.price))} akçe`}</GameButton>
         {reason && <p className="trade-offer-reason" id={`offer-${o.id}-reason`}>{reason}</p>}
@@ -536,7 +536,7 @@ function OwnOffers({ empire, now, run }: { empire: Empire; now: number; run: Run
     </section>
     {deliveries.length > 0 && <section className="empire-section">
       <h3><ApprovedArt name="trade" /> Yoldaki teslimatlar</h3>
-      {deliveries.map(d => <p key={d.id} className="fine-print">{num(d.amount)} {GOOD_NAMES[d.good]} · {d.from} · {clock(d.eta - now)}</p>)}
+      {deliveries.map(d => <p key={d.id} className="fine-print">{num(d.amount)} {GOOD_NAMES[d.good]} · {d.from} · {d.eta <= now ? 'Ambar bekliyor' : <>{d.loadedAt !== undefined && now < d.loadedAt ? (d.turnAt === undefined ? 'Yükleniyor · ' : 'Satış yükü hazırlanıyor · ') : d.turnAt !== undefined ? (now < d.turnAt ? 'Satış yükü yolda · ' : 'Satış bedeli dönüyor · ') : ''}{clock(d.eta - now)}</>}</p>)}
     </section>}
   </>
 }

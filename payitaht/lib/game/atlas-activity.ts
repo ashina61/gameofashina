@@ -34,10 +34,16 @@ export function atlasActivities(empire: Empire, now: number): AtlasActivity[] {
   for (const delivery of empire.world?.deliveries ?? []) {
     const from = RIVALS.find(r => r.city === delivery.from), to = empire.cities.find(c => c.id === delivery.cityId)
     if (!from || !to || delivery.eta <= now) continue
-    const duration = seaMinutes(from.islandId, to.islandId) * 60_000 * travelFactor(to.game)
-    result.push({ id: `delivery:${delivery.id}`, kind: 'cargo', cityId: to.id, from: from.islandId, to: to.islandId,
-      progress: progress(delivery.eta - now, duration), eta: delivery.eta,
-      title: `${delivery.from} → ${to.name}`, detail: 'Yapay rakipten gelen ticaret yükü' })
+    const outward = delivery.turnAt !== undefined && now < delivery.turnAt
+    const end = outward ? delivery.turnAt! : delivery.eta
+    const start = outward ? delivery.loadedAt : delivery.turnAt ?? delivery.loadedAt
+    const duration = start === undefined ? seaMinutes(from.islandId, to.islandId) * 60_000 * travelFactor(to.game) : end - start
+    result.push({ id: `delivery:${delivery.id}`, kind: 'cargo', cityId: to.id,
+      from: outward ? to.islandId : from.islandId, to: outward ? from.islandId : to.islandId,
+      progress: progress(end - now, duration), eta: delivery.eta,
+      title: outward ? `${to.name} → ${delivery.from}` : `${delivery.from} → ${to.name}`,
+      detail: delivery.loadedAt !== undefined && now < delivery.loadedAt ? 'Limanda yükleniyor'
+        : delivery.turnAt !== undefined ? (outward ? 'Satış yükü yolda' : 'Satış bedeli dönüyor') : 'Yapay rakipten gelen ticaret yükü' })
   }
   for (const mission of empire.missions ?? []) {
     const city = empire.cities.find(c => c.id === mission.cityId)

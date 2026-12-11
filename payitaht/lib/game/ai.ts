@@ -15,7 +15,7 @@
  * Tempo ayarı (sakin / normal / hareketli) oyunu denemek için bu olayları
  * sıklaştırır. Hepsi deterministiktir: aynı kayıt aynı dünyayı üretir.
  */
-import { GOOD_NAMES, LUXURY_IDS, logEvent, travelFactor, type Good } from './engine'
+import { GOOD_NAMES, LUXURY_IDS, logEvent, type Good } from './engine'
 import { activeCity, advanceEmpire, type Empire } from './empire'
 import { idleMerchants, shipCargo } from './expeditions'
 import { ISLANDS } from './islands'
@@ -23,7 +23,7 @@ import { pactHour } from './pact'
 import { da, de, den, e } from './turkce'
 import {
   BONDS, FAIR_PRICE, MAX_DELIVERIES, RIVALS, TREATIES, addGood, enemyOf, friendOf, recall, remember, culturalTreaties, embassyLevel, mail, peek, playerScore, relate, rivalById, rivalLevel,
-  isAlly, rivalScore, rivalState, roll, seaMinutes, stockOf, world, type Rival, type TreatyId, type World,
+  isAlly, rivalScore, rivalState, roll, marketDeliveryRoute, stockOf, world, type Rival, type TreatyId, type World,
 } from './rivals'
 
 const HOUR = 3600_000
@@ -377,8 +377,8 @@ export function acceptProposal(source: Empire, id: string, now: number): { empir
       addGood(g, want.good, -want.amount)
     }
     if (p.give) {
-      const eta = now + Math.round(seaMinutes(r.islandId, city.islandId) * 60_000 * travelFactor(g))
-      w.deliveries = [...w.deliveries, { id: `d-${p.id}`, cityId: city.id, good: p.give.good, amount: p.give.amount, eta, from: r.city }]
+      const route = marketDeliveryRoute(g, r.islandId, city.islandId, p.give.amount, now)
+      w.deliveries = [...w.deliveries, { id: `d-${p.id}`, cityId: city.id, good: p.give.good, amount: p.give.amount, ...route, from: r.city }]
     }
     if (p.kind === 'harac') {
       w.truce = { ...w.truce, [r.id]: now + TRUCE_MS }

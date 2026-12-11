@@ -1,11 +1,12 @@
-import { LUXURY_IDS, UNITS, capacity, garrisonLimit, garrisonUsed, idleWorkers, logEvent, travelFactor, type Game, type Good, type UnitId } from '../engine'
+import { standardSailingMs, standardPortLoading, usesStandardPace } from '../core/standard-pace'
+import { LUXURY_IDS, UNITS, capacity, garrisonLimit, garrisonUsed, idleWorkers, logEvent, loadingSpeed, travelFactor, type Game, type Good, type UnitId } from '../engine'
 import { troopList } from '../battle'
 import { idleMerchants, shipCargo } from '../expeditions'
 import { activeCity, advanceEmpire, type Empire } from '../empire'
 import { ISLANDS, type IslandId } from '../islands'
 import { parsePact } from '../pact'
 import { aiHour, parseAi, PACES } from '../ai'
-import { FACTIONS, HOUR, MAX_DELIVERIES, MAX_FOREIGN_SPIES, MEMO_KINDS, type Offer, RIVALS, type Rival, type RivalStyle, STYLE_NAMES, TREATIES, type World, mail, peek, relate, rivalById, rivalFleet, rivalGarrison, rivalLevel, rivalLoot, rivalWallHp, roll, world } from './core'
+import { FACTIONS, HOUR, MAX_DELIVERIES, MAX_FOREIGN_SPIES, MEMO_KINDS, type Delivery, type Offer, RIVALS, type Rival, type RivalStyle, STYLE_NAMES, TREATIES, type World, mail, peek, relate, rivalById, rivalFleet, rivalGarrison, rivalLevel, rivalLoot, rivalWallHp, roll, world } from './core'
 import { considerWar, culturalTreaties, stationTribute } from './diplomacy'
 
 export const FAIR_PRICE: Record<Good, number> = { gold: 1, wood: 2, knowledge: 0, kahve: 5, mermer: 5, kristal: 6, kukurt: 6 }
@@ -91,6 +92,24 @@ export function seaMinutes(a: IslandId, b: IslandId) {
   const A = ISLANDS.find(i => i.id === a)!, B = ISLANDS.find(i => i.id === b)!
   return 2 + Math.hypot(A.x - B.x, A.y - B.y) / 3
 }
+// NPC cargo uses the same standard-distance curve, with a level-one NPC port
+// baseline. Player sales use their own port and reserve their fleet round trip.
+export function marketDeliveryTiming(g: Game, a: IslandId, b: IslandId, amount: number, selling = false) {
+  const legacyMinutes = seaMinutes(a, b)
+  if (!usesStandardPace(g)) return { totalMs: Math.round(legacyMinutes * 60_000 * travelFactor(g)), loadingMs: 0, legMs: 0 }
+  const distance = (legacyMinutes - 2) * 3
+  const factor = selling ? travelFactor(g) * (g.research.includes('haritacilik') ? .85 : 1) : 1
+  const legMs = standardSailingMs(distance, factor)
+  const loadingMs = Math.round(amount / (selling ? loadingSpeed(g) : standardPortLoading(1)) * 60_000)
+  return { totalMs: loadingMs + (selling ? 2 : 1) * legMs, loadingMs, legMs }
+}
+export function marketDeliveryRoute(g: Game, a: IslandId, b: IslandId, amount: number, now: number, selling = false): Pick<Delivery, 'eta' | 'departAt' | 'loadedAt' | 'turnAt' | 'ships'> {
+  const t = marketDeliveryTiming(g, a, b, amount, selling)
+  const eta = now + t.totalMs
+  if (!usesStandardPace(g)) return { eta }
+  const loadedAt = now + t.loadingMs
+  return { eta, departAt: now, loadedAt, ...(selling ? { turnAt: loadedAt + t.legMs, ships: Math.ceil(amount / Math.max(1, shipCargo(g))) } : {}) }
+}
 /** Read-only preview shared by the market and its command validation. */
 export function offerReason(empire: Empire, offer: MarketOffer): string | undefined {
   const g = activeCity(empire).game
@@ -116,15 +135,15 @@ export function acceptOffer(source: Empire, offerId: string, now: number): { emp
   const city = activeCity(empire)
   const g = city.game
   const total = Math.round(offer.amount * offer.price)
-  const eta = now + Math.round(seaMinutes(r.islandId, city.islandId) * 60_000 * travelFactor(g))
+  const route = marketDeliveryRoute(g, r.islandId, city.islandId, offer.amount, now, offer.side === 'buy')
   const w = world(empire)
   if (offer.side === 'sell') {
     g.resources.gold -= total
-    w.deliveries = [...w.deliveries, { id: `d-${offer.id}`, cityId: city.id, good: offer.good, amount: offer.amount, eta, from: r.city }]
+    w.deliveries = [...w.deliveries, { id: `d-${offer.id}`, cityId: city.id, good: offer.good, amount: offer.amount, ...route, from: r.city }]
     logEvent(g, `${r.city} pazarından ${offer.amount} ${offer.good} alındı; gemileri yolda.`, now)
   } else {
     addGood(g, offer.good, -offer.amount)
-    w.deliveries = [...w.deliveries, { id: `d-${offer.id}`, cityId: city.id, good: 'gold', amount: total, eta, from: r.city }]
+    w.deliveries = [...w.deliveries, { id: `d-${offer.id}`, cityId: city.id, good: 'gold', amount: total, ...route, from: r.city }]
     logEvent(g, `${offer.amount} ${offer.good} ${r.city} pazarına satıldı; bedeli dönüşte gelir.`, now)
   }
   w.traded = [...w.traded.filter(id => Number(id.split('-').at(-2)) >= Math.floor(now / HOUR) - 1), offer.id]
@@ -274,6 +293,12 @@ export function parseWorld(raw: unknown, cityIds: Set<string>): World | undefine
   }
   for (const d of w.deliveries) {
     if (!d || typeof d.id !== 'string' || !cityIds.has(d.cityId) || !(d.good in FAIR_PRICE) || !Number.isInteger(d.amount) || d.amount < 0 || !fin(d.eta)) bad()
+    if (d.departAt !== undefined || d.loadedAt !== undefined || d.turnAt !== undefined || d.ships !== undefined) {
+      if (!fin(d.departAt) || !fin(d.loadedAt) || d.loadedAt! < d.departAt! || d.loadedAt! > d.eta) bad()
+      if ((d.turnAt === undefined) !== (d.ships === undefined)) bad()
+      if (d.turnAt !== undefined && (!fin(d.turnAt) || d.turnAt < d.loadedAt! || d.turnAt >= d.eta ||
+          !Number.isSafeInteger(d.ships) || d.ships! < 1 || d.ships! > 200 || d.good !== 'gold')) bad()
+    }
   }
   if (w.spies !== undefined && (!Array.isArray(w.spies) || w.spies.length > 60)) bad()
   for (const x of w.spies ?? []) if (!x || typeof x.id !== 'string' || !rivalById(x.rivalId) || !cityIds.has(x.cityId) || !fin(x.since)) bad()

@@ -5,6 +5,8 @@ const { chromium } = require('playwright')
 require('tsx/cjs')
 const { SAVE_KEY, enterGame, skipGuide, seedSave, qaOrigin } = require('./lib/qa.cjs')
 const { initialEmpire, foundColony, advanceEmpire } = require('../lib/game/empire.ts')
+const { marketOffers, marketDeliveryTiming, rivalById } = require('../lib/game/rivals.ts')
+const { idleMerchants } = require('../lib/game/expeditions.ts')
 const { OBJECTIVES, freePlotsFor } = require('../lib/game/engine.ts')
 
 const now = Date.UTC(2026, 10, 27, 18, 10)
@@ -26,6 +28,9 @@ capital.research.push('pusula', 'genisleme')
 const found = foundColony(startingEmpire, 'zeytin', now)
 assert.equal(found.error, undefined)
 const fixture = found.empire
+const standard = process.env.STANDARD_MARKET === '1'
+// Isolate the market: the separate colony suite covers a genuine 1× expedition.
+if (standard) for (const { game } of fixture.cities) game.progressionPace = 'standard-1x'
 const colony = fixture.cities.find(c => c.id !== capitalId)
 build(colony.game, 'ticaret_merkezi', 2)
 build(colony.game, 'ambar', 2)
@@ -114,6 +119,11 @@ async function scenario(browser, width, deal) {
     let page = await openGame(context, now, errors, true)
     await market(page, kind)
     await row(page, offerId).getByText(`${amount} Kereste`, { exact: true }).waitFor()
+    if (standard) {
+      const o = marketOffers(fixture, now).find(x => x.id === offerId)
+      const expected = marketDeliveryTiming(colony.game, rivalById(o.rivalId).islandId, colony.islandId, amount, selling)
+      await row(page, offerId).getByText(new RegExp('~' + Math.round(expected.totalMs / 60000) + ' dk')).waitFor()
+    }
     await row(page, offerId).getByRole('button', { name: `${selling ? 'Sat' : 'Al'} · ${payment} akçe`, exact: true }).tap()
     await row(page, offerId).waitFor({ state: 'hidden' })
     const purchase = await saved(page)
@@ -123,7 +133,15 @@ async function scenario(browser, width, deal) {
     assert.equal(cargo.amount, selling ? payment : amount)
     assert.equal(cargo.good, selling ? 'gold' : 'wood')
     assert.equal(cargo.from, from)
-    assert.ok(cargo.eta > now + 1000 && cargo.eta < now + 49 * 60000)
+    if (standard) {
+      assert.ok(cargo.eta > now + 6 * 60000 && cargo.loadedAt > now)
+      assert.equal(cargo.departAt, now)
+      assert.equal(idleMerchants(purchase), idleMerchants(fixture) - (selling ? cargo.ships : 0))
+      if (selling) assert.ok(cargo.loadedAt < cargo.turnAt && cargo.turnAt < cargo.eta)
+    } else {
+      assert.ok(cargo.eta > now + 1000 && cargo.eta < now + 49 * 60000)
+      assert.equal(cargo.loadedAt, undefined)
+    }
     await closeGame(page)
 
     page = await openGame(context, now + 1000, errors)
@@ -135,6 +153,7 @@ async function scenario(browser, width, deal) {
     await page.getByRole('button', { name: 'Tekliflerin', exact: true }).tap()
     await deliveryHeading(page).waitFor()
     await page.getByText(new RegExp(`^${cargo.amount} ${selling ? 'Akçe' : 'Kereste'} · ${from}`)).waitFor()
+    if (standard) await page.getByText(selling ? /Satış yükü hazırlanıyor ·/ : /Yükleniyor ·/).waitFor()
     await page.screenshot({ path: `visual-review/rival-delivery/${kind}-in-transit-${width}.png` })
     await page.getByRole('dialog', { name: 'Ticaret Merkezi sayfası', exact: true }).getByRole('button', { name: 'Kapat', exact: true }).tap()
     await selectCity(page, fixture.cities[0])
@@ -146,6 +165,7 @@ async function scenario(browser, width, deal) {
       const settled = await saved(page)
       assert.equal(settled.activeCityId, capitalId)
       verify(settled, at, true, deal)
+      if (standard) assert.equal(idleMerchants(settled), idleMerchants(fixture))
       if (elapsed === 5000) {
         await selectCity(page, colony)
         await market(page, kind)
@@ -156,7 +176,7 @@ async function scenario(browser, width, deal) {
       await closeGame(page)
     }
     assert.deepEqual(errors, [])
-    return { width, kind, amount, payment, deliveredTo: colony.id, deliveredOnce: true }
+    return { width, kind, amount, payment, deliveredTo: colony.id, deliveredOnce: true, etaMs: cargo.eta - now, loadingMs: (cargo.loadedAt ?? now) - now, standard }
   } finally { await context.close() }
 }
 

@@ -73,6 +73,8 @@ export function standardPortLoading(level: number) {
   const more = i - (PORT_LOADING.length - 1)
   return 261 + 48 * more + 2 * more * (more + 1)
 }
+export const standardSailingMs = (distance: number, factor = 1) => Math.round((6 + distance * 3) * 60_000 * factor)
+
 export function standardBuildSeconds(id: BuildingId, currentLevel: number) {
   if (id === 'divan') return standardTownUpgrade(currentLevel).seconds
   if (id === 'liman') return PORT_SECONDS[currentLevel] ?? Math.round(4318 * 1.20 ** (currentLevel - 6))

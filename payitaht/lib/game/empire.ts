@@ -1,4 +1,4 @@
-import { usesStandardPace, type ProgressionPace } from './core/standard-pace'
+import { standardSailingMs, usesStandardPace, type ProgressionPace } from './core/standard-pace'
 import { parseProfile, type Profile } from './profile'
 import {
   advance, actionPoints, capacity, freePlots, logEvent, initialGame, parseSave, NEWER_SAVE, tradeCapacity, travelFactor, loadingSpeed,
@@ -548,6 +548,7 @@ export function moveCapital(source: Empire, cityId: string, now: number): { empi
 function cityBusy(empire: Empire, cityId: string) {
   return (empire.missions ?? []).some(m => m.cityId === cityId || (m.kind === 'deploy' && m.npcId === cityId)) ||
     empire.shipments.some(s => s.from === cityId || s.to === cityId) ||
+    (empire.world?.deliveries ?? []).some(d => d.cityId === cityId && d.departAt !== undefined) ||
     (empire.threats ?? []).some(t => t.cityId === cityId) || (empire.sieges ?? []).some(s => s.cityId === cityId)
 }
 /**
@@ -607,7 +608,7 @@ export function shipmentTiming(empire: Empire, to: string, amount: number, exist
   if (usesStandardPace(from.game) && !existingLegacyRoute) {
     const loadingMs = Math.round(amount / loadingSpeed(from.game) * 60_000)
     // Payitaht island distances, not a claim about Ikariam coordinates or ship speed.
-    const sailingMs = Math.round((6 + distance * 3) * 60_000 * factor)
+    const sailingMs = standardSailingMs(distance, factor)
     return { totalMs: loadingMs + sailingMs, loadingMs, sailingMs }
   }
   // Preserve the old preview and route marker for existing loads without a saved loading end.

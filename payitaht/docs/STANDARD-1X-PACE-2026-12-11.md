@@ -130,3 +130,17 @@ Başkent odaklı aktif üçüncü koloni 8/8/18/29/24 → 8/8/10/10/10;
 günde bir üçüncü koloni 13/15/13/15/21 → 13/13/13/13/13. Mevcut
 ödüllerin oyuncuya düzgün görünmesi, aniden akçe basmaktan daha iyi seçenek.
 7. gün Divanhane bu stratejilerde 4–6. seviyede kaldı.
+
+### 1× rakip pazarı ve teslimat
+
+Limanın yeni temposu yalnız kendi şehirlerimize uygulanırsa rakip pazarı
+kısa yol olur. 1× alımları gönderen rakibin baz liman hızında yükler ve
+aynı deniz mesafesi eğrisini kullanır. Satışta oyuncunun limanı yükleme
+hızını belirler; yeterli ticaret gemisi onaydan bedel dönene kadar başka
+işe verilemez. Ticaret bedeli, yük miktarı ve teklifler değişmedi.
+Dünya haritası gidiş ve dönüşü saklanan zaman damgalarından gösterir.
+Rakip limanı için 1. seviye sabit kabulü ve mesafeler Payitaht denge
+kararıdır, doğrulanmış Ikariam fiyat ve rota tablosu değildir.
+Eski kayıtların teklif süreleri ve önceden açılmış ETA'lar aynen kalır.
+Mevcut ferman ödülleri zaten navigasyonda hazır rozetiyle gösteriliyor;
+ekonomi deneyi için tutarlar değiştirilmedi veya otomatik ödül eklenmedi.

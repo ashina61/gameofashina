@@ -275,7 +275,11 @@ export function totalMerchants(empire: Empire) { return empire.cities.reduce((n,
 export function idleMerchants(empire: Empire) {
   const sailing = (empire.missions ?? []).reduce((n, m) => n + (m.units.nakliye ?? 0), 0)
   const loaded = empire.shipments.reduce((n, s) => n + shipmentShips(empire, s), 0)
-  return Math.max(0, totalMerchants(empire) - sailing - loaded - (empire.colonyVoyage?.ships ?? 0))
+  const market = (empire.world?.deliveries ?? []).reduce((n, d) => {
+    const city = d.ships && empire.cities.find(c => c.id === d.cityId)
+    return n + (city && city.game.updatedAt < d.eta ? d.ships! : 0)
+  }, 0)
+  return Math.max(0, totalMerchants(empire) - sailing - loaded - market - (empire.colonyVoyage?.ships ?? 0))
 }
 /** Sıradaki geminin fiyatı: her gemiyle artar (Ikariam'daki gibi). */
 export function merchantShipPrice(total: number) { return Math.round(480 * Math.pow(1.15, total) / 10) * 10 }

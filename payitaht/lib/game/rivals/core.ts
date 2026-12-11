@@ -72,7 +72,7 @@ export const MEMO_MS = 14 * 24 * HOUR_MS
 export type RivalState = { relation: number; lootedAt: number; treaties: TreatyId[]; giftAt: number; greetDay: string; memo?: Memo[] }
 export type Message = { id: string; time: number; from: string; rivalId?: string; subject: string; body: string; read: boolean }
 export type Offer = { id: string; cityId: string; good: Good; amount: number; left: number; price: number; since: number; tick: number }
-export type Delivery = { id: string; cityId: string; good: Good; amount: number; eta: number; from: string }
+export type Delivery = { id: string; cityId: string; good: Good; amount: number; eta: number; from: string; departAt?: number; loadedAt?: number; turnAt?: number; ships?: number }
 export type World = {
   start: number; slot: number; alliance: FactionId | null; allianceAt: number
   rivals: Record<string, RivalState>; messages: Message[]; offers: Offer[]; deliveries: Delivery[]; traded: string[]
