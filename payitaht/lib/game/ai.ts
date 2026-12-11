@@ -46,12 +46,16 @@ export type NewsKind = 'savas' | 'catisma' | 'baris' | 'ticaret' | 'buyume' | 'a
 export type NewsStory = { id: string; step: number; of: number; title: string }
 export type News = { id: string; time: number; kind: NewsKind; text: string; rivals: string[]; story?: NewsStory }
 /** Birkaç bölüm süren hikâye (kan davası, düğün, kıtlık, korsan avı). */
-export type StoryKind = 'kan' | 'dugun' | 'kitlik' | 'korsan'
-export type Story = { id: string; kind: StoryKind; a: string; b: string; step: number; next: number }
-export const STORY_TITLES: Record<StoryKind, string> = { kan: 'Kan davası', dugun: 'Düğün', kitlik: 'Kıtlık', korsan: 'Korsan avı' }
+export type StoryKind = 'kan' | 'dugun' | 'kitlik' | 'korsan' | 'fener'
+export type Story = { id: string; kind: StoryKind; a: string; b: string; step: number; next: number; funded?: true }
+export const STORY_TITLES: Record<StoryKind, string> = { kan: 'Kan davası', dugun: 'Düğün', kitlik: 'Kıtlık', korsan: 'Korsan avı', fener: 'Sönen fener' }
 export const STORY_STEPS = 3
 const MAX_STORIES = 2
-export type ProposalKind = 'satis' | 'alis' | 'anlasma' | 'harac' | 'yardim' | 'hediye'
+export const LIGHTHOUSE_COST = 200
+const LIGHTHOUSE_WINDOW = 24 * HOUR
+const lighthouseOfferId = (st: Story) => `onarim-${st.id}`
+const canSeeLighthouse = (empire: Empire) => empire.cities.length >= 2 && usesStandardPace(empire.cities[0].game)
+export type ProposalKind = 'satis' | 'alis' | 'anlasma' | 'harac' | 'yardim' | 'hediye' | 'onarim'
 export type Deal = { good: Good; amount: number }
 export type Proposal = {
   id: string; rivalId: string; kind: ProposalKind; time: number; until: number; text: string
@@ -62,7 +66,7 @@ export type Proposal = {
   treaty?: TreatyId
 }
 export const PROPOSAL_NAMES: Record<ProposalKind, string> = {
-  satis: 'Satış teklifi', alis: 'Alım teklifi', anlasma: 'Anlaşma teklifi', harac: 'Haraç talebi', yardim: 'Yardım çağrısı', hediye: 'Hediye',
+  satis: 'Satış teklifi', alis: 'Alım teklifi', anlasma: 'Anlaşma teklifi', harac: 'Haraç talebi', yardim: 'Yardım çağrısı', hediye: 'Hediye', onarim: 'Fener onarımı',
 }
 export const MAX_NEWS = 30
 export const MAX_PROPOSALS = 5
@@ -185,6 +189,8 @@ function openWar(empire: Empire, w: World, A: Rival, B: Rival, at: number, s: nu
 
 function addProposal(w: World, p: Proposal) {
   if ((w.proposals ?? []).some(x => x.id === p.id || x.rivalId === p.rivalId)) return
+  // Keep the full advertised decision window for a civilian repair.
+  if ((w.proposals?.length ?? 0) >= MAX_PROPOSALS && w.proposals?.some(x => x.kind === 'onarim')) return
   w.proposals = [...(w.proposals ?? []), p].slice(-MAX_PROPOSALS)
 }
 
@@ -275,9 +281,12 @@ function begin(empire: Empire, w: World, at: number, s: number) {
   const busy = new Set((w.stories ?? []).flatMap(st => [st.a, st.b]))
   const free = RIVALS.filter(r => !busy.has(r.id))
   // Aynı türden iki hikâye aynı anda sürmez; son biten tür de hemen dönmez.
-  const kinds = (['kan', 'dugun', 'kitlik', 'korsan'] as StoryKind[]).filter(k => !(w.stories ?? []).some(st => st.kind === k) && k !== w.lastStory)
+  const eligible: StoryKind[] = ['kan', 'dugun', 'kitlik', 'korsan']
+  if (canSeeLighthouse(empire) && !w.lighthouseRestored) eligible.push('fener')
+  const kinds = eligible.filter(k => !(w.stories ?? []).some(st => st.kind === k) && k !== w.lastStory)
   const kind = kinds[Math.floor(roll(`sk-${s}`) * kinds.length)]
-  const pool = kind === 'korsan' ? free.filter(r => r.style === 'denizci') : free
+  const pool = kind === 'fener' ? free.filter(r => r.style === 'denizci' && peek(empire, r.id).relation > -20)
+    : kind === 'korsan' ? free.filter(r => r.style === 'denizci') : free
   const cands = pool.filter(r => {
     const other = kind === 'kan' ? enemyOf(r.id) : friendOf(r.id)
     return other && !busy.has(other.id)
@@ -292,6 +301,10 @@ function begin(empire: Empire, w: World, at: number, s: number) {
 }
 function chapter(empire: Empire, w: World, st: Story, at: number, s: number) {
   const A = rivalById(st.a)!, B = rivalById(st.b)!
+  if (st.kind === 'fener' && st.step === 1 && (w.proposals?.length ?? 0) >= MAX_PROPOSALS) {
+    st.next = at + HOUR
+    return
+  }
   st.step += 1
   st.next = at + gap(`sg-${st.id}-${st.step}`)
   const tag = { id: st.id, step: st.step, of: STORY_STEPS, title: STORY_TITLES[st.kind] }
@@ -325,6 +338,21 @@ function chapter(empire: Empire, w: World, st: Story, at: number, s: number) {
         })
       } else say('buyume', `${de(A.city)} yağmurlar geldi; kıtlık bitti, pazar yeniden doldu.`, [A.id])
       break
+    case 'fener':
+      if (st.step === 1) say('buyume', `Lodos, ${A.city} liman fenerini söndürdü. Gemiler gece dış koyda bekliyor.`, [A.id])
+      else if (st.step === 2) {
+        st.next = at + LIGHTHOUSE_WINDOW
+        w.proposals = [...(w.proposals ?? []), {
+          id: lighthouseOfferId(st), rivalId: A.id, kind: 'onarim', time: at, until: st.next,
+          want: { good: 'gold', amount: LIGHTHOUSE_COST },
+          text: `${B.city} ustalarını yolladı. Feneri erken yakmak için onarım sandığına destek verebilirsin. Beklemek ya da geri çevirmek ilişkiyi etkilemez.`,
+        }]
+        say('ticaret', `${B.city} ustaları limana ulaştı. Elçilikteki Teklifler bölümünde onarım sandığı için 24 saatlik çağrı var.`)
+      } else if (st.funded) {
+        w.lighthouseRestored = true
+        say('ticaret', `Desteğinle ${A.city} feneri yeniden yandı. “Denizin ışığı” nişanı Görevler → Başarımlar’da hazır.`, [A.id])
+      } else say('ticaret', `${A.city} onarımı kendi bütçesiyle tamamladı. Fener yeniden gece gemilerine yol gösteriyor.`, [A.id])
+      break
     case 'korsan':
       if (st.step === 1) say('catisma', `${A.ruler} korsan avına çıktı; ${sea} sularında kara bayraklı gemiler aranıyor.`, [A.id])
       else if (st.step === 2) say('catisma', `${A.city} donanması korsanları ${sea} açıklarında sıkıştırdı; ${da(B.ruler)} gemi gönderdi.`)
@@ -349,7 +377,9 @@ export function acceptProposal(source: Empire, id: string, now: number): { empir
   const empire = advanceEmpire(source, now)
   const w = world(empire)
   const p = (w.proposals ?? []).find(x => x.id === id)
-  if (!p) return { empire, error: 'Bu teklifin süresi doldu.' }
+  if (!p || p.kind === 'onarim' && p.until <= now) return { empire, error: 'Bu teklifin süresi doldu.' }
+  const repair = p.kind === 'onarim' ? w.stories?.find(st => st.kind === 'fener' && st.step === 2 && st.a === p.rivalId && lighthouseOfferId(st) === p.id) : undefined
+  if (p.kind === 'onarim' && (!repair || repair.funded || !canSeeLighthouse(empire))) return { empire, error: 'Bu onarım için destek artık alınmıyor.' }
   const r = rivalById(p.rivalId)!
   const city = activeCity(empire), g = city.game
   const st = rivalState(empire, r.id)
@@ -390,6 +420,12 @@ export function acceptProposal(source: Empire, id: string, now: number): { empir
       empire.threats = (empire.threats ?? []).filter(t => t.npcId !== r.id || !!t.battle)
       relate(empire, r.id, 10)
       logEvent(g, `${e(r.ruler)} haraç ödendi; bir gün saldırmayacak.`, now)
+    } else if (repair) {
+      repair.funded = true
+      repair.next = Math.min(repair.next, now + 6 * HOUR)
+      relate(empire, r.id, 5)
+      remember(empire, r.id, 'yardim', now)
+      logEvent(g, `${r.city} fenerinin onarım sandığına ${dealText(want!)} ayrıldı.`, now)
     } else if (p.kind === 'yardim') {
       relate(empire, r.id, 8)
       remember(empire, r.id, 'yardim', now)
@@ -451,13 +487,17 @@ export function parseAi(w: World, bad: () => never) {
   for (const n of w.news ?? []) if (n.story !== undefined && (!n.story || typeof n.story.id !== 'string' || typeof n.story.title !== 'string' ||
       !Number.isInteger(n.story.step) || !Number.isInteger(n.story.of) || n.story.step < 1 || n.story.step > n.story.of)) bad()
   if (w.stories !== undefined && (!Array.isArray(w.stories) || w.stories.length > MAX_STORIES)) bad()
-  if (w.lastStory !== undefined && !(w.lastStory in STORY_TITLES)) bad()
-  for (const x of w.stories ?? []) if (!x || typeof x.id !== 'string' || !(x.kind in STORY_TITLES) || !rivalById(x.a) || !rivalById(x.b) ||
-      !Number.isInteger(x.step) || x.step < 0 || x.step >= STORY_STEPS || !fin(x.next)) bad()
+  if (w.lighthouseRestored !== undefined && w.lighthouseRestored !== true) bad()
+  if (w.lastStory !== undefined && !Object.hasOwn(STORY_TITLES, w.lastStory)) bad()
+  for (const x of w.stories ?? []) if (!x || typeof x.id !== 'string' || !Object.hasOwn(STORY_TITLES, x.kind) || !rivalById(x.a) || !rivalById(x.b) ||
+      !Number.isInteger(x.step) || x.step < 0 || x.step >= STORY_STEPS || !fin(x.next) || (x.funded !== undefined && (x.funded !== true || x.kind !== 'fener' || x.step !== 2))) bad()
   if (w.proposals !== undefined && (!Array.isArray(w.proposals) || w.proposals.length > MAX_PROPOSALS)) bad()
   for (const p of w.proposals ?? []) {
-    if (!p || typeof p.id !== 'string' || !rivalById(p.rivalId) || !(p.kind in PROPOSAL_NAMES) || !fin(p.time) || !fin(p.until) ||
+    if (!p || typeof p.id !== 'string' || !rivalById(p.rivalId) || !Object.hasOwn(PROPOSAL_NAMES, p.kind) || !fin(p.time) || !fin(p.until) ||
         typeof p.text !== 'string' || !deal(p.give) || !deal(p.want) || (p.treaty !== undefined && !(p.treaty in TREATIES))) bad()
+    if (p.kind === 'onarim' && (p.give || p.treaty || p.want?.good !== 'gold' || p.want.amount !== LIGHTHOUSE_COST ||
+        p.until - p.time !== LIGHTHOUSE_WINDOW ||
+        !(w.stories ?? []).some(st => st.kind === 'fener' && st.step === 2 && !st.funded && st.a === p.rivalId && st.next === p.until && lighthouseOfferId(st) === p.id))) bad()
   }
   for (const key of ['power', 'truce'] as const) {
     const m = w[key]

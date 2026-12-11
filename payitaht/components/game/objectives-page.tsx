@@ -13,7 +13,7 @@ import { OBJECTIVES, objectiveDone, formatNumber, timeLeft, type Game, type Reso
 import { firstSessionLabels, firstSessionStep } from '@/lib/game/first-session'
 import { advanceEmpire, type Empire } from '@/lib/game/empire'
 import { DAILY_TASKS, claimLogin, claimTask, loginReward, taskProgress } from '@/lib/game/daily'
-import { MILESTONES, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
+import { milestonesFor, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
 import { seasonWeek, SEASONS } from '@/lib/game/events'
 import { flyGoods } from '@/lib/fx'
 import type { Run } from './world-panels'
@@ -34,7 +34,7 @@ const REWARD_ICONS = { gold: AkceArt, wood: KeresteArt, knowledge: IlimArt }
 const REWARD_NAMES = { gold: 'Akçe', wood: 'Kereste', knowledge: 'İlim' }
 const scene = (id: Scene) => asset(`/images/game/quests/${id}.webp`)
 const taskScene: Record<string, Scene> = { builds: 'builders', trained: 'army', researched: 'scholar', donated: 'builders', raids: 'army', spies: 'capital', piracy: 'harbour', shipments: 'harbour' }
-const milestoneScene = (id: string): Scene => id.startsWith('research') ? 'scholar' : id.startsWith('colony') ? 'harbour' : id.startsWith('army') || id.startsWith('raids') || id.startsWith('walls') ? 'army' : 'capital'
+const milestoneScene = (id: string): Scene => id.startsWith('research') ? 'scholar' : (id.startsWith('colony') || id === 'lighthouse') ? 'harbour' : id.startsWith('army') || id.startsWith('raids') || id.startsWith('walls') ? 'army' : 'capital'
 const objectiveScene = (go: string): Scene => go === 'research' || go === 'medrese' || go === 'mabet' ? 'scholar' : go === 'army' || go === 'kisla' ? 'army' : go === 'island' || go === 'liman' ? 'harbour' : go === 'divan' || go === 'people' ? 'capital' : 'builders'
 
 function Rewards({ reward }: { reward: Reward }) {
@@ -94,7 +94,8 @@ export function ObjectivesPage({ game, empire, showExpansion, foundingCity, city
     return rank(a) - rank(b)
   })
   const dailyReady = empire ? tasks.filter(t => !daily?.claimed.includes(t.id) && taskProgress(empire, t.id) >= t.need).length : 0
-  const milestoneReady = empire ? MILESTONES.filter(m => !empire.milestones?.includes(m.id) && milestoneDone(empire, m)).length : 0
+  const milestones = milestonesFor(empire)
+  const milestoneReady = empire ? milestones.filter(m => !empire.milestones?.includes(m.id) && milestoneDone(empire, m)).length : 0
   const counts = { city: cityReady.length, daily: dailyReady + (daily && daily.loginDay !== daily.day ? 1 : 0), milestones: milestoneReady }
   const totalReady = Object.values(counts).reduce((sum, value) => sum + value, 0)
   const week = seasonWeek(game.updatedAt)
@@ -104,7 +105,7 @@ export function ObjectivesPage({ game, empire, showExpansion, foundingCity, city
   const previousDay = daily ? new Date(Date.parse(`${daily.day}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10) : ''
   const streak = Math.max(1, loginDone ? daily!.streak : daily?.loginDay === previousDay ? daily.streak + 1 : 1)
   const loginDay = Math.min(7, streak)
-  const achievements = [...MILESTONES].sort((a, b) => {
+  const achievements = [...milestones].sort((a, b) => {
     if (!empire) return 0
     const rank = (m: typeof a) => empire.milestones?.includes(m.id) ? 2 : milestoneDone(empire, m) ? 0 : 1
     return rank(a) - rank(b) || milestoneProgress(empire, b) / b.need - milestoneProgress(empire, a) / a.need
@@ -161,7 +162,7 @@ export function ObjectivesPage({ game, empire, showExpansion, foundingCity, city
         <aside className="quest-season"><span className="quest-season-seal"><ScrollText painted aria-hidden="true" /></span><div><small>BU HAFTA · {Math.max(0, Math.ceil((week.end - game.updatedAt) / 86_400_000))} gün kaldı</small><h3>{week.id ? SEASONS[week.id].name : 'Sakin hafta'}</h3><p>{week.id ? SEASONS[week.id].effect : 'Divan, şehrin gündelik işlerini takip ediyor.'}</p></div></aside>
       </>}
       {tab === 'milestones' && <>
-        <RuleTitle count={`${empire?.milestones?.length ?? 0} / ${MILESTONES.length} nişan kazanıldı`}>İmparatorluk nişanları</RuleTitle>
+        <RuleTitle count={`${empire?.milestones?.length ?? 0} / ${milestones.length} nişan kazanıldı`}>İmparatorluk nişanları</RuleTitle>
         <div className="quest-achievement-filter"><button type="button" aria-pressed={!readyOnly} onClick={() => setReadyOnly(false)}>Bütün nişanlar</button><button type="button" aria-pressed={readyOnly} onClick={() => setReadyOnly(true)}>Ödül hazır · {milestoneReady}</button></div>
         <div className="quest-achievements">{empire && achievements.map(m => {
           const state: State = empire.milestones?.includes(m.id) ? 'claimed' : milestoneDone(empire, m) ? 'ready' : 'ongoing'

@@ -89,6 +89,8 @@ export type World = {
   stories?: Story[]
   /** Son başlayan hikâyenin türü (art arda aynısı gelmesin). */
   lastStory?: StoryKind
+  /** Nişan için, yardım edilen fener gerçekten yeniden yanınca yazılır. */
+  lighthouseRestored?: true
   /** Dünya haberleri: savaş, barış, ticaret, büyüme. */
   news?: News[]
   /** Rakiplerin sana getirdiği teklifler (ticaret, anlaşma, haraç, yardım, hediye). */

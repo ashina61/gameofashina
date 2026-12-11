@@ -37,7 +37,7 @@ function DealToken({ label, deal, side }: { label: string; deal: Deal; side: 'gi
   </span>
 }
 const KIND_ICON: Record<ProposalKind, ReactNode> = {
-  satis: <ApprovedArt name="trade" />, alis: <ApprovedArt name="trade" />, anlasma: <ApprovedArt name="seal" />, harac: <ApprovedArt name="military" />, yardim: <ApprovedArt name="kurucu" />, hediye: <ApprovedArt name="trade" />,
+  satis: <ApprovedArt name="trade" />, alis: <ApprovedArt name="trade" />, anlasma: <ApprovedArt name="seal" />, harac: <ApprovedArt name="military" />, yardim: <ApprovedArt name="kurucu" />, hediye: <ApprovedArt name="trade" />, onarim: <ApprovedArt name="city" />,
 }
 
 /** Rakiplerin sana getirdiği teklifler: kabul ya da ret. */
@@ -55,12 +55,12 @@ export function ProposalsPanel({ empire, now, run, onRival }: { empire: Empire; 
 function ProposalCard({ p, empire, now, run, onRival }: { p: Proposal; empire: Empire; now: number; run: Run; onRival: (id: string) => void }) {
   const r = rivalById(p.rivalId)!
   const h = rivalHeraldry(r.id)
-  const accept = p.kind === 'harac' ? 'Haracı öde' : p.kind === 'yardim' ? 'Destek gönder' : p.kind === 'hediye' ? 'Teşekkürle al' : p.kind === 'anlasma' ? 'İmzala' : 'Kabul et'
-  const ok = p.kind === 'harac' ? 'Haraç ödendi; bir gün saldırı yok.' : p.kind === 'anlasma' ? 'Anlaşma imzalandı.' : p.kind === 'yardim' ? 'Destek yola çıktı.' : 'Anlaşıldı; gemiler yolda.'
+  const accept = p.kind === 'onarim' ? 'Onarımı destekle' : p.kind === 'harac' ? 'Haracı öde' : p.kind === 'yardim' ? 'Destek gönder' : p.kind === 'hediye' ? 'Teşekkürle al' : p.kind === 'anlasma' ? 'İmzala' : 'Kabul et'
+  const ok = p.kind === 'onarim' ? 'Akçe onarım sandığına ayrıldı.' : p.kind === 'harac' ? 'Haraç ödendi; bir gün saldırı yok.' : p.kind === 'anlasma' ? 'Anlaşma imzalandı.' : p.kind === 'yardim' ? 'Destek yola çıktı.' : 'Anlaşıldı; gemiler yolda.'
   // Süre çubuğu: teklifin ömründen kalan pay; azaldıkça kızarır.
   const span = Math.max(1, p.until - p.time)
   const rest = Math.max(0, Math.min(1, (p.until - now) / span))
-  return <article className={`proposal-card is-${p.kind}`} style={{ '--crest': h.color } as CSSProperties}>
+  return <article className={`proposal-card is-${p.kind}`} aria-label={p.kind === 'onarim' ? PROPOSAL_NAMES.onarim : undefined} style={{ '--crest': h.color } as CSSProperties}>
     <header className="proposal-head">
       <button type="button" className="proposal-from" onClick={() => onRival(r.id)} aria-label={`${r.city} hükümdarını aç`}>
         <RivalPortrait id={r.id} size={52} />
@@ -112,7 +112,7 @@ export function NewsPanel({ empire, now, onRival }: { empire: Empire; now: numbe
     <section className="empire-section">
       <h3><ApprovedArt name="seal" /> Dünya haberleri</h3>
       {!news.length && <p className="fine-print">Henüz haber yok. Yapay rakipler savaştıkça, ticaret yaptıkça ve büyüdükçe burada yazılır.</p>}
-      {news.some(n => n.story) && <p className="fine-print">Etiketli haberler birkaç bölüm süren hikâyelerdir: kan davası, düğün, kıtlık, korsan avı. Sonraki bölüm birkaç saat içinde gelir.</p>}
+      {news.some(n => n.story) && <p className="fine-print">Etiketli haberler birkaç bölüm süren hikâyelerdir. Bazıları bir karar vermen için Elçilikteki Teklifler bölümünde görünür.</p>}
       <ol className="news-list">{news.map(n => <li key={n.id} className={`news-${n.kind}`}>
         <i aria-hidden="true">{NEWS_ICON[n.kind]}</i>
         <span>{n.story && <em className="news-story">{n.story.title} · {n.story.step}/{n.story.of}</em>}{n.text}<time>{when(n.time)}</time></span>

@@ -30,7 +30,7 @@ import {
 } from '@/lib/game/engine'
 import { activeCity, renameCity, type Empire } from '@/lib/game/empire'
 import { DAILY_TASKS, claimLogin, claimTask, loginReward, taskProgress } from '@/lib/game/daily'
-import { MILESTONES, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
+import { milestonesFor, claimMilestone, milestoneDone, milestoneProgress } from '@/lib/game/milestones'
 import { advanceEmpire } from '@/lib/game/empire'
 import { deployPreview, dispatchDeploy, dispatchSupport, recallMission, retreatMission, targetName, transportsNeeded, availableUnits, RAID_UNITS, WARSHIPS, targetInfo, type Mission } from '@/lib/game/expeditions'
 import { BattleView } from './battle-view'
@@ -176,18 +176,19 @@ export function SeasonCard({ now }: { now: number }) {
 /** Büyük hedefin kartındaki bina görseli (V2 Faz 2.8). */
 const MILESTONE_ART: Record<string, string> = {
   divan10: 'divan', divan15: 'divan', divan20: 'divan', colony2: 'liman', colony4: 'liman', research15: 'medrese', research40: 'medrese',
-  army200: 'kisla', raids10: 'kisla', walls10: 'surlar', pop2000: 'konut', saray5: 'saray',
+  army200: 'kisla', raids10: 'kisla', walls10: 'surlar', pop2000: 'konut', saray5: 'saray', lighthouse: 'liman',
 }
 /** BÜYÜK HEDEFLER: başlangıçtan sonra aylarca sürecek ödüllü kilometre taşları. */
 export function MilestonesPanel({ empire, run }: { empire: Empire; run: Run }) {
   const got = new Set(empire.milestones ?? [])
   // Sıra: ödülü bekleyenler, sürenler (ilerlemeye göre), alınanlar en sonda.
-  const list = [...MILESTONES].sort((a, b) => {
+  const milestones = milestonesFor(empire)
+  const list = [...milestones].sort((a, b) => {
     const rank = (m: typeof a) => got.has(m.id) ? 2 : milestoneDone(empire, m) ? 0 : 1
     return rank(a) - rank(b) || milestoneProgress(empire, b) / b.need - milestoneProgress(empire, a) / a.need
   })
   return <section className="empire-section">
-    <h3><Crown className="size-4" /> Büyük hedefler · {got.size} / {MILESTONES.length}</h3>
+    <h3><Crown className="size-4" /> Büyük hedefler · {got.size} / {milestones.length}</h3>
     {list.map(m => {
       const p = milestoneProgress(empire, m), done = got.has(m.id), ready = !done && milestoneDone(empire, m)
       return <GoalCard key={m.id} art={<img src={cityBuildingImage(MILESTONE_ART[m.id] ?? 'divan', 8)} alt="" width={64} height={64} loading="lazy" />}
