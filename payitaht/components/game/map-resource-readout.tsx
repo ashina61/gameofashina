@@ -3,7 +3,7 @@ import { capacity, forestCapacity, forestProduction, formatNumber, formatRate, L
 
 export type MapResource = 'mine' | 'forest'
 
-export function MapResourceReadout({ game, resource }: { game: Game; resource: MapResource }) {
+export function MapResourceReadout({ game, resource, terrace = false }: { game: Game; resource: MapResource; terrace?: boolean }) {
   const standard = usesStandardPace(game)
   const forest = resource === 'forest'
   const specialty = game.mine.specialty
@@ -12,7 +12,7 @@ export function MapResourceReadout({ game, resource }: { game: Game; resource: M
   const workers = forest ? game.forest.workers : game.mine.miners
   const slots = forest ? forestCapacity(game) : mineCapacity(game)
   const rate = forest ? forestProduction(game) : luxuryProduction(game)[specialty]
-  const label = forest ? 'Orman · Kereste' : `Maden · ${LUXURY_NAMES[specialty]}`
+  const label = forest ? 'Orman · Kereste' : terrace ? 'Teras · Kahve' : `Maden · ${LUXURY_NAMES[specialty]}`
   return <section className="map-resource-readout" aria-label={label}>
     <h3>{label}</h3>
     <dl>

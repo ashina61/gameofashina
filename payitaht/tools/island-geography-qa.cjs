@@ -83,7 +83,7 @@ async function check(browser, width) {
           if (a > 230 && (r > b + 8 || g > b + 16) && r > b * 0.9) dry++
         }
         const box = node.getBoundingClientRect()
-        const sprite = node.querySelector('img')?.getBoundingClientRect() ?? box
+        const sprite = node.querySelector(':scope > img')?.getBoundingClientRect() ?? box
         return { name: node.getAttribute('aria-label'), onLand: dry / 169,
           distance: Math.abs(sprite.bottom - (rect.top + rect.height * y)),
           width: box.width, height: box.height,
@@ -92,10 +92,24 @@ async function check(browser, width) {
     })
     assert.ok(structures.length >= 6, JSON.stringify(structures))
     assert.ok(structures.every(s => s.onLand > 0.70 && s.distance < 3 && s.width >= 44 && s.height >= 44 && s.hits), JSON.stringify(structures))
-    for (const [kind, title, product] of [['mine', 'Kahve yatağı', 'Kahve'], ['forest', 'Ada ormanı', 'Kereste']]) {
+    const markers = island.locator('.island-spot:is(.island-mine,.island-forest)')
+    assert.equal(await markers.locator('.island-workplace-icon').count(), 2)
+    assert.ok(await markers.locator('.island-label').evaluateAll(labels => labels.every(label => label.scrollWidth <= label.clientWidth + 1)))
+    const [coffeeIcon, woodIcon] = await markers.locator('.island-workplace-icon').evaluateAll(images => images.map(image => image.getAttribute('src')))
+    assert.match(coffeeIcon, /res-kahve\.webp$/)
+    assert.match(woodIcon, /res-kereste\.webp$/)
+    for (const [kind, title, product, art] of [['mine', 'Kahve terası', 'Kahve', 'mine-kahve'], ['forest', 'Ada ormanı', 'Kereste', 'forest']]) {
       await island.locator('.island-' + kind).tap()
       const sheet = page.getByRole('dialog', { name: title, exact: false })
       await sheet.getByText(product, { exact: true }).waitFor()
+      const portrait = sheet.locator('.island-workplace-portrait img')
+      assert.ok((await portrait.getAttribute('src')).endsWith('/' + art + '.webp'))
+      assert.ok(await portrait.evaluate(async img => { await img.decode(); return img.naturalWidth > 0 }))
+      await sheet.getByRole('button', { name: 'Koloni şartlarını gör' }).waitFor()
+      if (width === 390) {
+        await fs.mkdir('visual-review/island-geography', { recursive: true })
+        await page.screenshot({ path: `visual-review/island-geography/mercan-workplace-${kind}-390.png`, animations: 'disabled' })
+      }
       await sheet.getByRole('button', { name: 'Kapat', exact: true }).tap()
       await sheet.waitFor({ state: 'detached' })
     }
@@ -267,6 +281,15 @@ async function check(browser, width) {
       await page.screenshot({ path: 'visual-review/island-geography/mercan-founded-390.png' })
       await town.tap()
       await island.waitFor({ state: 'detached' })
+      // Owned settlement uses the same visible name when switching from map to production.
+      await page.getByRole('button', { name: 'Ada', exact: true }).tap()
+      await island.getByRole('button', { name: 'Kahve terası', exact: true }).tap()
+      const terrace = page.getByRole('dialog', { name: 'Kahve terası', exact: true })
+      await terrace.getByRole('region', { name: 'Teras · Kahve', exact: true }).waitFor()
+      await terrace.getByText('Kahve işçisi', { exact: true }).waitFor()
+      await terrace.getByRole('button', { name: 'Kapat', exact: true }).tap()
+      if (await island.isVisible()) await island.getByRole('button', { name: 'Şehre dön', exact: true }).tap()
+      await island.waitFor({ state: 'detached' })
       // Wait for the real Phaser frame, then tap the artwork rather than assuming
       // that the ground slot centre is inside the visible Divanhane sprite.
       await page.waitForFunction(() => {
@@ -303,7 +326,7 @@ async function check(browser, width) {
       const ownedCard = ownedAtlas.getByRole('dialog', { name: 'Mercan Adası adası', exact: true })
       await ownedCard.getByText('7/8 boş', { exact: true }).waitFor()
       assert.equal(await ownedCard.getByRole('region', { name: 'Koloni önizlemesi', exact: true }).count(), 0)
-      for (const name of ['Orman · Kereste', 'Maden · Kahve']) {
+      for (const name of ['Orman · Kereste', 'Teras · Kahve']) {
         const summary = ownedCard.getByRole('region', { name, exact: true })
         await summary.getByText('0 / dk', { exact: true }).waitFor()
         for (const label of ['İşçi / sınır', 'Ambar / sınır']) {

@@ -235,3 +235,26 @@
 .island-view[data-island="zeytin"] .island-spot:not(.island-city) > img { height: 50px; }
 
 .island-map :is(.island-spot, .island-reserved)[aria-pressed="true"] { outline: 2px solid #ffe19d; outline-offset: 2px; border-radius: 5px; }
+
+/* Mercan only: the painted landmarks remain where they are. A restrained
+   material cue makes coffee and timber readable without a second map sprite. */
+.island-view[data-island="mercan"] [data-painted-landmark]:is([data-painted-landmark="mine"],[data-painted-landmark="forest"]) > .island-label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  max-width: 105px;
+  white-space: nowrap;
+}
+.island-view[data-island="mercan"] .island-label > img.island-workplace-icon {
+  flex: 0 0 15px;
+  width: 15px;
+  height: 15px;
+  object-fit: contain;
+}
+.island-view[data-island="mercan"] [data-painted-landmark="mine"] > .island-label { background: #37281df0; border-color: #ceaa6d; }
+.island-view[data-island="mercan"] [data-painted-landmark="forest"] > .island-label { background: #233526f0; border-color: #a8ba81; }
+.island-view[data-island="mercan"] [data-painted-landmark][aria-pressed="true"] > .island-label { outline: 1px solid #ffdf9d; }
+.island-workplace-portrait { margin: 0 0 12px; }
+.island-workplace-portrait > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; border: 1px solid #ba985d; object-fit: cover; }
+.island-workplace-portrait > figcaption { padding: 5px 0; font: 12px/1.35 Georgia, serif; }

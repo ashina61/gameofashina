@@ -1,5 +1,5 @@
 'use client'
-import { KumSaatiArt, NufusArt } from './resource-art'
+import { KahveArt, KeresteArt, KumSaatiArt, NufusArt } from './resource-art'
 
 /**
  * ADA GÖRÜNÜMÜ — Ikariam'daki ada ekranının karşılığı.
@@ -85,7 +85,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
       <label className="island-title"><select className="island-select" value={island.id} aria-label="Ada seç" onChange={e => { setInspection(null); setResource(null); onIsland(e.target.value as IslandId) }}>
         {ISLANDS.map(i => <option key={i.id} value={i.id}>{i.name}</option>)}</select>
         <small className="island-key-facts">
-          <strong>{LUXURY_NAMES[island.luxury]} yatağı</strong>
+          <strong>{paintedLandmarks ? depositName : `${LUXURY_NAMES[island.luxury]} yatağı`}</strong>
           <span>{home ? 'Buradasın' : '~' + seaMinutes + ' dk deniz yolu'}</span>
         </small></label>
       <GameButton size="sm" variant="outline" aria-haspopup="dialog" onClick={onReports}><ScrollText aria-hidden="true" data-icon="inline-start" /><span className="sr-only">Raporlar{unread > 0 ? ` · ${unread}` : ''}</span></GameButton>
@@ -100,7 +100,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
       </button>}
       <button className="island-spot island-mine" data-painted-landmark={paintedLandmarks ? "mine" : undefined} style={place('mine')} aria-haspopup="dialog" aria-pressed={resource === 'mine'} onClick={() => { setInspection(null); if(home)onMine(); else setResource('mine') }} aria-label={depositName}>
         {!paintedLandmarks && <img src={asset(`/images/game/buildings/mine-${island.luxury}.webp`)} alt="" />}
-        <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{depositName}</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
+        <span className="island-label">{paintedLandmarks ? <KahveArt className="island-workplace-icon" /> : city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>{depositName}</strong><small>{city ? `Seviye ${city.game.mine.level} · ${city.game.mine.miners} işçi` : 'Koloni kurulursa işlenir'}</small></span>
       </button>
       {npcs.map(npc => {
         const state = npcState(empire, npc.id)
@@ -114,7 +114,7 @@ export function IslandView({ backRef, empire, islandId, now, onCity, returningTo
       })}
       {<button className="island-spot island-forest" data-painted-landmark={paintedLandmarks ? "forest" : undefined} style={place('forest')} aria-haspopup="dialog" aria-pressed={resource === 'forest'} onClick={() => { setInspection(null); if(home)onForest(); else setResource('forest') }} aria-label={city ? `Ada ormanı, seviye ${city.game.forest.level}` : 'Ada ormanı; koloni kurulursa işlenir'}>
         {!paintedLandmarks && <img src={asset('/images/game/buildings/forest-hero.webp')} alt="" width={600} height={440} />}
-        <span className="island-label">{city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
+        <span className="island-label">{paintedLandmarks ? <KeresteArt className="island-workplace-icon" /> : city ? <span className="island-kind-mark" aria-hidden="true" /> : <LockKeyhole aria-hidden="true" />}<strong>Ada ormanı</strong><small>{city ? 'Sv. ' + city.game.forest.level + ' · ' + city.game.forest.workers + ' oduncu' : 'Koloni kurulursa işlenir'}</small></span>
       </button>}
       {reserved.map((site, i) => city && coast?.id === site.id ? null : <button type="button" aria-haspopup="dialog"
         aria-pressed={city ? inspection === (site.name ?? `Yerleşim bölgesi ${i + 1}`) : undefined} onClick={() => {

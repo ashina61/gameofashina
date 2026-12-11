@@ -309,7 +309,7 @@ export function IslandSheet({ empire, now, id, onClose, onSelectCity, onColonize
       {!own && !needsSite && <ColonyPreview island={island} coast={coast} />}
       {own ? <div className="map-resource-summary">
         <MapResourceReadout game={own.game} resource="forest" />
-        <MapResourceReadout game={own.game} resource="mine" />
+        <MapResourceReadout game={own.game} resource="mine" terrace={id === 'mercan'} />
       </div> : <p className="map-resources-locked">Kereste ve {island.specialty.toLocaleLowerCase('tr')} üretimi koloniyle açılır.</p>}
       <details className="wm-island-details">
         <summary>Ada ayrıntıları</summary>
