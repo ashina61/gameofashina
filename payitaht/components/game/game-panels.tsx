@@ -12,7 +12,7 @@ import { AkceArt, IlimArt, KumSaatiArt, NufusArt } from './resource-art'
 import { GameButton } from './game-button'
 import { NowNext } from './stat-kit'
 import { CostDisplay, JobProgress } from './game-widgets'
-import { BUILDINGS, MAX_LEVEL, RESEARCH, RESEARCH_IDS, RESEARCH_BRANCHES, UNITS, UNIT_IDS, activeJob, cargoCapacity, cityDefense, cost, duration, buildReason, power, rates, recruitReason, researchReason, scientistCount, scientistUpkeepPerMinute, idleWorkers, soldiers, takesPlot, tradeCapacity, unitCost, unitDuration, wallDefense, type BuildingId, type ResearchId, type ResearchBranch, type UnitId, type Game, formatRate } from '@/lib/game/engine'
+import { BUILDINGS, MAX_LEVEL, RESEARCH, RESEARCH_IDS, RESEARCH_BRANCHES, UNITS, UNIT_IDS, activeJob, cargoCapacity, cityDefense, cost, duration, buildReason, power, rates, recruitReason, researchReason, researchCost, scientistCount, scientistUpkeepPerMinute, idleWorkers, soldiers, takesPlot, tradeCapacity, unitCost, unitDuration, wallDefense, type BuildingId, type ResearchId, type ResearchBranch, type UnitId, type Game, formatRate } from '@/lib/game/engine'
 import { asset } from '@/lib/asset'
 import { luxuryCost, unitLuxuryCost } from '@/lib/game/engine'
 import { effectLines, formatUpgradeValue, upgradeReturn } from '@/lib/game/building-info'
@@ -73,7 +73,8 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
   const standard = usesStandardPace(game)
   const r = RESEARCH[sel], reason = researchReason(game, sel), state = researchState(game, sel)
   const firstStudy = sel === 'tools' && state === 'open' && firstSessionStep(game)?.objective.id === 'first-research'
-  const short = Math.max(0, r.cost - game.resources.knowledge)
+  const points = researchCost(game, sel)
+  const short = Math.max(0, points - game.resources.knowledge)
   const readout = researchReadout(game, sel)
   // Dal sayfaları: şeride dokununca kaydırılır, parmakla kaydırınca dal değişir.
   const pager = useRef<HTMLDivElement>(null)
@@ -121,7 +122,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
         <li className={game.buildings.medrese >= r.required ? 'is-ok' : 'is-no'}>{game.buildings.medrese >= r.required ? <Check className="size-3" /> : <LockKeyhole className="size-3" />}Medrese {r.required}. seviye</li>
       </ul>
       <div className="rs-cost">
-        <span className={short > 0 && state !== 'done' ? 'is-short' : undefined}><IlimArt className="rs-lamp" />{r.cost.toLocaleString('tr-TR')} ilim</span>
+        <span className={short > 0 && state !== 'done' ? 'is-short' : undefined}><IlimArt className="rs-lamp" />{points.toLocaleString('tr-TR')} ilim</span>
         <span><KumSaatiArt className="size-4" />{usesStandardPace(game) ? 'Puanla açılır' : `${r.duration} sn`}</span>
         {readout && <span className="rs-when">{readout.kind === 'storage'
           ? `Ambar en çok ${readout.limit.toLocaleString('tr-TR')} ilim alıyor. Önce Ambarı geliştir.`
@@ -149,7 +150,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
       // Dikey defter: her satır kendi ön koşulunu ve mevcut kilidini gösterir.
       const node = (id: ResearchId): ReactNode => {
         const st = researchState(game, id), why = st === 'locked' ? researchReason({ ...game, study: null }, id) : null
-        const note = st === 'done' ? 'Keşfedildi' : st === 'active' ? 'Âlimler çalışıyor' : why ?? `${RESEARCH[id].cost.toLocaleString('tr-TR')} ilim · ${usesStandardPace(game) ? 'Puanla açılır' : `${RESEARCH[id].duration} sn`}`
+        const note = st === 'done' ? 'Keşfedildi' : st === 'active' ? 'Âlimler çalışıyor' : why ?? `${researchCost(game, id).toLocaleString('tr-TR')} ilim · ${usesStandardPace(game) ? 'Puanla açılır' : `${RESEARCH[id].duration} sn`}`
         return <li key={id} className={`is-${st}`}><button type="button" aria-pressed={id === sel} className={`is-${st}`} onClick={() => { setPicked(id); requestAnimationFrame(() => { const card = detail.current; card?.scrollIntoView({ block: 'start', behavior: 'instant' }); card?.focus({ preventScroll: true }) }) }}>
           <span className="rs-node"><ResearchEmblem id={id} size={44} state={st} /><b className="rs-num" data-tiny>{list.indexOf(id) + 1}</b></span>
           <span className="rs-copy"><span className="rs-name">{RESEARCH[id].name}</span><small>{note}</small></span>

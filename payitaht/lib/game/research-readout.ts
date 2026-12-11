@@ -1,4 +1,4 @@
-import { capacity, offlineCapHours, RESEARCH, type Game, type ResearchId } from './engine'
+import { capacity, offlineCapHours, RESEARCH, researchCost, type Game, type ResearchId } from './engine'
 import { nominalRates, scholarFunding } from './core/economy'
 import { usesStandardPace } from './core/standard-pace'
 
@@ -7,7 +7,7 @@ export function researchReadout(game: Game, id: ResearchId) {
   const study = RESEARCH[id]
   if (game.research.includes(id) || game.study || game.empire?.studying?.includes(id) ||
       (study.needs && !game.research.includes(study.needs)) || game.buildings.medrese < study.required) return null
-  return researchPointReadout(game, study.cost)
+  return researchPointReadout(game, researchCost(game, id))
 }
 
 export function researchPointReadout(game: Game, cost: number) {

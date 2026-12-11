@@ -122,8 +122,39 @@ async function budget(browser, width) {
     console.log(width,'unpayable science shows a budget blocker rather than a false countdown')
   } finally { await context.close() }
 }
+async function advancedCost(browser, width, standard) {
+  const context=await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'})
+  try {
+    const page=await context.newPage(),now=Date.UTC(2026,11,10)
+    const e=initialEmpire(now,standard ? 'standard-1x' : undefined),g=e.cities[0].game
+    g.buildings.divan=7;g.buildings.medrese=8;g.placement.medrese=freePlotsFor(g,'medrese')[0]
+    g.workers.medrese=10;g.resources.knowledge=1000;g.research.push('celik')
+    await page.clock.install({time:now})
+    await seedSave(page,e)
+    await page.addInitScript(() => localStorage.setItem('payitaht-qa','1'))
+    await skipGuide(context)
+    await page.goto(qaOrigin(),{waitUntil:'domcontentloaded'})
+    await enterGame(page)
+    await page.waitForFunction(() => document.documentElement.dataset.cityReady && window.__payitahtQa)
+    await page.evaluate(() => window.__payitahtQa.panel('research'))
+    await page.getByRole('tab',{name:/Asker/}).tap()
+    await page.getByRole('button',{name:/Barut Ustalığı/}).tap()
+    const def=page.getByRole('article',{name:'Barut Ustalığı araştırması'})
+    await def.getByText(standard ? '2.800 ilim' : '490 ilim',{exact:true}).waitFor()
+    assert.equal(await def.getByRole('button',{name:'Araştır',exact:true}).isDisabled(),standard)
+    if (standard) await def.getByText(/Yeterli ilim ~7 g 12 sa sonra/).waitFor()
+    if (standard && width===390 && process.env.RESEARCH_LATE_SCREENSHOT) {
+      await page.clock.runFor(800); await page.waitForTimeout(350)
+      await page.screenshot({path:process.env.RESEARCH_LATE_SCREENSHOT})
+    }
+    const saved=await page.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game,SAVE_KEY)
+    assert.equal(Math.floor(saved.resources.knowledge),1000)
+    assert.equal(saved.study,null)
+    console.log(width,standard ? 'advanced 1× estimate and debit threshold' : 'legacy advanced price preserved')
+  } finally { await context.close() }
+}
 async function main() {
   const browser = await chromium.launch({headless:true,executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
-  try { for (const width of [360,390,430]) await check(browser,width); await check(browser,390,false); for (const width of [360,390,430]) await budget(browser,width) } finally { await browser.close() }
+  try { for (const width of [360,390,430]) await check(browser,width); await check(browser,390,false); for (const width of [360,390,430]) await budget(browser,width); for (const width of [360,390,430]) await advancedCost(browser,width,true); await advancedCost(browser,390,false) } finally { await browser.close() }
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

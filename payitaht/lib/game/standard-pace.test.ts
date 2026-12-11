@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, capacity, cost, duration, execute, freePlotsFor, initialGame, luxuryCost, luxuryProduction, offlineProductionWindow, parseSave, rates } from './engine'
-import { initialEmpire, parseEmpire } from './empire'
+import { foundColony, initialEmpire, ISLANDS, MAX_CITIES, parseEmpire } from './empire'
 const H = 3_600_000, start = Date.UTC(2026, 11, 10)
 
 test('1× pays per citizen hour and the Town Hall uses Gameforge baseline costs and seconds', () => {
@@ -137,4 +137,28 @@ test('a new standard Palace requires Expansion but old worlds and started projec
   g.progressionPace = 'standard-1x'
   g.research.push('pusula','genisleme')
   assert.equal(execute(g, {type:'build',id:'saray',plot},start).error,undefined)
+})
+
+test('an empire cannot plant a 13th city even with resources and a vacant island', () => {
+  for (const pace of ['standard-1x', undefined] as const) {
+    const empire = initialEmpire(start, pace), capital = empire.cities[0]
+    capital.game.buildings.divan = 20
+    capital.game.buildings.saray = 15
+    capital.game.buildings.liman = 8
+    capital.game.buildings.ambar = 15
+    capital.game.army.nakliye = 12
+    capital.game.research.push('pusula','genisleme')
+    capital.game.resources.gold = 100_000
+    capital.game.resources.wood = 100_000
+    const coastalIslands = ISLANDS.filter(i => i.id !== capital.islandId)
+    empire.cities.push(...coastalIslands.slice(0, MAX_CITIES - 1).map((island, i) =>
+      ({ ...structuredClone(capital), id: `city-${i + 2}`, islandId: island.id })))
+    assert.equal(MAX_CITIES, 12)
+    const result = foundColony(empire, coastalIslands[MAX_CITIES - 1].id, start)
+    assert.match(result.error ?? '', /Şehir sınırına ulaştın/)
+    assert.equal(result.empire.cities.length, 12)
+    assert.equal(result.empire.colonyVoyage, undefined)
+    assert.equal(result.empire.cities[0].game.resources.gold, 100_000)
+    assert.equal(result.empire.cities[0].game.resources.wood, 100_000)
+  }
 })

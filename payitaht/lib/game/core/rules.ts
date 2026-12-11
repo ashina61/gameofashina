@@ -314,6 +314,21 @@ export function recruitReason(g: Game, id: UnitId, count: number): string | null
   return null
 }
 
+/**
+ * Payitaht 1× research milestones: partway toward the 2026 Gameforge forum
+ * timings, without importing the other game's much bigger research tree.
+ * Required for late specializations only; tutorial and expansion are unchanged.
+ */
+const STANDARD_RESEARCH_POINTS: Partial<Record<ResearchId, number>> = {
+  su_terazisi: 3440, yasama: 1570, burokrasi: 5230, utopya: 15170,
+  mekanik_kalem: 3500, deney: 2500, kus_ucusu: 4370, balistik: 1130,
+  barut: 2800, top_dokum: 7520, dalgic: 7700, buhar: 9330,
+  havan: 5760,
+}
+export function researchCost(g: Pick<Game, 'progressionPace'>, id: ResearchId): number {
+  return usesStandardPace(g) ? STANDARD_RESEARCH_POINTS[id] ?? RESEARCH[id].cost : RESEARCH[id].cost
+}
+
 export function researchReason(g: Game, id: ResearchId): string | null {
   if (g.research.includes(id)) return 'Araştırma tamamlandı.'
   if (g.study) return 'Önce devam eden araştırmayı tamamla.'
@@ -321,7 +336,7 @@ export function researchReason(g: Game, id: ResearchId): string | null {
   const needs = RESEARCH[id].needs
   if (needs && !g.research.includes(needs)) return `Önce ${RESEARCH[needs].name} araştırılmalı.`
   if (g.buildings.medrese < RESEARCH[id].required) return `Medrese ${RESEARCH[id].required}. seviye gerekli.`
-  if (g.resources.knowledge < RESEARCH[id].cost) return 'Yeterli ilim puanı yok.'
+  if (g.resources.knowledge < researchCost(g, id)) return 'Yeterli ilim puanı yok.'
   return null
 }
 export function objectiveDone(g: Game, id: string) { return OBJECTIVES.find(o => o.id === id)?.done(g) ?? false }

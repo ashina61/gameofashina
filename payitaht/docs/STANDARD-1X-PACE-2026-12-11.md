@@ -167,3 +167,37 @@ değişmedi. Bu grup, oyuncunun vergi gelirini saat başına 45 akçe civarında
 tutmayı seçtiği kontrollü senaryolardır, her olası bütçe kararı değildir.
 
 [upkeep]: https://forum.ikariam.gameforge.com/forum/thread/96826-gold-issue/
+
+### Orta ve ileri araştırmalar: ilk koloni değil uzmanlaşma gecikir
+
+[Gameforge forumunda paylaşılan 2026 araştırma tablosu][late-study],
+Genişleme'nin ilgili bütün önkoşullarla 522 puan, Deneyler'in ise tek
+başına 21.360 puan olduğunu gösteriyor. Bunlar farklı Medrese kapasitesi
+ve ağaç yapısındaki Payitaht'a aynen taşınmadı. Deneme, her eşdeğer ileri
+konuda mevcut fiyat ile referans fiyat arasındaki oranı 0,4 kuvvetiyle
+uygulayıp tutarı onluğa yuvarlar. Sonuçlar bir Payitaht kalibrasyonudur,
+Ikariam araştırma maliyeti veya takvimi değildir. Başlangıç dersleri,
+Pusula, Genişleme ve eski kaydın bütün fiyat/sayaçları değişmez.
+
+Dört çalışma yolu, beş başlangıç tarihi, üç ziyaret sıklığı. Her iki kolda
+mevcut başarı ödülü normal emriyle toplanıyor, önce Genişleme hedefleniyor,
+eksik kristal için mevcut Çarşı normal kuralıyla ve eldeki yükseltme
+bütçesi korunarak alım yapılıyor. Aşağıdaki aralıklar sadece bu 30 günlük
+oturumlardan, her teknoloji için 15 koşu:
+
+| Araştırma | Değişiklik öncesi | 1× ayarlı aday |
+|---|---:|---:|
+| Bürokrasi | 5–12. gün, 15/15 | 8–17. gün, 15/15 |
+| Top Dökümü | 5–12. gün, 15/15 | 19–29. gün, 15/15 |
+| Dalgıç Gemisi | 5–10. gün, 15/15 | 12–22. gün, 15/15 |
+
+Genişleme ve ilk koloni tarihleri 60/60 aynı. İkinci koloninin tarihi
+59/60 aynı; tek denizcilik örneği 26→27. 0,5 ile daha sert koşulda
+Top Dökümü 30 gün içinde 0/15 erişildiği için o aday kullanılmadı.
+Ayrıca aynı iki uzmanlaşma yolunu 60 güne uzatınca Buhar Makinesi 15/15
+senaryoda 29–45. gün, Lagari Roketi 15/15 senaryoda 17–45. gün
+görüldü. Bunlar oyunun sonunun erişilemez olmadığına dair kontrollü
+örneklerdir. Daha çok koloni, rakip pazar, kristal deneyleri ve çeşitli
+lonca tercihleri aynı takvimi izlemek zorunda değildir.
+
+[late-study]: https://forum.ikariam.gameforge.com/forum/thread/116599-tabela-de-custos-dos-n%C3%ADveis-de-pesquisa-3/?postID=1333502#post1333502
