@@ -25,7 +25,7 @@ import { pactHour } from './pact'
 import { da, de, den, e } from './turkce'
 import {
   BONDS, FAIR_PRICE, MAX_DELIVERIES, RIVALS, TREATIES, addGood, enemyOf, friendOf, recall, remember, culturalTreaties, embassyLevel, mail, peek, playerScore, relate, rivalById, rivalLevel,
-  isAlly, rivalScore, rivalState, roll, marketDeliveryRoute, stockOf, world, type Rival, type TreatyId, type World,
+  isAlly, rivalScore, rivalState, roll, marketDeliveryRoute, stockOf, treatyHoldReason, world, type Rival, type TreatyId, type World,
 } from './rivals'
 
 const HOUR = 3600_000
@@ -217,7 +217,7 @@ function draft(empire: Empire, r: Rival, at: number, s: number): Proposal | null
   }
   // İlişki yeterliyse anlaşma önerirler (kültür için müze yeri de gerekir).
   const museums = empire.cities.reduce((sum, c) => sum + c.game.buildings.muze, 0)
-  const treaty = (profile?.treaties ?? (Object.keys(TREATIES) as TreatyId[])).find(t => !st.treaties.includes(t) && rel >= TREATIES[t].need + 5 &&
+  const treaty = (profile?.treaties ?? (Object.keys(TREATIES) as TreatyId[])).find(t => !st.treaties.includes(t) && !treatyHoldReason(empire,r.id,t,at) && rel >= TREATIES[t].need + 5 &&
     (t !== 'kultur' || (museums > culturalTreaties(empire) && empire.cities.some(c => c.game.research.includes('kultur')))))
   if (treaty && x < 0.35) {
     return { ...base, kind: 'anlasma', treaty, text: `${lead(recall(empire, r.id, 'minnet', at))}${profile?.greeting ?? 'Aramızdaki dostluk bir mühre değer.'} ${TREATIES[treaty].name} imzalayalım: ${TREATIES[treaty].description} Elçilik masrafını biz üstleniyoruz.` }
@@ -354,6 +354,8 @@ export function acceptProposal(source: Empire, id: string, now: number): { empir
   const city = activeCity(empire), g = city.game
   const st = rivalState(empire, r.id)
   if (p.kind === 'anlasma' && p.treaty) {
+    const hold = treatyHoldReason(empire, r.id, p.treaty, now)
+    if (hold) return { empire, error: hold }
     if (embassyLevel(empire) < 1) return { empire, error: 'Anlaşmayı imzalamak için bir şehrinde Elçilik gerekli.' }
     if (st.treaties.includes(p.treaty)) return { empire, error: 'Bu anlaşma zaten yürürlükte.' }
     st.treaties = [...st.treaties, p.treaty]

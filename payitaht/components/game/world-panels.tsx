@@ -35,10 +35,11 @@ import { advanceEmpire } from '@/lib/game/empire'
 import { deployPreview, dispatchDeploy, dispatchSupport, recallMission, retreatMission, targetName, transportsNeeded, availableUnits, RAID_UNITS, WARSHIPS, targetInfo, type Mission } from '@/lib/game/expeditions'
 import { BattleView } from './battle-view'
 import { troopList } from '@/lib/game/battle'
+import { usesStandardPace } from '@/lib/game/core/standard-pace'
 import {
   FACTIONS, FAIR_PRICE, MARKET_GOODS, RIVALS, STYLE_NAMES, TREATIES, acceptOffer, offerReason, compareOfferPrices, cancelOfferReason, cancelOffer, cancelTreaty, factionMembers,
   factionStanding, fillRate, joinAlliance, leaveAlliance, marketOffers, offerSlots, postOffer, proposeTreaty, rankings, readMessages,
-  rivalById, rivalLevel, sendGift, stationTribute, treatyCost, writeLetter, type FactionId, type RankKey, type TreatyId,
+  rivalById, rivalLevel, sendGift, stationTribute, treatyCost, treatyHoldHours, TREATY_HOLD_HOURS, writeLetter, type FactionId, type RankKey, type TreatyId,
   buyMercenaries, mercenaryOffers, seaMinutes, marketDeliveryTiming, friendOf, enemyOf,
 } from '@/lib/game/rivals'
 import { luxuryIcons, resourceIcons } from './game-widgets'
@@ -257,15 +258,32 @@ export function RivalDiplomacy({ empire, rivalId, now, run }: { empire: Empire; 
   const r = rivalById(rivalId)!
   const s = empire.world?.rivals[rivalId] ?? { relation: 0, treaties: [] as TreatyId[] }
   const [gift, setGift] = useState(500)
+  const [pendingBreak, setPendingBreak] = useState<{ rivalId: string; kind: TreatyId } | null>(null)
+  const standard = usesStandardPace(activeCity(empire).game)
+  const cancel = (kind: TreatyId) => {
+    setPendingBreak(null)
+    run((e,x) => cancelTreaty(e,rivalId,kind,x), 'Anlaşma bozuldu.')
+  }
   return <section className="empire-section">
     <h3><RivalPortrait id={rivalId} size={64} /> Diplomasi · ilişki {s.relation}</h3>
     <span className="relation-meter"><span style={{ left: `${(s.relation + 100) / 2}%` }} /></span>
-    {(Object.keys(TREATIES) as TreatyId[]).map(t => <article key={t} className="mission-row">
-      <span><strong>{TREATIES[t].name}</strong><small>{TREATIES[t].description} {s.treaties.includes(t) ? '' : `Gereken ilişki ~${TREATIES[t].need} · ${num(treatyCost(empire, r, now))} akçe.`}</small></span>
-      {s.treaties.includes(t)
-        ? <GameButton size="sm" variant="outline" onClick={() => run((e, x) => cancelTreaty(e, rivalId, t, x), 'Anlaşma bozuldu.')}>Boz</GameButton>
-        : <GameButton size="sm" onClick={() => run((e, x) => proposeTreaty(e, rivalId, t, x), 'Anlaşma imzalandı.')}>Teklif et</GameButton>}
-    </article>)}
+    {(Object.keys(TREATIES) as TreatyId[]).map(kind => {
+      const signed = s.treaties.includes(kind)
+      const hold = treatyHoldHours(empire, rivalId, kind, now)
+      const confirming = pendingBreak?.rivalId === rivalId && pendingBreak.kind === kind
+      return <article key={kind} className="mission-row treaty-row" aria-label={TREATIES[kind].name}>
+        <span><strong>{TREATIES[kind].name}</strong><small>{TREATIES[kind].description} {signed ? '' : `Gereken ilişki ~${TREATIES[kind].need} · ${num(treatyCost(empire,r,now))} akçe.`}</small></span>
+        {signed
+          ? <GameButton size="sm" variant="outline" aria-expanded={standard ? confirming : undefined} onClick={() => standard ? setPendingBreak(confirming ? null : {rivalId,kind}) : cancel(kind)}>Boz</GameButton>
+          : <GameButton size="sm" disabled={hold>0} onClick={() => run((e, x) => proposeTreaty(e, rivalId, kind, x), 'Anlaşma imzalandı.')}>Teklif et</GameButton>}
+        {hold>0 && <p className="treaty-hold" role="status">Anlaşma bozuldu. Yeniden imza için <b>{hold} sa</b> kaldı.</p>}
+        {signed && confirming && <div className="treaty-break-confirm" role="group" aria-label={`${TREATIES[kind].name} feshi`}>
+          <p>İlişki <b>{s.relation} → {Math.max(-100, Math.round(s.relation - 10))}</b>. Bu hükümdarla aynı anlaşmayı {TREATY_HOLD_HOURS} saat yeniden imzalayamazsın.</p>
+          <div><GameButton size="sm" variant="destructive" onClick={() => cancel(kind)}>Anlaşmayı boz</GameButton>
+          <GameButton size="sm" variant="outline" onClick={() => setPendingBreak(null)}>{t.action.cancel}</GameButton></div>
+        </div>}
+      </article>
+    })}
     <div className="batch-row"><Gift painted className="size-4" />
       {[500, 2000, 5000].map(n => <GameButton key={n} size="sm" variant={gift === n ? 'default' : 'outline'} onClick={() => setGift(n)}>{num(n)}</GameButton>)}
       <GameButton size="sm" onClick={() => run((e, x) => sendGift(e, rivalId, gift, x), 'Hediye yola çıktı.')}>Hediye gönder</GameButton></div>
@@ -499,10 +517,11 @@ function TradeTreaties({ empire, now, run, onRival }: { empire: Empire; now: num
     <div className="trade-table">{RIVALS.map(r => {
       const s = empire.world?.rivals[r.id]
       const on = s?.treaties.includes('ticaret')
+      const hold = treatyHoldHours(empire,r.id,'ticaret',now)
       return <article key={r.id} className="trade-row">
-        <span className="trade-main"><strong>{r.city}</strong><small>{r.ruler} (yapay rakip) · ilişki {s?.relation ?? 0}</small></span>
+        <span className="trade-main"><strong>{r.city}</strong><small>{r.ruler} (yapay rakip) · ilişki {s?.relation ?? 0}</small>{hold>0 && <small>Yeniden imza: {hold} sa sonra.</small>}</span>
         {on ? <em className="treaty-on"><Check painted className="size-3" /> Anlaşma var</em>
-          : <GameButton size="sm" variant="outline" onClick={() => run((e, x) => proposeTreaty(e, r.id, 'ticaret', x), 'Ticaret anlaşması imzalandı.')}>Teklif et · {num(treatyCost(empire, r, now))}</GameButton>}
+          : <GameButton size="sm" variant="outline" disabled={hold>0} onClick={() => run((e, x) => proposeTreaty(e, r.id, 'ticaret', x), 'Ticaret anlaşması imzalandı.')}>Teklif et · {num(treatyCost(empire, r, now))}</GameButton>}
         {onRival && <GameButton size="sm" variant="ghost" aria-label={`${r.ruler} sayfası`} onClick={() => onRival(r.id)}><Eye painted /></GameButton>}
       </article>
     })}</div>

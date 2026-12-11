@@ -1,9 +1,10 @@
+import { usesStandardPace } from '../core/standard-pace'
 import { UNITS, UNIT_IDS, capacity, counterSpy, logEvent } from '../engine'
 import { type Troops } from '../battle'
 import { activeCity, advanceEmpire, type CityRecord, type Empire } from '../empire'
 import { pactHelpLevel } from '../pact'
 import { busyAtWar, worldNews, PACES } from '../ai'
-import { BONDS, EXPEL_COOLDOWN_MS, FACTIONS, type FactionId, HOUR, type MemoKind, RIVALS, type Rival, TREATIES, type TreatyId, isAlly, mail, peek, playerScore, recall, relate, remember, rivalById, rivalFleet, rivalGarrison, rivalLevel, rivalScore, rivalState, roll, world } from './core'
+import { BONDS, EXPEL_COOLDOWN_MS, FACTIONS, type FactionId, HOUR, type MemoKind, RIVALS, type Rival, TREATIES, TREATY_HOLD_HOURS, type TreatyId, isAlly, mail, peek, playerScore, recall, relate, remember, rivalById, rivalFleet, rivalGarrison, rivalLevel, rivalScore, rivalState, roll, world } from './core'
 
 export function embassyLevel(empire: Empire) { return Math.max(...empire.cities.map(c => c.game.buildings.elcilik)) }
 export function treatyCost(empire: Empire, r: Rival, now: number) { return 150 * rivalLevel(empire, r, now) }
@@ -16,10 +17,21 @@ function accepts(empire: Empire, r: Rival, kind: TreatyId) {
 export function culturalTreaties(empire: Empire) {
   return Object.values(empire.world?.rivals ?? {}).filter(s => s.treaties.includes('kultur')).length
 }
+/** Same-rival and same-treaty refusal after breaking a signed deal, a new 1× rule. */
+export function treatyHoldHours(empire: Empire, rivalId: string, kind: TreatyId, now: number) {
+  if (!usesStandardPace(activeCity(empire).game)) return 0
+  return Math.max(0, Math.ceil(((peek(empire, rivalId).treatyHold?.[kind] ?? 0) - now) / HOUR))
+}
+export function treatyHoldReason(empire: Empire, rivalId: string, kind: TreatyId, now: number) {
+  const hours = treatyHoldHours(empire, rivalId, kind, now)
+  return hours ? `Bu anlaşmayı bozdun. Aynı hükümdarla yeniden imzalamak için ${hours} sa bekle.` : undefined
+}
 export function proposeTreaty(source: Empire, rivalId: string, kind: TreatyId, now: number): { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
   const r = rivalById(rivalId)
   if (!r || !TREATIES[kind]) return { empire, error: 'Bilinmeyen anlaşma.' }
+  const hold = treatyHoldReason(empire, rivalId, kind, now)
+  if (hold) return { empire, error: hold }
   const s = rivalState(empire, rivalId)
   if (s.treaties.includes(kind)) return { empire, error: 'Bu anlaşma zaten yürürlükte.' }
   if (embassyLevel(empire) < 1) return { empire, error: 'Anlaşma için Elçilik gerekli.' }
@@ -52,11 +64,19 @@ export function proposeTreaty(source: Empire, rivalId: string, kind: TreatyId, n
 export function cancelTreaty(source: Empire, rivalId: string, kind: TreatyId, now: number): { empire: Empire; error?: string } {
   const empire = advanceEmpire(source, now)
   const r = rivalById(rivalId)
+  if (!r || !peek(empire, rivalId).treaties.includes(kind)) return { empire, error: 'Böyle bir anlaşma yok.' }
   const s = rivalState(empire, rivalId)
-  if (!r || !s.treaties.includes(kind)) return { empire, error: 'Böyle bir anlaşma yok.' }
   s.treaties = s.treaties.filter(t => t !== kind)
   relate(empire, rivalId, -10)
-  mail(empire, now, r.ruler, `${TREATIES[kind].name} bozuldu`, 'Sözünüzden döndünüz. Bunu unutmayacağız.', rivalId)
+  const standard = usesStandardPace(activeCity(empire).game)
+  if (standard) {
+    s.treatyHold = { ...s.treatyHold, [kind]: now + TREATY_HOLD_HOURS * HOUR }
+    const w = world(empire)
+    if (w.proposals) w.proposals = w.proposals.filter(p => p.rivalId !== rivalId || p.kind !== 'anlasma' || p.treaty !== kind)
+  }
+  mail(empire, now, r.ruler, `${TREATIES[kind].name} bozuldu`, standard
+    ? `Sözünüzden döndünüz. ${TREATY_HOLD_HOURS} saat boyunca bu anlaşmayı yeniden imzalamayacağız.`
+    : 'Sözünüzden döndünüz. Bunu unutmayacağız.', rivalId)
   return { empire }
 }
 export function sendGift(source: Empire, rivalId: string, gold: number, now: number): { empire: Empire; error?: string } {

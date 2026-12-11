@@ -69,7 +69,8 @@ export type MemoKind = 'yagma' | 'yardim' | 'hediye' | 'red' | 'dostuna' | 'dusm
 export const MEMO_KINDS: MemoKind[] = ['yagma', 'yardim', 'hediye', 'red', 'dostuna', 'dusmanina']
 export type Memo = { kind: MemoKind; at: number; of?: string }
 export const MEMO_MS = 14 * 24 * HOUR_MS
-export type RivalState = { relation: number; lootedAt: number; treaties: TreatyId[]; giftAt: number; greetDay: string; memo?: Memo[] }
+export const TREATY_HOLD_HOURS = 72
+export type RivalState = { relation: number; lootedAt: number; treaties: TreatyId[]; giftAt: number; greetDay: string; memo?: Memo[]; treatyHold?: Partial<Record<TreatyId, number>> }
 export type Message = { id: string; time: number; from: string; rivalId?: string; subject: string; body: string; read: boolean }
 export type Offer = { id: string; cityId: string; good: Good; amount: number; left: number; price: number; since: number; tick: number }
 export type Delivery = { id: string; cityId: string; good: Good; amount: number; eta: number; from: string; departAt?: number; loadedAt?: number; turnAt?: number; ships?: number }
@@ -159,7 +160,13 @@ const KIN: MemoKind[] = ['yagma', 'red', 'dostuna'], MINNET: MemoKind[] = ['yard
  */
 export function recall(empire: Empire, rivalId: string, tone: 'kin' | 'minnet', at: number): string {
   const kinds = tone === 'kin' ? KIN : MINNET
-  const m = (peek(empire, rivalId).memo ?? []).find(x => kinds.includes(x.kind) && at - x.at < MEMO_MS && at >= x.at)
+  const s = peek(empire, rivalId)
+  const m = (s.memo ?? []).find(x => kinds.includes(x.kind) && at - x.at < MEMO_MS && at >= x.at)
+  // Treaty breaks use their own bounded clocks, so this memory isn't lost when the six normal entries fill.
+  if (tone === 'kin' && usesStandardPace(empire.cities[0].game)) {
+    const brokenAt = Math.max(-Infinity, ...Object.values(s.treatyHold ?? {}).map(until => (until ?? 0) - TREATY_HOLD_HOURS * HOUR_MS).filter(time => time >= 0))
+    if (at >= brokenAt && at - brokenAt < MEMO_MS && (!m || brokenAt >= m.at)) return `${ago(at - brokenAt)} imzaladığımız anlaşmayı bozdunuz.`
+  }
   if (!m) return ''
   const other = rivalById(m.of ?? '')?.city ?? 'komşumuz'
   const when = ago(at - m.at)

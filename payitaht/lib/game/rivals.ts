@@ -16,9 +16,9 @@
  *   rivals/diplomacy.ts  antlaşma, hediye, mektup, ittifak, savaş, casus kovma
  *   rivals/market.ts     pazar, paralı asker, teklifler, dünyanın ilerlemesi, kayıt okuma
  */
-export { STYLE_NAMES, FACTIONS, RIVALS, rivalById, TREATIES, BONDS, friendOf, enemyOf, MEMO_KINDS, MEMO_MS, isAlly, MAX_FOREIGN_SPIES, MAX_DELIVERIES, EXPEL_COOLDOWN_MS, roll, initialWorld, world, rivalState, peek, mail, relate, remember, recall, rivalLevel, rivalGarrison, rivalFleet, rivalWallHp, rivalTreasury, rivalLoot, rivalScore, playerScore, rankings } from './rivals/core'
+export { STYLE_NAMES, FACTIONS, RIVALS, rivalById, TREATIES, BONDS, friendOf, enemyOf, MEMO_KINDS, MEMO_MS, TREATY_HOLD_HOURS, isAlly, MAX_FOREIGN_SPIES, MAX_DELIVERIES, EXPEL_COOLDOWN_MS, roll, initialWorld, world, rivalState, peek, mail, relate, remember, recall, rivalLevel, rivalGarrison, rivalFleet, rivalWallHp, rivalTreasury, rivalLoot, rivalScore, playerScore, rankings } from './rivals/core'
 export type { RivalStyle, FactionId, Rival, TreatyId, MemoKind, Memo, RivalState, Message, Offer, Delivery, World, ForeignSpy, Score, RankKey } from './rivals/core'
-export { embassyLevel, treatyCost, culturalTreaties, proposeTreaty, cancelTreaty, sendGift, writeLetter, factionMembers, factionStanding, joinAlliance, leaveAlliance, allyHelp, pacified, onRivalRaided, declareWar, expelSpies, stationTribute } from './rivals/diplomacy'
+export { embassyLevel, treatyCost, treatyHoldHours, treatyHoldReason, culturalTreaties, proposeTreaty, cancelTreaty, sendGift, writeLetter, factionMembers, factionStanding, joinAlliance, leaveAlliance, allyHelp, pacified, onRivalRaided, declareWar, expelSpies, stationTribute } from './rivals/diplomacy'
 export type { Letter } from './rivals/diplomacy'
 export { FAIR_PRICE, MARKET_GOODS, marketOffers, addGood, stockOf, mercenaryOffers, buyMercenaries, seaMinutes, marketDeliveryTiming, marketDeliveryRoute, acceptOffer, offerReason, compareOfferPrices, offerSlots, postOffer, cancelOfferReason, cancelOffer, fillRate, advanceWorld, parseWorld, rivalIntel, rivalAttackMul, readMessages } from './rivals/market'
 export type { MarketOffer, MercOffer } from './rivals/market'

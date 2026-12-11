@@ -284,6 +284,8 @@ export function parseWorld(raw: unknown, cityIds: Set<string>): World | undefine
   for (const [id, s] of Object.entries(w.rivals)) {
     if (!rivalById(id) || !s || !Number.isFinite(s.relation) || Math.abs(s.relation) > 100 || !fin(s.lootedAt) || !fin(s.giftAt) ||
         typeof s.greetDay !== 'string' || !Array.isArray(s.treaties) || !s.treaties.every(t => t in TREATIES) ||
+        (s.treatyHold !== undefined && (!s.treatyHold || typeof s.treatyHold !== 'object' || Array.isArray(s.treatyHold) ||
+          !Object.entries(s.treatyHold).every(([kind, until]) => Object.hasOwn(TREATIES, kind) && fin(until)))) ||
         (s.memo !== undefined && (!Array.isArray(s.memo) || s.memo.length > 6 || !s.memo.every(m => m && MEMO_KINDS.includes(m.kind) && fin(m.at) && (m.of === undefined || !!rivalById(m.of)))))) bad()
   }
   for (const m of w.messages) if (!m || typeof m.id !== 'string' || !fin(m.time) || typeof m.subject !== 'string' || typeof m.body !== 'string' || typeof m.read !== 'boolean') bad()
