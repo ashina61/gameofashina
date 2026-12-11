@@ -60,16 +60,18 @@ async function transition(browser,width,failures=0){
     await page.goto(gameUrl);await enterGame(page);await ready(page);await stage(page,0)
     assert.deepEqual(requests,[])
     await page.evaluate(()=>{window.__firstCityCanvas=document.querySelector('canvas')})
+    // Phaser's smoothed frame delta is not advanced by simulated wall time.
+    // Observe the failed requests while the browser renders at real cadence.
+    const retryFinished=failures>=2?page.waitForEvent('requestfailed',{
+      predicate:request=>file(request.url())==='hillside-gate.webp'&&failed===2,timeout:25000,
+    }):null
+    void retryFinished?.catch(()=>{})
     await page.clock.fastForward(91000)
     await page.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).cities[0].game.buildings.surlar===1,SAVE_KEY)
     if(failures)await page.waitForFunction(()=>JSON.parse(document.documentElement.dataset.wallReview??'null')?.level===1)
     if(failures>=2){
-      for(let attempt=0;attempt<8&&failed<2;attempt++){
-        await page.clock.fastForward(1100)
-        await new Promise(resolve=>setTimeout(resolve,200))
-      }
+      await retryFinished
       assert.equal(failed,2)
-      await page.clock.fastForward(5000)
       await ready(page)
       assert.equal(await page.evaluate(()=>JSON.parse(document.documentElement.dataset.wallReview).stage),0)
       const gate=await page.evaluate(()=>JSON.parse(document.documentElement.dataset.wallReview).gate)

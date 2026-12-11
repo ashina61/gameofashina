@@ -30,6 +30,7 @@ export class ParcelCityScene extends CityScene {
   private artAttempts=new Map<string,number>()
   private artCooldown=new Set<string>()
   private artTimers=new Set<Phaser.Time.TimerEvent>()
+  private artRedrawPending=false
   private wallArtReady(){return Object.keys(CITY_WALL_ART).every(key=>this.textures.exists(key))}
   preload(){
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
@@ -88,7 +89,11 @@ export class ParcelCityScene extends CityScene {
     // decoration must not keep city readiness or navigation hostage.
     this.loadingBuildingTextures.clear()
     if(!this.built)return
-    this.afterArtDelay(0,()=>this.redraw())
+    this.artRedrawPending=true
+    this.afterArtDelay(0,()=>{
+      this.artRedrawPending=false
+      this.redraw()
+    })
     if(retry.length)this.afterArtDelay(1000,()=>{
       for(const key of retry)this.artCooldown.delete(key)
       this.redraw()
@@ -126,12 +131,13 @@ export class ParcelCityScene extends CityScene {
       this.built=false
       this.load.off(Phaser.Loader.Events.COMPLETE,this.finishCityArt)
       for(const timer of this.artTimers)timer.remove()
-      this.artTimers.clear();this.loadingBuildingTextures.clear();this.artCooldown.clear();this.artAttempts.clear()
+      this.artTimers.clear();this.loadingBuildingTextures.clear();this.artCooldown.clear();this.artAttempts.clear();this.artRedrawPending=false
       this.life?.destroy()
       this.clearWallTextures();this.clearEntranceTextures()
       const target=Phaser.GameObjects.Graphics.TargetCamera
       if(target.scene===this){target.destroy();Object.assign(Phaser.GameObjects.Graphics,{TargetCamera:new Phaser.Cameras.Scene2D.BaseCamera(0,0,0,0)})}
       delete document.documentElement.dataset.cityReady;delete document.documentElement.dataset.cityLayer;delete document.documentElement.dataset.parcelCamera;delete document.documentElement.dataset.entranceReview
+      delete document.documentElement.dataset.parcelReview;delete document.documentElement.dataset.wallReview
     }
     this.events.once('shutdown',cleanup);this.events.once('destroy',cleanup)
     this.events$.onReady?.()
@@ -290,7 +296,7 @@ export class ParcelCityScene extends CityScene {
     }
     if(p.index<25)this.drawContactShade(p,f.groundPolygon)
     const image=this.add.image(f.x,f.y,key).setDisplaySize(f.width,f.height).setFlipX(flip).setDepth(p.center.y+1)
-    image.setData('parcelIndex',p.index).setData('parcelBuilding',id).setData('parcelOutline',f.polygon).setData('parcelGround',f.groundPolygon).setData('parcelFrame',f)
+    image.setData('parcelIndex',p.index).setData('parcelBuilding',id).setData('parcelLevel',level).setData('parcelOutline',f.polygon).setData('parcelGround',f.groundPolygon).setData('parcelFrame',f)
     this.pieces.push(image)
     const hit=this.parcelHit(p,id==='korsan_kalesi'&&p.index===28&&level>0?f.polygon:p.polygon).setDepth(p.center.y+2)
     hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{
@@ -530,14 +536,14 @@ export class ParcelCityScene extends CityScene {
     this.life?.update(Math.min(delta,100)/1000)
   }
   markReady(){
-    if(!this.built||this.load.isLoading()||this.loadingBuildingTextures.size)return
+    if(!this.built||this.artRedrawPending||this.load.isLoading()||this.loadingBuildingTextures.size)return
     this.game.events.once(Phaser.Core.Events.POST_RENDER,()=>{
-      if(!this.built)return
+      if(!this.built||this.artRedrawPending||this.load.isLoading()||this.loadingBuildingTextures.size)return
       document.documentElement.dataset.cityReady=String(++this.readyCount)
       document.documentElement.dataset.cityLayer='painted-town-v2'
       if(localStorage.getItem('payitaht-qa')==='1'){const cam=this.cameras.main;document.documentElement.dataset.parcelCamera=JSON.stringify({x:cam.midPoint.x,y:cam.midPoint.y,zoom:cam.zoom})}
       if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.entranceReview=JSON.stringify(this.entranceReview)
-      if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelReview=JSON.stringify(this.pieces.filter(p=>p.getData('parcelBuilding')).map(p=>({id:p.getData('parcelBuilding'),index:p.getData('parcelIndex'),outline:p.getData('parcelOutline'),ground:p.getData('parcelGround'),boundary:cityBuildingVisualBoundary(p.getData('parcelBuilding'),PARCEL_PLOTS[p.getData('parcelIndex')])})))
+      if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelReview=JSON.stringify(this.pieces.filter(p=>p.getData('parcelBuilding')).map(p=>({id:p.getData('parcelBuilding'),index:p.getData('parcelIndex'),level:p.getData('parcelLevel'),outline:p.getData('parcelOutline'),ground:p.getData('parcelGround'),boundary:cityBuildingVisualBoundary(p.getData('parcelBuilding'),PARCEL_PLOTS[p.getData('parcelIndex')])})))
     })
   }
 }
