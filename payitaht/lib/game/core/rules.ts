@@ -4,7 +4,7 @@ import { type Zone } from '../layout'
 import { usesStandardPace } from './standard-pace'
 import { type BuildingId, FAITH_CAP, FOREST_MAX_LEVEL, startStandardForestUpgrade, type Game, type Job, type Luxury, LUXURY_IDS, LUXURY_NAMES, PLOTS, QUEUE_LIMIT, RESOURCE_IDS, type ResearchId, type Resources, WORKERS_PER_LEVEL, WORKER_IDS, type WorkerId, govIs, miracle, priestCapacity, takesPlot, zoneOf } from './types'
 import { BUILDINGS, BUILDING_EFFECTS, LOCAL_PRODUCTION_RESOURCE, OBJECTIVES, RESEARCH, UNITS, type UnitId } from './data'
-import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, rates, unitLuxuryCost, workerCapacity } from './economy'
+import { DRILL_QUEUE_LIMIT, capacity, clampForest, clampMiners, clampPriests, clampWorkers, cost, drillsAt, garrisonLimit, garrisonUsed, growthRate, idleWorkers, inGarrison, logEvent, luxuryCost, luxuryRates, maxPopulation, nominalRates, scholarFunding, unitLuxuryCost, workerCapacity } from './economy'
 
 /**
  * ÇEVRİMDIŞI ÜRETİM SINIRI (V2 Faz 5.3): oyun kapalıyken kaynaklar 8 saat
@@ -38,8 +38,12 @@ export function advance(source: Game, now: number): Game {
   let cursor = start
   function produce(until: number) {
     const minutes = Math.max(0, Math.min(until, cutoff) - Math.min(cursor, cutoff)) / 60_000
-    const speed = rates(g)
-    for (const r of RESOURCE_IDS) g.resources[r] = Math.max(0, Math.min(capacity(g), g.resources[r] + speed[r] * minutes))
+    const speed = nominalRates(g)
+    const funding = scholarFunding(g, speed), funded = Math.min(funding.fullMinutes, minutes)
+    const scienceMinutes = funded + (minutes - funded) * funding.emptyShare
+    for (const r of RESOURCE_IDS) {
+      g.resources[r] = Math.max(0, Math.min(capacity(g), g.resources[r] + speed[r] * (r === 'knowledge' ? scienceMinutes : minutes)))
+    }
     const lux = luxuryRates(g)
     for (const r of LUXURY_IDS) g.luxury[r] = Math.max(0, Math.min(capacity(g), g.luxury[r] + lux[r] * minutes))
     // Nüfus tavana doğru büyür; tavan düştüyse hemen iner.

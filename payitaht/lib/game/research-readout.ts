@@ -1,4 +1,5 @@
-import { capacity, offlineCapHours, rates, RESEARCH, type Game, type ResearchId } from './engine'
+import { capacity, offlineCapHours, RESEARCH, type Game, type ResearchId } from './engine'
+import { nominalRates, scholarFunding } from './core/economy'
 import { usesStandardPace } from './core/standard-pace'
 
 /** A passive estimate only: no spending, level-ups, or new assignments. */
@@ -14,8 +15,13 @@ export function researchPointReadout(game: Game, cost: number) {
   if (!missing) return null
   const limit = capacity(game)
   if (cost > limit) return { kind: 'storage', limit } as const
-  const rate = rates(game).knowledge
+  const nominal = nominalRates(game), rate = nominal.knowledge
   if (rate <= 0) return { kind: 'scholars' } as const
-  const minutes = Math.ceil(missing / rate)
+  const funding = scholarFunding(game, nominal)
+  const unfunded = missing - rate * funding.fullMinutes
+  if (unfunded > 0 && !funding.emptyShare) return { kind: 'funding' } as const
+  const minutes = Math.ceil(unfunded > 0
+    ? funding.fullMinutes + unfunded / (rate * funding.emptyShare)
+    : missing / rate)
   return { kind: 'estimate', minutes, limited: !usesStandardPace(game) && minutes > offlineCapHours(game) * 60 } as const
 }

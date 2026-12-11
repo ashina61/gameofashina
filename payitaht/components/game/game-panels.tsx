@@ -69,7 +69,8 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
   const detail = useRef<HTMLElement>(null)
   const ids = RESEARCH_IDS.filter(id => RESEARCH[id].branch === branch)
   const sel = picked && RESEARCH[picked].branch === branch ? picked : firstOpen(branch) ?? ids[0]
-  const rate = rates(game).knowledge
+  const currentRates = rates(game), rate = currentRates.knowledge
+  const standard = usesStandardPace(game)
   const r = RESEARCH[sel], reason = researchReason(game, sel), state = researchState(game, sel)
   const firstStudy = sel === 'tools' && state === 'open' && firstSessionStep(game)?.objective.id === 'first-research'
   const short = Math.max(0, r.cost - game.resources.knowledge)
@@ -125,6 +126,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
         {readout && <span className="rs-when">{readout.kind === 'storage'
           ? `Ambar en çok ${readout.limit.toLocaleString('tr-TR')} ilim alıyor. Önce Ambarı geliştir.`
           : readout.kind === 'scholars' ? "İlim üretimi yok: Medrese'ye âlim ata"
+          : readout.kind === 'funding' ? 'Âlim maaşları karşılanmıyor. İlim birikmesi için akçe geliri artırılmalı.'
           : readout.limited ? `~${clockMin(readout.minutes)} üretim gerekir; bir çevrimdışı oturum yetmez.`
           : `Yeterli ilim ~${clockMin(readout.minutes)} sonra`}</span>}
       </div>
@@ -139,6 +141,7 @@ export function ResearchPanel({ game, onResearch }: { game: Game; onResearch: (i
       <span><KumSaatiArt className="size-4" /><b>{formatRate(rate * 60, true)}</b><small>ilim/saat</small></span>
       <span><AkceArt className="rs-lamp" /><b>{formatRate(-scientistUpkeepPerMinute(game) * 60)}</b><small>akçe/saat</small></span>
     </div>
+    {standard && currentRates.gold < 0 && scientistCount(game) > 0 && <p className="fine-print">Akçe tükenince ilim üretimi, şehrin karşılayabildiği âlim maaşına göre azalır.</p>}
     </details>
     {/* Her dalın araştırmaları dikey defterde; ön koşul ve kilitler mevcut kurallardan gelir. */}
     <div className="rs-branches" ref={pager} onScroll={onPage}>{RESEARCH_BRANCHES.map(b => {

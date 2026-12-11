@@ -95,8 +95,35 @@ async function check(browser, width, standard = true) {
     console.log(width,'Town Hall exact timer, hourly research, no double countdown')
   } finally { await context.close() }
 }
+async function budget(browser, width) {
+  const context = await browser.newContext({viewport:{width,height:844},isMobile:true,hasTouch:true,serviceWorkers:'block'})
+  try {
+    const page = await context.newPage(), now = Date.UTC(2026,11,10)
+    const e=initialEmpire(now,'standard-1x'), g=e.cities[0].game
+    g.buildings.divan=3; g.buildings.medrese=3; g.placement.medrese=freePlotsFor(g,'medrese')[0]
+    g.resources.gold=0; g.resources.knowledge=0
+    g.workers.medrese=45; g.workers.kereste=10;g.mine.miners=30;g.forest.workers=30;g.army.mizrakci=20
+    assert.equal(rates(g).knowledge,0)
+    await page.clock.install({time:now})
+    await seedSave(page,e)
+    await page.addInitScript(() => localStorage.setItem('payitaht-qa','1'))
+    await skipGuide(context)
+    await page.goto(qaOrigin(),{waitUntil:'domcontentloaded'})
+    await enterGame(page)
+    await page.waitForFunction(() => document.documentElement.dataset.cityReady && window.__payitahtQa)
+    await page.evaluate(() => window.__payitahtQa.panel('research'))
+    const detail=page.getByRole('article',{name:'Usta Elleri araştırması'})
+    await detail.getByText('Âlim maaşları karşılanmıyor. İlim birikmesi için akçe geliri artırılmalı.',{exact:true}).waitFor()
+    assert.equal(await detail.getByRole('button',{name:'Araştır',exact:true}).isDisabled(),true)
+    await page.getByText('Âlimler ve maaşlar',{exact:true}).first().tap()
+    await page.getByText('Akçe tükenince ilim üretimi, şehrin karşılayabildiği âlim maaşına göre azalır.',{exact:true}).waitFor()
+    assert.equal(await page.evaluate(key => JSON.parse(localStorage.getItem(key)).cities[0].game.resources.knowledge,SAVE_KEY),0)
+    if (width===390 && process.env.RESEARCH_BUDGET_SCREENSHOT) await page.screenshot({path:process.env.RESEARCH_BUDGET_SCREENSHOT})
+    console.log(width,'unpayable science shows a budget blocker rather than a false countdown')
+  } finally { await context.close() }
+}
 async function main() {
   const browser = await chromium.launch({headless:true,executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
-  try { for (const width of [360,390,430]) await check(browser,width); await check(browser,390,false) } finally { await browser.close() }
+  try { for (const width of [360,390,430]) await check(browser,width); await check(browser,390,false); for (const width of [360,390,430]) await budget(browser,width) } finally { await browser.close() }
 }
 main().catch(error=>{console.error(error);process.exitCode=1})

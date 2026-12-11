@@ -251,7 +251,7 @@ export function scientistCount(g: Game): number { return clampWorkers(g).medrese
 export function scientistUpkeepPerMinute(g: Game): number {
   return scientistCount(g) * (usesStandardPace(g) ? STANDARD.scholarMaintenanceHour : SCIENTIST_UPKEEP_PER_HOUR) / 60 * (govIs(g, 'ilmiye') ? 0.8 : 1)
 }
-export function rates(g: Game): Resources {
+export function nominalRates(g: Game): Resources {
   const standard = usesStandardPace(g)
   const multiplier = (g.research.includes('tools') ? 1.2 : 1) * (1 - corruption(g)) * (1 + blessing(g, 'tengri') * GODS.tengri.per) *
     (1 + (g.future?.ekonomi ?? 0) * 0.02 + miracle(g, 'bereket') * 0.05) * (anarchy(g) ? 0.75 : 1)
@@ -278,6 +278,23 @@ export function rates(g: Game): Resources {
       (1 + guildBonus(g, 'katip') * GUILDS.katip.per) * (1 + blessing(g, 'ulgen') * GODS.ulgen.per),
   }
 }
+/** Science cannot consume wages the treasury cannot pay. Rate changes at zero, not at an arbitrary tick. */
+export function scholarFunding(g: Game, nominal = nominalRates(g)) {
+  if (!usesStandardPace(g) || nominal.gold >= 0) return { fullMinutes: Infinity, emptyShare: 1 }
+  const payroll = scientistUpkeepPerMinute(g)
+  if (payroll <= 0) return { fullMinutes: Infinity, emptyShare: 1 }
+  return {
+    fullMinutes: Math.max(0, g.resources.gold) / -nominal.gold,
+    emptyShare: Math.max(0, Math.min(1, (nominal.gold + payroll) / payroll)),
+  }
+}
+
+export function rates(g: Game): Resources {
+  const nominal = nominalRates(g)
+  if (!usesStandardPace(g) || g.resources.gold > 0 || nominal.gold >= 0) return nominal
+  return { ...nominal, knowledge: nominal.knowledge * scholarFunding(g, nominal).emptyShare }
+}
+
 /** Ada ormanındaki işçilerin dakikalık kerestesi (çarpanlardan önce). */
 export function forestProduction(g: Game) { return Math.min(g.forest?.workers ?? 0, g.forest ? forestCapacity(g) : 0) * (usesStandardPace(g) ? STANDARD.woodPerWorkerHour / 60 : 4) }
 /** Konaklarin barindirabilecegi en fazla nufus. */

@@ -144,3 +144,26 @@ kararıdır, doğrulanmış Ikariam fiyat ve rota tablosu değildir.
 Eski kayıtların teklif süreleri ve önceden açılmış ETA'lar aynen kalır.
 Mevcut ferman ödülleri zaten navigasyonda hazır rozetiyle gösteriliyor;
 ekonomi deneyi için tutarlar değiştirilmedi veya otomatik ödül eklenmedi.
+
+### Âlim maaşları ve akçe açığı
+
+Bu, Payitaht'ın 1× bütçe kuralıdır; Ikariam'da sıfır bakiyedeki
+yaptırımın bire bir karşılığı olduğu iddia edilmez. Âlim maaşının bütçeye
+dahil edilmesi için [Gameforge forumundaki moderatör açıklaması][upkeep] bir
+referanstır. Akçe, açık oluştuğunda önce mevcut stoktan düşer. Stok tükenirse
+diğer mevcut bakım giderlerinden sonra şehrin karşılayabileceği maaş payı
+kadar ilim üretilir. Ücret bütçesi tamamen biterse ilim durur. Görevliler
+silinmez, maaşa kaynak sağlandığında üretim kendiliğinden döner. Eski
+hızlı kayıt ve araştırma fiyatları bu değişiklikten etkilenmez.
+
+Sabit örnek: 45 âlim, saatte 75 akçe net açık, başlangıçta 30 akçe.
+Kasa 24 dk sonra tükenir; 12 saat sonunda önceki 540 yerine 395 ilim
+birikir. Aynı bütçede 12 ayrı saatlik adım ile tek 12 saatlik adım
+aynıdır. Pozitif/karşılanabilir akçe, tamamen karşılanamayan maaşlar,
+geri yükleme ve maaşın yeniden karşılanması ayrıca test edilir.
+Dört uzmanlaşma yolu × beş başlangıç günü × üç giriş düzeniyle 60 normal
+bütçe koşusunda karşılaştırılan araştırma, Divanhane ve koloni günleri
+değişmedi. Bu grup, oyuncunun vergi gelirini saat başına 45 akçe civarında
+tutmayı seçtiği kontrollü senaryolardır, her olası bütçe kararı değildir.
+
+[upkeep]: https://forum.ikariam.gameforge.com/forum/thread/96826-gold-issue/
