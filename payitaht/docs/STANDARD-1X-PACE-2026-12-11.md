@@ -57,3 +57,27 @@ Otomasyon: `node tools/standard-first-session-qa.cjs` ve 1× statik yapı.
 360/390/430 px, gerçek başlık formu ve Harita, kaynak/kayıt tohumlaması ve
 QA gezinme kancası yok. Eski pilot 360’ta erişilemeyen Medrese metniyle
 kaldı; düzeltilmiş sürüm üç genişlikte de geçti. Motor: 521/521.
+
+### Sadece filo fiyatı: uygulamadığımız kalibrasyon
+
+Bağımsız yerel A/B: 5 başlangıç tarihi × 3 giriş sıklığı × 2 bütçe
+stratejisi, her kolda 30 koşu. Değişen tek parametre yeni 1× oyunlardaki
+geminin fiyat eğrisiydi. İlk üç bedel 480/550/630 yerine 480/897/1326
+(güncellenmiş [topluluk ölçümü][ship-prices]); +1.043 akçe toplam.
+
+| Başkent önceliği | İlk koloni (5 tarih) | İkinci koloni (5 tarih) | Üçüncü koloni (5 tarih) |
+| --- | --- | --- | --- |
+| Aktif | iki kolda da 3/3/5/5/5 | 5/5/7/7/7 → 5/5/11/9/9 | iki kolda da 7/7/18/29/24 |
+| Günde 3 | iki kolda da 4/4/5/5/5 | iki kolda da 5/5/7/7/7 | 8/8/10/10/10 → 8/8/14/10/24 |
+| Günde 1 | iki kolda da 8/8/8/8/8 | iki kolda da 10/10/10/10/10 | 13/15/13/15/21 → 13/20/17/27/23 |
+
+İlk koloninin erken hızını değiştirmedi; bazı orta oyun başlangıçlarını
+çok daha oynak hale getirdi. Bütçe ayıran günde bir profilde ise üçüncü
+koloni 13/13/13/13/13 → 13/12/12/12/13. Bu nedenle fiyat eğrisini tek başına
+**uygulamadık**. Gemilerden başka eski oranlara sahip olan liman yüklemesini
+ve teslim süresini ayrı test et. [Gameforge’un normal sunucu Liman
+örneği][trade-port] (2023) seviye 1–7 yükleme hızı ve inşa süresi veriyor;
+güncel süresini ayrıca doğrula. Maliyet veya ekonomi uyumu ilan edilmedi.
+
+[ship-prices]: https://forum.ikariam.gameforge.com/forum/thread/111880-manual-custos-de-ouro-e-ou-ambrosia-dos-navios-de-transportes-3/
+[trade-port]: https://forum.ikariam.gameforge.com/forum/thread/97852-christmas-contest-2023/?postID=1173098
