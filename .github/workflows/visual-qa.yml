@@ -56,7 +56,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, pirate-islet, landmark-identity, wall-boundary, entrance-path, coast-contact, civic-street, craft-growth, produce-growth, stores-growth, harbor-growth, culture-growth, city-390, city-412, city-430]
+        suite: [layout, island-settlement, refund, troops, cargo, market, decisions, heraldry, first-ten, landmarks, pirate-islet, landmark-identity, wall-boundary, entrance-path, coast-contact, civic-street, craft-growth, produce-growth, stores-growth, harbor-growth, culture-growth, city-390, city-412, city-430, standard-pace]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -68,11 +68,12 @@ jobs:
           run_install: false
       - name: Install game dependencies
         run: pnpm install --frozen-lockfile
-      - name: Export same site as GitHub Pages
+      - name: Export the site; opt into 1× only for its test suite
         env:
           STATIC_EXPORT: '1'
           NEXT_BASE_PATH: /gameofashina
           NEXT_PUBLIC_ASSET_BASE: /gameofashina
+          NEXT_PUBLIC_PAYITAHT_STANDARD_1X: ${{ matrix.suite == 'standard-pace' && '1' || '0' }}
         run: |
           set -o pipefail
           for attempt in 1 2 3; do
@@ -147,6 +148,12 @@ jobs:
           SUITE: ${{ matrix.suite }}
         run: |
           case "$SUITE" in
+            standard-pace)
+              mkdir -p visual-review/standard-pace
+              FIRST_SESSION_SCREENSHOT=visual-review/standard-pace/first-colony.png node tools/standard-first-session-qa.cjs &&
+              STANDARD_FOREST_TIMER=1 FOREST_TIMER_SCREENSHOT=visual-review/standard-pace/forest.png node --import tsx tools/standard-pace-qa.cjs &&
+              VOYAGE_SCREENSHOT=visual-review/standard-pace/voyage.png node --import tsx tools/standard-colony-qa.cjs &&
+              node --import tsx tools/standard-palace-qa.cjs ;;
             island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs && node --import tsx tools/island-geography-qa.cjs ;;
             layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs ;;
             refund) node tools/refund-qa.cjs && node tools/market-reopen-qa.cjs ;;
