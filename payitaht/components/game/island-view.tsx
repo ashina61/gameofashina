@@ -13,7 +13,7 @@ import { rivalWarLine } from './ai-panels'
 import { RivalPortrait } from './deep-art'
 import { Hint } from './hint'
 import { CourtTabs } from './court-kit'
-import { useImperativeHandle, useState, type Ref } from 'react'
+import { useImperativeHandle, useMemo, useState, type Ref } from 'react'
 import { ArrowLeft, ScrollText, Eye, Crown, Swords, ShieldCheck, LockKeyhole, Minus, Plus, Ship, Anchor, Skull, Flag, Bookmark, BookmarkCheck, Trash2 } from './ui-art'
 import { GameButton } from './game-button'
 import layout from '@/lib/game/island-layout.json'
@@ -37,6 +37,7 @@ import { IslandResourceSheet } from './island-resource-sheet'
 import { MapLayerControl, mapDiplomacy, type MapLayer } from './map-layers'
 import { MapViewport } from './map-viewport'
 import { RETREAT_MORALE, fieldSize } from '@/lib/game/battle'
+import { raidForecast } from '@/lib/game/raid-forecast'
 import { t } from '@/lib/i18n/tr'
 
 const clock = (ms: number) => {
@@ -181,6 +182,7 @@ export function NpcPanel({ empire, npcId, now, initialTab = 'raid', onSpy, onRai
   const field = fieldSize(npc.field)
   const force = Math.round(strikeForce(g, pick))
   const pool = npc.loot
+  const forecast = useMemo(() => tab === 'raid' ? raidForecast(empire, npcId, pick, now) : null, [tab, empire, npcId, pick, now])
   return <div className="npc-panel">
     {tab !== 'relations' && <figure className="academy-banner"><img src={asset('/images/game/ui/campaign/command.webp')} alt="" width={960} height={320} /></figure>}
     <article className="city-card">
@@ -211,13 +213,26 @@ export function NpcPanel({ empire, npcId, now, initialTab = 'raid', onSpy, onRai
       </>}
       <div className="raid-summary">
         <span><Swords className="size-4" />Saldırı {force}</span>
-        <span><ShieldCheck className="size-4" />Savunma {intel.flatMap(r => r.lines).find(l => l.includes('Toplam savunma'))?.match(/Toplam savunma (\d+)/)?.[1] ?? '?'}</span>
+        <span><ShieldCheck className="size-4" />Son raporda savunma {intel.flatMap(r => r.lines).find(l => l.includes('Toplam savunma'))?.match(/Toplam savunma (\d+)/)?.[1] ?? '?'}</span>
         <span title={`Ön cephe ${field.front}, kanat ${field.flank}, menzil ${field.range}, kuşatma ${field.artillery} yuva`}><Flag className="size-4" />{field.name}</span>
         <span title="Ordu en yavaş birliği kadar hızlıdır"><KumSaatiArt className="size-4" />Yol {clock(targetTravelMs(city, npcId, 'raid', state.level, pick))}</span>
         <span><NufusArt className="size-4" />Taşıma {overseas ? Math.max(ships * UNITS.nakliye.cargo, RAID_UNITS.reduce((s, id) => s + UNITS[id].pop * (pick[id] ?? 0) * 30, 0))
           : RAID_UNITS.reduce((s, id) => s + UNITS[id].pop * (pick[id] ?? 0) * 30, 0)}</span>
       </div>
 
+      {forecast && <section className="raid-forecast" aria-label="Sefer öncesi tahmin">
+        <h4>Sefer öncesi tahmin</h4>
+        {forecast.state === 'pick' && <p>Önce sefere gidecek kara birliklerini seç.</p>}
+        {forecast.state === 'blocked' && <p>{forecast.reason}</p>}
+        {forecast.state === 'intel' && <p>Kayıp tahmini için güncel rapor gerekli: <b>{forecast.missing.join(', ')}</b>. Casusluk sekmesinden bilgi topla.</p>}
+        {forecast.state === 'estimate' && <>
+          {forecast.noEscort ? <p><b>Çıkarma yapılamıyor:</b> Raporda donanma var, seçili eskort yok.</p> : <>
+            {forecast.sea && <p>Deniz: <b>{forecast.sea.win ? 'Geçiş mümkün' : 'Donanma geçişi kesebilir'}</b> · Tahmini kayıp: {forecast.sea.lost} gemi.</p>}
+            {forecast.ground ? <p>Kara: <b>{forecast.ground.win ? 'Üstünlük sende' : 'Savunma üstün'}</b> · Tahmini kayıp: {forecast.ground.lost} asker.</p> : <p>Kara savaşı bu koşullarda başlamıyor.</p>}
+          </>}
+          <p className="fine-print">En eski rapor {Math.floor((now - forecast.oldest) / 60_000)} dk önce. Varışta durum değişebilir.</p>
+        </>}
+      </section>}
       {fighting && <p className="requirement"><Swords className="size-4" />Burada savaş sürüyor (tur {fighting.battle!.state.round}). {fighting.cityId === city.id ? 'Göndereceğin ordu takviye olarak katılır.' : 'Yeni ordu savaş bitene kadar önünde bekler.'}</p>}
       <GameButton size="sm" data-guide="raid" disabled={busy('raid') || !RAID_UNITS.some(id => (pick[id] ?? 0) > 0) || (overseas && ships > free.nakliye)} onClick={() => { onRaid(pick); setPick({}) }}><Swords data-icon="inline-start" />{fighting?.cityId === city.id ? 'Takviye gönder' : 'Sefere çık'}</GameButton>
       {busy('raid') && <p className="requirement"><KumSaatiArt className="size-4" />Bu hedefe giden bir ordu yolda.</p>}

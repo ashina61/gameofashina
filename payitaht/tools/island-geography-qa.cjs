@@ -288,7 +288,10 @@ async function check(browser, width) {
       await terrace.getByRole('region', { name: 'Teras · Kahve', exact: true }).waitFor()
       await terrace.getByText('Kahve işçisi', { exact: true }).waitFor()
       await terrace.getByRole('button', { name: 'Kapat', exact: true }).tap()
-      if (await island.isVisible()) await island.getByRole('button', { name: 'Şehre dön', exact: true }).tap()
+      // Closing the register can briefly hide the map; don't skip the return tap.
+      await terrace.waitFor({ state: 'detached' })
+      await island.waitFor({ state: 'visible' })
+      await island.getByRole('button', { name: 'Şehre dön', exact: true }).tap()
       await island.waitFor({ state: 'detached' })
       // Wait for the real Phaser frame, then tap the artwork rather than assuming
       // that the ground slot centre is inside the visible Divanhane sprite.
