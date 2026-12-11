@@ -157,7 +157,7 @@ jobs:
               PORT_SCREENSHOT=visual-review/standard-pace/port-loading.png node --import tsx tools/standard-port-qa.cjs &&
               STANDARD_RAID=1 RAID_SCREENSHOT=visual-review/standard-pace/raid-refill.png node tools/combat-reopen-qa.cjs &&
               STANDARD_MARKET=1 node tools/rival-delivery-qa.cjs ;;
-            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs && node --import tsx tools/island-geography-qa.cjs ;;
+            island-settlement) node --import tsx tools/island-settlement-qa.cjs && node tools/atlas-return-qa.cjs && node tools/map-interaction-qa.cjs && node tools/colony-decision-qa.cjs && node --import tsx tools/island-geography-qa.cjs && node --import tsx tools/island-workshop-qa.cjs ;;
             layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs && node --import tsx tools/vizier-paths-qa.cjs ;;
             refund) node tools/refund-qa.cjs && node tools/market-reopen-qa.cjs ;;
             troops) node tools/troops-qa.cjs && node tools/combat-reopen-qa.cjs && node tools/training-reopen-qa.cjs && node tools/naval-retreat-qa.cjs ;;

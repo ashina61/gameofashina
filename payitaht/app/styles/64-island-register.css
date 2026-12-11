@@ -258,3 +258,11 @@
 .island-workplace-portrait { margin: 0 0 12px; }
 .island-workplace-portrait > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 1; border: 1px solid #ba985d; object-fit: cover; }
 .island-workplace-portrait > figcaption { padding: 5px 0; font: 12px/1.35 Georgia, serif; }
+
+/* The player-owned deposit's workshop uses the existing painted ledger. */
+.game-shell.has-page .bp-island-register .island-workshop-heading { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 10px; align-items: center; }
+.game-shell.has-page .bp-island-register .island-workshop-heading > img { width: 56px; height: 48px; object-fit: contain; }
+.game-shell.has-page .bp-island-register .island-workshop-heading p { margin: 3px 0 0; }
+.game-shell.has-page .bp-island-register .island-workshop .island-facts > div { align-items: baseline; gap: 10px; }
+.game-shell.has-page .bp-island-register .island-workshop .island-facts :is(dt,dd) { min-width: 0; overflow-wrap: anywhere; }
+.game-shell.has-page .bp-island-register .island-workshop-open { width: 100%; margin-top: 8px; }
