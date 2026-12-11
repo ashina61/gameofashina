@@ -54,6 +54,18 @@ async function check(browser, width, standard = true) {
     assert.equal(after.study,null)
     assert.ok(after.research.includes('tools'))
     assert.equal(Math.floor(after.resources.knowledge),10)
+    // A real countdown is useful only once all non-point requirements are met.
+    await page.getByRole('button',{name:/Ambar Nizamı/}).first().tap()
+    const ambar = page.getByRole('article',{name:'Ambar Nizamı araştırması'})
+    await ambar.getByText(/Yeterli ilim ~8 sa .+ dk sonra/).waitFor()
+    assert.equal(await ambar.getByRole('button',{name:'Araştır',exact:true}).isDisabled(),true)
+    if (width===390 && process.env.RESEARCH_WAIT_SCREENSHOT) await page.screenshot({path:process.env.RESEARCH_WAIT_SCREENSHOT})
+    await page.getByRole('tab',{name:'Denizcilik'}).tap()
+    const pusula = page.getByRole('article',{name:'Pusula araştırması'})
+    await pusula.getByText('Medrese 2. seviye gerekli.',{exact:true}).waitFor()
+    assert.equal(await pusula.locator('.rs-when').count(),0)
+    assert.equal((await saved()).stats.researched,after.stats.researched)
+
     if (width === 390 && process.env.STANDARD_FOREST_TIMER === '1') {
       await page.evaluate(() => window.__payitahtQa.panel('forest'))
       await page.getByRole('tab',{name:'Gelişim',exact:true}).tap()

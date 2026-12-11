@@ -1,4 +1,6 @@
 'use client'
+
+import { researchPointReadout } from '@/lib/game/research-readout'
 import { asset } from '@/lib/asset'
 
 /**
@@ -66,17 +68,19 @@ const FUTURE_EFFECT: Record<string, (l: number) => string> = {
 export function FuturePanel({ game, onCommand }: { game: Game; onCommand: (c: Command) => void }) {
   return <section className="research-branch">
     <div className="research-branch-top"><h3>Gelecek araştırmaları</h3><span><Repeat className="size-4" /></span></div>
-    <Hint>Bir dalın bütün araştırmaları bitince o dalın Geleceği açılır ve sınırsızca tekrarlanır; her seviye daha pahalıdır ve anında işler.</Hint>
+    <Hint>Bir dalın bütün araştırmaları bitince o dalın Geleceği açılır. Yeterli ilim olduğunda bir sonraki seviye anında tamamlanır; her seviye daha pahalıdır.</Hint>
     {RESEARCH_BRANCHES.map(b => {
       const level = game.future[b.key]
       const reason = futureReason(game, b.key)
       const left = RESEARCH_IDS.filter(id => RESEARCH[id].branch === b.key && !game.research.includes(id)).length
+      const blockedByStore = left === 0 && researchPointReadout(game, futureCost(level))?.kind === 'storage'
       return <article key={b.key} className="research-card">
         <div className="research-card-top"><ResearchEmblem id={RESEARCH_IDS.filter(id => RESEARCH[id].branch === b.key).slice(-1)[0]} size={52} state={left > 0 ? 'locked' : 'open'} /><span><h3>{b.title} Geleceği · Sv. {level}</h3></span></div>
         <p>Şu an: {level ? FUTURE_EFFECT[b.key](level) : 'yok'} · Sonraki seviye: <b>{FUTURE_EFFECT[b.key](level + 1)}</b></p>
         <div className="research-bottom"><span>{num(futureCost(level))} ilim</span>
           <GameButton size="sm" disabled={!!reason} onClick={() => onCommand({ type: 'future', branch: b.key })}>İlerlet</GameButton></div>
         {left > 0 && <p className="fine-print">Önce bu dalda {left} araştırma kaldı.</p>}
+        {blockedByStore && <p className="fine-print">Bu seviyenin ilmi mevcut ambara sığmaz.</p>}
       </article>
     })}
   </section>

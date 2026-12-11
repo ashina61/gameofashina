@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { execute } from './engine'
+import { capacity, execute, rates } from './engine'
 import { advanceEmpire, initialEmpire } from './empire'
 import { DEFAULT_NOTICE_PREFS, MAX_NOTICES, RAID_LEAD_MS, planNotices } from './notices'
 
@@ -40,4 +40,21 @@ test('a raid that is already closer than ten minutes is not scheduled (the game 
   const e = busyEmpire()
   e.threats![0].arriveAt = now + 5 * 60_000
   assert.ok(!planNotices(e, now).some(n => n.kind === 'baskin'))
+})
+
+test('only standard cities can schedule a stock alert beyond the legacy offline limit', () => {
+  const time = 12 * 3600_000
+  for (const pace of [undefined, 'standard-1x'] as const) {
+    const empire = initialEmpire(now, pace), game = empire.cities[0].game
+    // Isolate wood so no earlier gold or knowledge alert hides this one.
+    game.buildings.ambar = 1
+    game.workers.kereste = 1
+    game.forest.workers = 0
+    for (const resource of ['gold', 'wood', 'knowledge'] as const) game.resources[resource] = capacity(game)
+    game.resources.wood -= rates(game).wood * 720
+    assert.ok(game.resources.wood >= 0)
+    const note = planNotices(empire, now).find(n => n.kind === 'ambar')
+    if (pace) assert.equal(note?.at, now + time)
+    else assert.equal(note, undefined)
+  }
 })
