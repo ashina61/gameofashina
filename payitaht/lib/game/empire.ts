@@ -402,6 +402,20 @@ export function colonyPreparation(empire: Empire): { blockers: string[]; next: s
       : !capital.research.includes('pusula') ? 'Medrese’de önce Pusula, ardından Genişleme araştırmasını tamamla.'
       : capital.buildings.medrese < required ? `Başkentte Medrese’yi ${required}. seviyeye çıkar; ardından Genişleme’yi araştır.`
       : 'Medrese’de Denizcilik dalından Genişleme araştırmasını tamamla.'
+    if (usesStandardPace(capital)) {
+      const target = capital.research.includes('pusula') ? 'genisleme' : 'pusula'
+      const lesson = RESEARCH[target]
+      const academyGate = BUILDINGS.medrese.needs!
+      if (capital.buildings[academyGate.id] < academyGate.level) {
+        next = queued('divan') ? 'Divanhane yükseltmesinin bitmesini bekle; ardından Medrese’yi kur.'
+          : `Önce Divanhane’yi ${academyGate.level}. seviyeye yükselt; böylece Medrese açılır.`
+      } else if (capital.buildings.medrese < lesson.required) {
+        next = capital.queue.some(job => job.id === 'medrese')
+          ? `Medrese inşaatının bitmesini bekle; ${lesson.name} için ${lesson.required}. seviye gerekli.`
+          : capital.buildings.medrese === 0 ? `Başkentte Medrese’yi kur; ${lesson.name} için ${lesson.required}. seviyeye ulaş.`
+            : `Başkentte Medrese’yi ${lesson.required}. seviyeye yükselt; ardından ${lesson.name} araştırmasını aç.`
+      }
+    }
   }
   if (capital.buildings.saray < palaceNeed) {
     blockers.push(`Başkentte Saray ${palaceNeed}. seviye olmalı.`)

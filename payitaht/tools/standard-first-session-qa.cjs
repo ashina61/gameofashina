@@ -1,0 +1,45 @@
+/** Real new 1× profile, no seeded resources, saves or QA navigation. */
+const assert = require('node:assert/strict')
+const { chromium } = require('playwright')
+const { qaOrigin, SAVE_KEY } = require('./lib/qa.cjs')
+async function check(browser, width) {
+  const context = await browser.newContext({ viewport:{width,height:844}, isMobile:true, hasTouch:true, reducedMotion:'reduce', serviceWorkers:'block' })
+  try {
+    const page = await context.newPage()
+    await page.clock.install({ time: Date.UTC(2026,11,11,8) })
+    await page.goto(qaOrigin())
+    await page.getByRole('button',{name:'Hikâyeye başla',exact:true}).tap()
+    await page.getByLabel('Hükümdarın adı',{exact:true}).fill('Deneme Beyi')
+    await page.getByLabel('Başkentin adı',{exact:true}).fill('Deneme Şehri')
+    await page.locator('.title-form').getByRole('button',{name:'Hikâyeye başla',exact:true}).tap()
+    await page.waitForFunction(() => !!document.documentElement.dataset.cityReady)
+    const state = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)), SAVE_KEY)
+    const before = await state()
+    const capital = before.cities[0].game
+    assert.equal(before.cities[0].name,'Deneme Şehri')
+    assert.equal(capital.progressionPace,'standard-1x')
+    assert.equal(capital.buildings.divan,1)
+    assert.equal(capital.buildings.medrese,0)
+    assert.deepEqual(capital.research,[])
+    await page.getByRole('button',{name:'Harita',exact:true}).tap()
+    const atlas = page.getByRole('dialog',{name:'Dünya haritası',exact:true})
+    await atlas.getByLabel('Ada seç',{exact:true}).selectOption('zeytin')
+    assert.equal(await atlas.getByRole('button',{name:'Koloni seferine çık',exact:true}).isDisabled(),true)
+    await atlas.getByText('Başkentte Genişleme araştırması tamamlanmalı.',{exact:true}).waitFor()
+    const next = atlas.locator('.atlas-colony-next').first()
+    await next.waitFor()
+    console.log(width,'fresh first colony hint:',await next.textContent())
+    assert.match(await next.textContent(),/Divanhane’yi 2\. seviyeye yükselt.*Medrese/)
+    if (width === 390 && process.env.FIRST_SESSION_SCREENSHOT) await page.screenshot({ path: process.env.FIRST_SESSION_SCREENSHOT })
+    const after = await state()
+    assert.equal(after.cities.length,1)
+    assert.equal(after.colonyVoyage,undefined)
+    assert.deepEqual(after.cities[0].game.research,[])
+    assert.equal(after.cities[0].game.queue.length,0)
+    console.log(width,'real title setup and atlas: first colony blocked with actionable next step')
+  } finally { await context.close() }
+}
+;(async()=>{
+  const b=await chromium.launch({headless:true,executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
+  try { for (const w of [360,390,430]) await check(b,w) } finally { await b.close() }
+})().catch(e=>{console.error(e);process.exitCode=1})

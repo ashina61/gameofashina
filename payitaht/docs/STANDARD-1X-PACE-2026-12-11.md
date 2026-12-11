@@ -44,3 +44,16 @@ Aynı beş başlangıçta, seyrek oyuncunun ilk oynayabildiği koloni günü 7�
 1× dünyalarında ilk Saray da Genişleme araştırması bitmeden sıraya konulmaz. [Gameforge forumundaki başlangıç kılavuzu](https://forum.ikariam.gameforge.com/forum/thread/103511-starthilfe-wie-fange-ich-neu-an/) Genişleme’yi Saray ve koloniden önce gösteriyor. Saray ekranı engel ve araştırma defteri bağlantısını gösterir; düğme araştırma başlatmaz. Önceden sıraya alınmış işler iptal edilmez. Saray'ın uyarlama süreleri resmi değerler değildir.
 
 Saray'ın Genişleme şartı da açıkken, beş tarihte ilk koloniye erişim aktif 3–5, günde üç 4–5, günde bir 8. gün; ikinci koloniye erişim sırasıyla 5–7, 5–7 ve 10. gün. Aktif üçüncü, vergiyi öne almayan yollarda 7–29. güne yayılıyor; aynı örnekte akçe biriktiren yol 7–10. gün. Günde bir girişli oyuncuda üçüncü 13–21 aralığı, bütçeli yolda beşinin de 13. günü. Bunlar araçtaki kontrollü oturumlar ve sadece test profili: taslak oturmadan günleri tüm oyuncular için hedef saymamak, kuşatma/akçe açığını göstererek oyuncunun kendi tercihini desteklemek gerekir.
+
+### Yeni oyun, ilk koloni yönü
+
+Yeni 1× oyunda boş adaya dokununca eski metin henüz bulunmayan Medrese’den
+Pusula ve Genişleme istemekteydi. Harita artık gerçek ilk engeli söyler:
+Divanhane 2 (gerekirse inşaatı bekle), Medrese 2 ve Pusula, Medrese 3 ve
+Genişleme. Saray, liman, gemi ve erzak koşulları yine ayrı görünür. Bu bir
+yönlendirme düzeltmesi; süre, fiyat, kaynak ve eski kayıt davranışı değişmedi.
+
+Otomasyon: `node tools/standard-first-session-qa.cjs` ve 1× statik yapı.
+360/390/430 px, gerçek başlık formu ve Harita, kaynak/kayıt tohumlaması ve
+QA gezinme kancası yok. Eski pilot 360’ta erişilemeyen Medrese metniyle
+kaldı; düzeltilmiş sürüm üç genişlikte de geçti. Motor: 521/521.

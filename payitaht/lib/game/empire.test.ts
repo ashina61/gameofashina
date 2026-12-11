@@ -372,3 +372,27 @@ test('standard colony pays once, reserves the fleet, and lands at the saved ETA 
   assert.equal(advanceEmpire(arrived,eta+120_000).cities.length,2)
   assert.throws(() => parseEmpire(JSON.stringify({...s,colonyVoyage:{...s.colonyVoyage,ships:9}})), /Koloni seferi/)
 })
+
+test('new 1× colony guidance follows the actual Divanhane, Medrese and Pusula gates without spending', () => {
+  const fresh = initialEmpire(now, 'standard-1x')
+  const start = structuredClone(fresh)
+  assert.match(colonyPreparation(fresh).next!, /Divanhane’yi 2.*Medrese/)
+  assert.deepEqual(fresh, start)
+  assert.match(colonyPreparation(initialEmpire(now)).next!, /Pusula, ardından Genişleme/)
+  const capital = fresh.cities[0].game
+  const divan = execute(capital, { type: 'build', id: 'divan' }, now)
+  assert.equal(divan.error, undefined)
+  fresh.cities[0].game = divan.game
+  assert.match(colonyPreparation(fresh).next!, /Divanhane yükseltmesinin bitmesini/)
+  const later = advanceEmpire(fresh, divan.game.queue[0].end)
+  assert.match(colonyPreparation(later).next!, /Medrese’yi kur.*Pusula/)
+  const game = later.cities[0].game
+  game.buildings.medrese = 1
+  assert.match(colonyPreparation(later).next!, /Medrese’yi 2.*Pusula/)
+  game.buildings.medrese = 2
+  assert.match(colonyPreparation(later).next!, /Pusula, ardından Genişleme/)
+  game.research.push('pusula')
+  assert.match(colonyPreparation(later).next!, /Medrese’yi 3.*Genişleme/)
+  game.buildings.medrese = 3
+  assert.match(colonyPreparation(later).next!, /Denizcilik.*Genişleme/)
+})
