@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "observation": "ten_active_minutes",
+  "milestones": {
+    "firstBuildQueued": "1_to_under_3m",
+    "islandOpened": "3_to_under_5m",
+    "researchOpened": "not_reached"
+  },
+  "blockers": { "resources": "1", "prerequisite": "0", "navigation": "2" }
+}

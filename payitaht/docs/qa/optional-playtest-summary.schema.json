@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Payitaht local opt-in playtest summary",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "observation", "milestones", "blockers"],
+  "properties": {
+    "version": { "type": "integer", "const": 1 },
+    "observation": { "enum": ["partial", "ten_active_minutes"] },
+    "milestones": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["firstBuildQueued", "islandOpened", "researchOpened"],
+      "properties": {
+        "firstBuildQueued": { "$ref": "#/$defs/delay" },
+        "islandOpened": { "$ref": "#/$defs/delay" },
+        "researchOpened": { "$ref": "#/$defs/delay" }
+      }
+    },
+    "blockers": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["resources", "prerequisite", "navigation"],
+      "properties": {
+        "resources": { "$ref": "#/$defs/count" },
+        "prerequisite": { "$ref": "#/$defs/count" },
+        "navigation": { "$ref": "#/$defs/count" }
+      }
+    }
+  },
+  "$defs": {
+    "delay": { "enum": ["under_1m", "1_to_under_3m", "3_to_under_5m", "5_to_10m", "not_reached"] },
+    "count": { "enum": ["0", "1", "2", "3_plus"] }
+  }
+}
