@@ -4,7 +4,9 @@ import { asset } from '@/lib/asset'
 import { BUILDINGS, activeJob, contentment, fullResources, housing, idleWorkers, maxPopulation, population, rates, timeLeft, formatRate, groupLog, type BuildingId, type Game } from '@/lib/game/engine'
 import { activeCity, type Empire } from '@/lib/game/empire'
 import { dayGroups, logKind } from '@/lib/game/log-view'
-import { ScrollText } from './ui-art'
+import { developmentStep, PATHS, type DevelopmentPath, type PathDestination } from '@/lib/game/development-paths'
+import { displayRateBasis } from '@/lib/game/core/standard-pace'
+import { Check, ScrollText } from './ui-art'
 import { CourtTabs } from './court-kit'
 import { ApprovedArt } from './approved-court-art'
 import { RoyalMeter } from './royal-kit'
@@ -17,11 +19,13 @@ const newsArt = { war: 'military', build: 'construction', research: 'science', t
 function VizierSection({ title, detail, children }: { title: string; detail?: string; children: ReactNode }) {
   return <PageSheet title={title} detail={detail}>{children}</PageSheet>
 }
-export function CityAdvisor({ empire, game, onCity, onBuilding, onCities, onBuildList, onOverview, onJournal }: {
-  empire: Empire; game: Game; onCity: (id: string) => void; onBuilding: (id: BuildingId) => void; onCities: () => void; onBuildList: () => void; onOverview: () => void; onJournal: () => void
+export function CityAdvisor({ empire, game, onCity, onBuilding, onCities, onBuildList, onOverview, onJournal, onDevelopment }: {
+  empire: Empire; game: Game; onCity: (id: string) => void; onBuilding: (id: BuildingId) => void; onCities: () => void; onBuildList: () => void; onOverview: () => void; onJournal: () => void; onDevelopment: (target: PathDestination) => void
 }) {
   const [tab, setTab] = useState<'agenda' | 'cities' | 'news'>('agenda')
+  const [path, setPath] = useState<DevelopmentPath>('trade')
   const current = activeCity(empire), job = activeJob(game), production = rates(game)
+  const basis = displayRateBasis(game), chosen = PATHS[path], next = developmentStep(game, empire, path)
   const advice = !job ? { title: 'Ustalar emrinizi bekliyor', text: 'Şehrin büyümesi için sıradaki yapıyı seçelim efendim.', action: 'İnşa emri ver', run: onBuildList, art: 'construction' }
     : fullResources(game).length ? { title: 'Ambarlar doluyor', text: 'Üretim boşa gitmesin. Depoları büyütelim ya da biriken kaynakları kullanalım.', action: 'Ambarı incele', run: () => onBuilding('ambar'), art: 'trade' }
     : housing(game) > contentment(game) ? { title: 'Halkın huzura ihtiyacı var', text: 'Konaklar boş kalıyor. Hamam, Kahvehane ve Cami şehrin huzurunu artırır.', action: 'Hamamı incele', run: () => onBuilding('hamam'), art: 'city' }
@@ -33,7 +37,19 @@ export function CityAdvisor({ empire, game, onCity, onBuilding, onCities, onBuil
       {tab === 'agenda' && <>
         <VizierSection title="Vezirin arzı" detail={`${current.name} için bugünün önceliği`}><div className="vizier-advice"><ApprovedArt name={advice.art} /><div><h4>{advice.title}</h4><p>{advice.text}</p></div></div><GameButton className="vizier-action" onClick={advice.run}>{advice.action}</GameButton></VizierSection>
         {job && <VizierSection title="Ustaların işi"><div className="vizier-work"><strong>{job ? BUILDINGS[job.id as BuildingId].name : 'Yeni inşaat bekleniyor'}</strong><span>{job ? `Kalan süre · ${timeLeft(job, game.updatedAt)}` : 'İnşa defterinden bir yapı seçin.'}</span></div><GameButton className="vizier-action" variant="outline" onClick={onBuildList}>Bütün yapılar</GameButton></VizierSection>}
-        <VizierSection title="Şehrin üretimi" detail="Dakikadaki net üretim"><div className="vizier-production">{([['gold', 'Akçe', 'akce'], ['wood', 'Kereste', 'kereste'], ['knowledge', 'İlim', 'ilim']] as const).map(([key, label, icon]) => <div key={key}><img src={asset(`/images/game/icons/res-${icon === 'ilim' ? 'ilim-v2' : icon}.webp`)} alt="" width={64} height={64} /><span>{label}<strong data-tone={production[key] < 0 ? 'down' : 'up'}>{formatRate(production[key], true)}<small> /dk</small></strong></span></div>)}</div></VizierSection>
+        <VizierSection title="Şehrin üretimi" detail={basis.unit === 'saat' ? 'Saatlik net üretim' : 'Dakikadaki net üretim'}><div className="vizier-production">{([['gold', 'Akçe', 'akce'], ['wood', 'Kereste', 'kereste'], ['knowledge', 'İlim', 'ilim']] as const).map(([key, label, icon]) => <div key={key}><img src={asset(`/images/game/icons/res-${icon === 'ilim' ? 'ilim-v2' : icon}.webp`)} alt="" width={64} height={64} /><span>{label}<strong data-tone={production[key] < 0 ? 'down' : 'up'}>{formatRate(production[key] * basis.factor, true)}<small> /{basis.unit}</small></strong></span></div>)}</div></VizierSection>
+        <PageDetails title="Gelişim yolları" className="vizier-paths">
+          <p>Dilediğin yolu incele. Bu bir sınıf seçimi değil; ödül vermez ve kaynak harcamaz.</p>
+          <div className="vizier-path-options" role="group" aria-label="Gelişim yolu">
+            {(Object.keys(PATHS) as DevelopmentPath[]).map(id => <GameButton key={id} variant={id === path ? 'default' : 'outline'} aria-pressed={id === path} onClick={() => setPath(id)}><ApprovedArt name={PATHS[id].art} />{PATHS[id].name}{id === path && <Check aria-hidden="true" className="vizier-path-check" />}</GameButton>)}
+          </div>
+          <section aria-label={`${chosen.name} yolunun adımı`} className="vizier-path-next">
+            <p>{chosen.focus}</p>
+            <h4>{next.label}</h4>
+            <p>{next.detail}</p>
+            <GameButton className="vizier-action" onClick={() => onDevelopment(next.destination)}>{next.action}</GameButton>
+          </section>
+        </PageDetails>
         <PageDetails title="Devlet yoklaması ve Vezir dairesi">        <VizierSection title="Devlet yoklaması"><dl className="vizier-summary"><div><dt>Şehir</dt><dd>{empire.cities.length}</dd></div><div><dt>Nüfus · bu şehir</dt><dd>{population(game)}</dd></div><div><dt>İnşaat · bütün şehirler</dt><dd>{empire.cities.filter(c => activeJob(c.game)).length}</dd></div></dl></VizierSection>
         <GameButton className="vizier-action" variant="outline" onClick={onOverview}>İmparatorluk özeti</GameButton>
 <figure className="academy-banner"><img src={asset('/images/game/ui/divan/vizier-scene.webp')} alt="" width={1200} height={400} /><figcaption>{current.name} · Vezirin defteri</figcaption></figure></PageDetails>
