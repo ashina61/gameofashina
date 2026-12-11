@@ -171,7 +171,7 @@ jobs:
             first-ten) node --check tools/first-ten-qa.cjs && node tools/first-ten-qa.cjs && node --import tsx tools/offline-production-qa.cjs && node tools/research-reopen-qa.cjs && node tools/construction-reopen-qa.cjs ;;
             coast-contact) node --import tsx tools/coast-contact-survey.cjs && node --import tsx tools/coast-contact-qa.cjs && COAST_GROWTH_QA_OUT=visual-review/coast-upgrades node --import tsx tools/coast-growth-qa.cjs ;;
             entrance-path) node --import tsx tools/entrance-path-qa.cjs ;;
-            wall-boundary) node --import tsx tools/wall-growth-qa.cjs && node --import tsx tools/wall-boundary-qa.cjs ;;
+            wall-boundary) node --import tsx tools/wall-growth-qa.cjs && node --import tsx tools/wall-boundary-qa.cjs && node --import tsx tools/art-loading-qa.cjs ;;
             pirate-islet) PIRATE_QA_OUT=visual-review/pirate-islet node --import tsx tools/pirate-islet-qa.cjs ;;
             landmark-identity) node --import tsx tools/landmark-identity-qa.cjs ;;
             landmarks) WORKSHOP_QA_ID=camci CARPENTER_QA_OUT=visual-review/glassmaker node --import tsx tools/carpenter-qa.cjs && CIVIC_GROWTH_QA_ID=camci CIVIC_GROWTH_QA_OUT=visual-review/glassmaker-growth node --import tsx tools/civic-growth-qa.cjs && node --import tsx tools/carpenter-qa.cjs && CIVIC_GROWTH_QA_ID=marangoz CIVIC_GROWTH_QA_OUT=visual-review/carpenter-growth node --import tsx tools/civic-growth-qa.cjs && LANDMARK_QUARTET_OUT=visual-review/landmarks node --import tsx tools/landmark-quartet-qa.cjs && BUILDING_GROWTH_QA_ID=medrese node --import tsx tools/mosque-growth-qa.cjs && KISLA_QA_OUT=visual-review/kisla-growth node --import tsx tools/kisla-growth-qa.cjs ;;

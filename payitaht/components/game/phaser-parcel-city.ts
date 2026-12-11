@@ -27,9 +27,13 @@ export class ParcelCityScene extends CityScene {
   private entranceReview:Array<{id:BuildingId;plot:number;flip:boolean;points:ParcelPoint[]}>=[]
   private buildTarget:BuildingId|null=null
   private chosenPlot:number|null=null
+  private artAttempts=new Map<string,number>()
+  private artCooldown=new Set<string>()
+  private artTimers=new Set<Phaser.Time.TimerEvent>()
+  private wallArtReady(){return Object.keys(CITY_WALL_ART).every(key=>this.textures.exists(key))}
   preload(){
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
-    for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
+    if(this.state.buildings.surlar>0)for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
     this.load.image('parcel-citizen',asset('/images/game/ui/people/citizen-figure.webp'))
     this.load.image('parcel-logger',asset('/images/game/ui/production/lumberjack.webp'))
     this.load.image('parcel-trader',asset('/images/game/ui/commerce/shopkeeper.webp'))
@@ -54,12 +58,46 @@ export class ParcelCityScene extends CityScene {
     const name=parcelBuildingName(id,this.state.placement[id])
     const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const {key,src}=cityBuildingArt(name,level,facing,cityArtSize())
-    if(this.textures.exists(key)||this.loadingBuildingTextures.has(key))return
+    this.queueCityArt(key,src)
+  }
+  private queueCityArt(key:string,src:string){
+    const attempts=this.artAttempts.get(key)??0
+    if(this.textures.exists(key)||this.loadingBuildingTextures.has(key)||this.artCooldown.has(key)||attempts>=2)return
+    this.artAttempts.set(key,attempts+1)
     this.loadingBuildingTextures.add(key)
-    this.load.image(key,src)
-    this.load.once(`filecomplete-image-${key}`,()=>this.loadingBuildingTextures.delete(key))
-    this.load.once(Phaser.Loader.Events.COMPLETE,()=>{if(this.built){this.signature='';this.redraw()}})
-    if(!this.load.isLoading())this.load.start()
+    const file=new Phaser.Loader.FileTypes.ImageFile(this.load,key,src,{responseType:'blob',timeout:8000})
+    // Phaser normally retries network failures immediately. The scene owns
+    // the one delayed retry, so a failed optional image has a known limit.
+    file.retryAttempts=0
+    this.load.addFile(file)
+  }
+  private afterArtDelay(delay:number,run:()=>void){
+    const timer=this.time.delayedCall(delay,()=>{
+      this.artTimers.delete(timer)
+      if(this.built)run()
+    })
+    this.artTimers.add(timer)
+  }
+  private finishCityArt=()=>{
+    const retry:string[]=[]
+    for(const key of this.loadingBuildingTextures){
+      if(this.textures.exists(key))this.artAttempts.delete(key)
+      else if((this.artAttempts.get(key)??0)<2){this.artCooldown.add(key);retry.push(key)}
+    }
+    // COMPLETE includes failed files; FILE_COMPLETE does not. A failed
+    // decoration must not keep city readiness or navigation hostage.
+    this.loadingBuildingTextures.clear()
+    if(!this.built)return
+    this.afterArtDelay(0,()=>this.redraw())
+    if(retry.length)this.afterArtDelay(1000,()=>{
+      for(const key of retry)this.artCooldown.delete(key)
+      this.redraw()
+    })
+  }
+  private startCityArt(){
+    if(this.load.isLoading()||!this.loadingBuildingTextures.size)return
+    this.load.once(Phaser.Loader.Events.COMPLETE,this.finishCityArt)
+    this.load.start()
   }
   create(){
     this.cameras.main.setBackgroundColor('#969b60')
@@ -86,6 +124,9 @@ export class ParcelCityScene extends CityScene {
     }
     const cleanup=()=>{
       this.built=false
+      this.load.off(Phaser.Loader.Events.COMPLETE,this.finishCityArt)
+      for(const timer of this.artTimers)timer.remove()
+      this.artTimers.clear();this.loadingBuildingTextures.clear();this.artCooldown.clear();this.artAttempts.clear()
       this.life?.destroy()
       this.clearWallTextures();this.clearEntranceTextures()
       const target=Phaser.GameObjects.Graphics.TargetCamera
@@ -184,6 +225,7 @@ export class ParcelCityScene extends CityScene {
       if(this.moving&&eligible.has(p.index))this.parcelFrame(p,p.index===this.movePlot?0x85c46f:0xe8ce93)
     }
     this.drawParcelWalls();this.drawParcelSiege()
+    this.startCityArt()
     this.life?.sync(this.state,this.siege,this.lifeFleet)
     this.markReady()
   }
@@ -217,7 +259,16 @@ export class ParcelCityScene extends CityScene {
     const level=this.state.buildings[id],facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const variant=parcelBuildingName(id,p.index)
     const key=level>0?cityBuildingTextureKey(variant,level,facing):'b_site'
-    if(!this.textures.exists(key)){if(level>0)this.ensureBuildingTexture(id,level);return}
+    if(!this.textures.exists(key)){
+      if(level>0)this.ensureBuildingTexture(id,level)
+      const hit=this.parcelHit(p).setDepth(p.center.y+2)
+      hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{
+        if(isTap(pointer)&&!this.moving&&!this.buildTarget&&!this.pinchStart)this.events$.onBuilding(id)
+      })
+      this.pieces.push(hit)
+      if(this.showLabels||active)this.pieces.push(this.makePaintedLabel(p.center.x,p.center.y+18,level,BUILDINGS[id].name,1e6+p.center.y))
+      return
+    }
     const source=this.textures.get(key).getSourceImage() as HTMLImageElement,size:ArtSize=level>0?cityArtSize():'full'
     const name=level>0?(facing==='straight'?variant+'-duz':variant):'__site',flip=facing?facing==='right':this.state.flips.includes(id)
     const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
@@ -406,9 +457,11 @@ export class ParcelCityScene extends CityScene {
     const level=this.state.buildings.surlar
     const {spans,gates}=CITY_WALL_PLAN,north=gates[0]
     const stage=wallGrowth(level),{height}=stage
-    const visibleTowers=level>0?wallGrowthTowers(stage):[]
-    if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.wallReview=JSON.stringify({level,stage:level>0?stage.level:0,towers:visibleTowers.length,gate:north.center})
-    if(level>0){
+    const rendered=level>0&&this.wallArtReady()
+    if(level>0&&!rendered)for(const [key,path] of Object.entries(CITY_WALL_ART))this.queueCityArt(key,asset(path))
+    const visibleTowers=rendered?wallGrowthTowers(stage):[]
+    if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.wallReview=JSON.stringify({level,stage:rendered?stage.level:0,towers:visibleTowers.length,gate:north.center})
+    if(rendered){
       for(const span of spans)this.drawParcelWallSpan(span,stage)
       for(const point of visibleTowers)this.drawParcelWallTower(point.x,point.y,height)
       for(const gate of gates){
@@ -423,19 +476,19 @@ export class ParcelCityScene extends CityScene {
       }
       if(this.showLabels)this.pieces.push(this.makePaintedLabel(north.center.x,north.center.y-height-48,level,BUILDINGS.surlar.name,1e6))
     }else{
-      // Before construction, only the northern foundation is marked; no ghost wall.
+      // Keep the northern foundation usable before construction or while its art is unavailable.
       const site=this.add.graphics().setDepth(north.center.y)
       site.fillStyle(0x765538,.72).fillEllipse(north.center.x,north.center.y+3,95,20)
       site.fillStyle(0xc1ad84,1).fillRect(north.center.x-26,north.center.y-18,23,19)
       site.fillStyle(0xe0cfac,1).fillRect(north.center.x+8,north.center.y-23,27,24)
       this.pieces.push(site)
     }
-    if(level===0){
+    if(!rendered){
       const gate=north
       const hit=this.add.rectangle(gate.center.x,gate.center.y-height*.55,132,height+80,0xffffff,0)
         .setInteractive({useHandCursor:true}).setDepth(gate.center.y+8)
       hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{
-        if(isTap(pointer)&&!this.moving&&!this.buildTarget)this.events$.onBuilding('surlar')
+        if(isTap(pointer)&&!this.moving&&!this.buildTarget&&!this.pinchStart)this.events$.onBuilding('surlar')
       })
       this.pieces.push(hit)
     }
