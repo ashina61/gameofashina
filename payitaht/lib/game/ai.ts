@@ -17,6 +17,8 @@
  */
 import { GOOD_NAMES, LUXURY_IDS, logEvent, type Good } from './engine'
 import { activeCity, advanceEmpire, type Empire } from './empire'
+import { usesStandardPace } from './core/standard-pace'
+import { OFFER_PROFILES, preferredOfferGood } from './rivals/offer-profile'
 import { idleMerchants, shipCargo } from './expeditions'
 import { ISLANDS } from './islands'
 import { pactHour } from './pact'
@@ -206,6 +208,7 @@ function draft(empire: Empire, r: Rival, at: number, s: number): Proposal | null
   const rel = st.relation
   const L = rivalLevel(empire, r, at)
   const x = roll(`pk-${r.id}-${s}`)
+  const profile = usesStandardPace(g) ? OFFER_PROFILES[r.style] : undefined
   const base = { id: `p-${r.id}-${s}`, rivalId: r.id, time: at, until: at + PROPOSAL_MS }
   // Güçlü savaşçı haraç ister.
   if (r.style === 'savasci' && rel < 0 && rivalScore(empire, r, at).military > playerScore(empire).military * 1.2 && x < 0.6) {
@@ -214,10 +217,10 @@ function draft(empire: Empire, r: Rival, at: number, s: number): Proposal | null
   }
   // İlişki yeterliyse anlaşma önerirler (kültür için müze yeri de gerekir).
   const museums = empire.cities.reduce((sum, c) => sum + c.game.buildings.muze, 0)
-  const treaty = (Object.keys(TREATIES) as TreatyId[]).find(t => !st.treaties.includes(t) && rel >= TREATIES[t].need + 5 &&
+  const treaty = (profile?.treaties ?? (Object.keys(TREATIES) as TreatyId[])).find(t => !st.treaties.includes(t) && rel >= TREATIES[t].need + 5 &&
     (t !== 'kultur' || (museums > culturalTreaties(empire) && empire.cities.some(c => c.game.research.includes('kultur')))))
   if (treaty && x < 0.35) {
-    return { ...base, kind: 'anlasma', treaty, text: `${lead(recall(empire, r.id, 'minnet', at))}Aramızdaki dostluk bir mühre değer. ${TREATIES[treaty].name} imzalayalım: ${TREATIES[treaty].description} Elçilik masrafını biz üstleniyoruz.` }
+    return { ...base, kind: 'anlasma', treaty, text: `${lead(recall(empire, r.id, 'minnet', at))}${profile?.greeting ?? 'Aramızdaki dostluk bir mühre değer.'} ${TREATIES[treaty].name} imzalayalım: ${TREATIES[treaty].description} Elçilik masrafını biz üstleniyoruz.` }
   }
   // Dostlar hediye gönderir.
   if (rel >= 40 && x < 0.2) {
@@ -228,9 +231,9 @@ function draft(empire: Empire, r: Rival, at: number, s: number): Proposal | null
   const trade = st.treaties.includes('ticaret')
   const room = (good: Good) => stockOf(g, good)
   const plenty = TRADE_GOODS.filter(good => room(good) >= 400)
-  const buy = plenty.length > 0 && (r.style === 'savasci' || roll(`ps-${r.id}-${s}`) < 0.5)
+  const buy = plenty.length > 0 && (profile ? roll(`ps-${r.id}-${s}`) < profile.buyChance : r.style === 'savasci' || roll(`ps-${r.id}-${s}`) < 0.5)
   if (buy) {
-    const good = pick(plenty, `pb-${r.id}-${s}`)
+    const good = (profile && preferredOfferGood(r.style,plenty)) || pick(plenty, `pb-${r.id}-${s}`)
     const amount = round10(Math.min(room(good) * 0.35, 150 + L * 40))
     const price = FAIR_PRICE[good] * (1.25 + clamp(rel, 0, 100) / 400) * (trade ? 1.1 : 1)
     return { ...base, kind: 'alis', want: { good, amount }, give: { good: 'gold', amount: Math.round(amount * price) },
@@ -238,7 +241,7 @@ function draft(empire: Empire, r: Rival, at: number, s: number): Proposal | null
   }
   // Satış: en az bulunan lüks ya da yapı malı.
   const lacking = [...TRADE_GOODS].sort((a, b) => room(a) - room(b))
-  const good = lacking[Math.floor(roll(`pl-${r.id}-${s}`) * 2)]
+  const good = (profile && preferredOfferGood(r.style,lacking.slice(0,2))) || lacking[Math.floor(roll(`pl-${r.id}-${s}`) * 2)]
   const amount = round10((150 + L * 25) * (0.7 + roll(`pa-${r.id}-${s}`) * 0.6))
   const price = FAIR_PRICE[good] * (0.95 - clamp(rel, 0, 100) / 400) * (r.style === 'tuccar' ? 0.9 : 1) * (trade ? 0.9 : 1)
   return { ...base, kind: 'satis', give: { good, amount }, want: { good: 'gold', amount: Math.round(amount * price) },
