@@ -469,7 +469,8 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
       </aside> : expanding
         ? <ExpansionChip steps={expansion} onOpen={() => { openPanel('objectives'); setShowExpansion(true) }} onGo={goExpansion} />
         : foundingCity && <QuestChip game={game} placement={null} onCancelPlacement={() => setPlacement(null)}
-          onOpen={() => openPanel('objectives')} onGo={target} onClaim={id => act({ type: 'claim', id })} />)}
+          onOpen={() => openPanel('objectives')} onGo={target} onClaim={id => act({ type: 'claim', id })}
+          onExplore={() => { setAtlasOrigin(null); setViewIsland(null); setAgendaOpen(false); setResourcesOpen(false); setView('island') }} />)}
       {guided && !away && !moving && (!placement || placement.id === guided.building) && <GuideSpot step={guided} choosingPlot={!!placement && !selected} />}</> : <div className="game-loading"><img src={cityBuildingImage('divan', 8)} alt="" width={150} height={150} /><h1>Şehrin uyanıyor…</h1><p>Sahilhisar kapılarını açıyor.</p></div>}
     {game && selected && !buildingDetails && <BuildingPreview key={`${cityId}-${selected}`} game={game} id={selected}
       plot={placement?.plot ?? undefined} onClose={() => {

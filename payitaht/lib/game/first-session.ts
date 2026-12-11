@@ -1,4 +1,5 @@
 import { GUIDED_STEPS, OBJECTIVES, UNITS, UNIT_IDS, type BuildingId, type Game, type UnitId } from './engine'
+import { usesStandardPace } from './core/standard-pace'
 
 type Step = { title: string; action: string; building?: BuildingId; choosePlot?: boolean }
 
@@ -47,4 +48,12 @@ export function firstSessionLabels(step: NonNullable<ReturnType<typeof firstSess
     status: step.done ? 'Ödül hazır' : step.status ?? 'Sıradaki hedef',
     action: step.done ? 'Ödülü al' : step.job ? 'İncele' : step.action,
   }
+}
+
+/** A read-only alternative during the two introductory 1× construction jobs. */
+export function openingWaitReward(game: Game, step: ReturnType<typeof firstSessionStep>) {
+  if (!usesStandardPace(game) || !step || step.done || !step.job ||
+      (step.objective.id !== 'first-upgrade' && step.objective.id !== 'first-academy') ||
+      step.job.kind !== 'build' || step.job.start > game.updatedAt || step.job.end <= game.updatedAt) return null
+  return step.objective.reward
 }

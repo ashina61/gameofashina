@@ -59,3 +59,7 @@
   min-height: 44px;
   font-size: .875rem;
 }
+
+/* The first 1× countdown stays in the same chip; an island visit is optional. */
+.game-world .quest-chip.is-exploring-wait .quest-chip-go { min-height: 44px; }
+.game-world .quest-chip.is-exploring-wait .quest-pending-reward { color: #5a462d; font-weight: 600; }
