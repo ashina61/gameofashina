@@ -113,6 +113,25 @@ async function sample(page,label){
   return round
 }
 
+async function waitForCoveredCity(page){
+  // The island DOM can commit before the city pause effect runs. Confirm
+  // the actual GL draw counter settles, then start the four-second sample.
+  return page.evaluate(()=>new Promise((resolve,reject)=>{
+    let count=window.__cityBudget()[0]?.clears, stableSince=performance.now(), frame
+    const timeout=setTimeout(()=>{
+      cancelAnimationFrame(frame)
+      reject(new Error('Covered city did not settle within 8 seconds'))
+    },8000)
+    function step(){
+      const now=performance.now(), next=window.__cityBudget()[0]?.clears
+      if(next!==count){count=next;stableSince=now}
+      if(next!==undefined&&now-stableSince>=750){clearTimeout(timeout);resolve();return}
+      frame=requestAnimationFrame(step)
+    }
+    frame=requestAnimationFrame(step)
+  }))
+}
+
 async function session(browser,kind,index,late){
   const ctx=await browser.newContext({viewport:{width,height},isMobile:true,hasTouch:true,deviceScaleFactor:1,serviceWorkers:'block'})
   try{
@@ -133,6 +152,7 @@ async function session(browser,kind,index,late){
       await page.evaluate(()=>window.__payitahtQa.island())
       await page.locator('.island-view').waitFor()
       if(i===1){
+        await waitForCoveredCity(page)
         const hidden=await sample(page,`${kind}-${index}:island`)
         assert.equal(hidden.cityMainClears,0,'covered city should sleep')
         returns.push(hidden)
