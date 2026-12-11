@@ -1,4 +1,4 @@
-import { STANDARD, standardIslandSlots, standardBuildSeconds, standardTownUpgrade, usesStandardPace, type ProgressionPace } from './standard-pace'
+import { STANDARD, standardIslandSlots, standardBuildSeconds, standardPortLoading, standardTownUpgrade, usesStandardPace, type ProgressionPace } from './standard-pace'
 import { emptyShows, showContentment, showOn } from '../theatre'
 import { seasonContentment, tradeMul, woodMul } from '../events'
 import { GODS, blessing, emptyGods, godBuff } from '../gods'
@@ -155,7 +155,7 @@ export function cargoCapacity(g: Game) { return Math.round(g.army.nakliye * UNIT
 /** Ticaret limaninin ayni anda tasinmasina izin verdigi mal. Ticaret Yolları %30 artırır. */
 export function tradeCapacity(g: Game) { return Math.round(g.buildings.liman * 1200 * (g.research.includes('ticaret') ? 1.3 : 1) * (govIs(g, 'loncalar') ? 1.2 : 1) * tradeMul(g.updatedAt)) }
 /** Limanın dakikada yüklediği mal (nakliye süresine eklenir). */
-export function loadingSpeed(g: Game) { return Math.max(1, g.buildings.liman) * 300 * (g.research.includes('yabanci_kultur') ? 2 : 1) }
+export function loadingSpeed(g: Game) { return (usesStandardPace(g) ? standardPortLoading(g.buildings.liman) : Math.max(1, g.buildings.liman) * 300) * (g.research.includes('yabanci_kultur') ? 2 : 1) }
 
 /**
  * Isci dagitimini GECERLI hale getirir.

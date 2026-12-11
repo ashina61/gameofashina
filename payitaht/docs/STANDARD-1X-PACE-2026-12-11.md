@@ -81,3 +81,23 @@ güncel süresini ayrıca doğrula. Maliyet veya ekonomi uyumu ilan edilmedi.
 
 [ship-prices]: https://forum.ikariam.gameforge.com/forum/thread/111880-manual-custos-de-ouro-e-ou-ambrosia-dos-navios-de-transportes-3/
 [trade-port]: https://forum.ikariam.gameforge.com/forum/thread/97852-christmas-contest-2023/?postID=1173098
+
+### Liman ve oyuncunun kendi şehirleri arasında yük
+
+[Gameforge’un normal Liman örneğindeki][trade-port] 1–7 yapım ve yükleme
+satırları 1× denemesinde kullanılır. 8+ eğrisi, mesafeye dayalı deniz süresi,
+koloni erzağı ve eldeki 1× bonuslar Payitaht uyarlamasıdır. NPC pazarı ve
+daha önce açılmış seferler değiştirilmez. Haritacılık yalnız seyri kısaltır;
+yabancı kültür araştırması yüklemeye uygulanan mevcut çarpanını korur.
+Yeni 1× nakliyede yük ilk onayda ayrılır ve filo rezerve edilir; yükleme
+bitene kadar harita işareti iskelede kalır. Yüklemenin sonu ve varış
+kaydedilir, liman inşaatı bunları geriye dönük değiştirmez. Eski kayıt
+daha önceki nakliye hızını kullanır. Fazla dolu varış ambarı davranışı aynı.
+
+30 senaryoda (beş başlangıç, üç giriş düzeni, iki bütçe tercihi) oynamaya
+başlanan ilk iki koloni günleri, önceki 1× prototip aralığından çıkmadı:
+aktif 3–5 ve 5–7; üç giriş 4–5 ve 5–7; tek giriş 8 ve 10. İki erken
+başlangıçta aktif üçüncü koloninin ilk oynanabilir girişi 7→8. Aktif temel
+stratejinin zayıf tarihleri 18/29/24 olarak kalıyor; bu deney tek başına
+genel ekonomi dengesinin kabulü değildir. Ayrı iki ve üç şehirli
+nakliye kontrolleri zaman, yük, tek teslimat ve filo iadesi üzerine.

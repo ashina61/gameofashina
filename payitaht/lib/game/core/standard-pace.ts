@@ -61,11 +61,21 @@ export function standardTownUpgrade(currentLevel: number) {
 /** Shared time scale for Payitaht-only buildings, not an Ikariam fact table. */
 const SCALE: Partial<Record<BuildingId, number>> = {
   medrese: 1.65, saray: 1.20, valilik: 1.20, ambar: 0.72, depo: 0.88,
-  kereste: 0.67, konut: 0.7, carsi: 0.76, liman: 0.73, simyahane: 0.88,
+  kereste: 0.67, konut: 0.7, carsi: 0.76, simyahane: 0.88,
   kisla: 0.9, surlar: 1.08, tersane: 1.05,
+}
+// Gameforge normal-server example: level 1–7. Above 7 these are Payitaht extrapolations.
+const PORT_SECONDS = [120,1386,1821,2321,2895,3557,4318] as const
+const PORT_LOADING = [30,60,93,129,169,213,261] as const
+export function standardPortLoading(level: number) {
+  const i = Math.max(0, level - 1)
+  if (i < PORT_LOADING.length) return PORT_LOADING[i]
+  const more = i - (PORT_LOADING.length - 1)
+  return 261 + 48 * more + 2 * more * (more + 1)
 }
 export function standardBuildSeconds(id: BuildingId, currentLevel: number) {
   if (id === 'divan') return standardTownUpgrade(currentLevel).seconds
+  if (id === 'liman') return PORT_SECONDS[currentLevel] ?? Math.round(4318 * 1.20 ** (currentLevel - 6))
   if (id === 'saray' || id === 'valilik') {
     const first = [120, 360, 675, 1250, 2230]
     return first[currentLevel] ?? Math.round(2230 * 1.45 ** (currentLevel - 4))

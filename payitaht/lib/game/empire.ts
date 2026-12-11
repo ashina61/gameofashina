@@ -54,6 +54,8 @@ export function setCityEmblem(source: Empire, cityId: string, emblem: EmblemId, 
 export type Shipment = {
   id: string; from: string; to: string; resource: Cargo
   amount: number; eta: number
+  /** Only new 1× shipments store a fixed end of loading. */
+  loadedAt?: number
   /** Yükü taşıyan gemi sayısı (ortak ticaret filosundan). */
   ships?: number
 }
@@ -216,7 +218,8 @@ export function parseEmpire(source: string): Empire {
     if (!s || typeof s.id !== 'string' || s.id.length > 80 || !ids.has(s.from) || !ids.has(s.to) ||
         s.from === s.to || !CARGO_IDS.includes(s.resource) ||
         !Number.isInteger(s.amount) || s.amount <= 0 || s.amount > 100_000 ||
-        !finite(s.eta) || (s.ships !== undefined && (!Number.isInteger(s.ships) || s.ships < 0))) throw new Error('Nakliye kaydı okunamadı.')
+        !finite(s.eta) || (s.loadedAt !== undefined && (!Number.isSafeInteger(s.loadedAt) || s.loadedAt < 0 || s.loadedAt >= s.eta)) ||
+        (s.ships !== undefined && (!Number.isInteger(s.ships) || s.ships < 0))) throw new Error('Nakliye kaydı okunamadı.')
     return { ...s }
   })
   if (new Set(shipments.map(s => s.from)).size !== shipments.length ||
@@ -491,7 +494,7 @@ export function colonyVoyageDuration(empire: Empire, islandId: IslandId): number
   const distance = Math.hypot(from.x - to.x, from.y - to.y)
   const factor = travelFactor(capital.game) * (capital.game.research.includes('haritacilik') ? .85 : 1)
   const loading = nextColonyCost(empire).wood / loadingSpeed(capital.game)
-  return Math.round(Math.max(15, (12 + distance * 8 + loading) * factor) * 60_000)
+  return Math.round((loading + Math.max(15, (12 + distance * 8) * factor)) * 60_000)
 }
 function registerColony(empire: Empire, island: typeof ISLANDS[number], now: number, coastalSite: string | undefined, select: boolean) {
   const capital = capitalCity(empire)
@@ -595,12 +598,25 @@ export function shipmentReason(empire: Empire, to: string, resource: Cargo, amou
   if (amount > stock(from.game, resource)) return 'Bu kadar kaynak bulunmuyor.'
 }
 
-export function shipmentDuration(empire: Empire, to: string, amount: number): number {
+export function shipmentTiming(empire: Empire, to: string, amount: number, existingLegacyRoute = false) {
   const from = activeCity(empire), destination = empire.cities.find(city => city.id === to)
-  if (!destination) return 0
+  if (!destination) return { totalMs: 0, loadingMs: 0, sailingMs: 0 }
   const a = islandOf(from), b = islandOf(destination)
-  const minutes = 1 + Math.ceil(Math.hypot(a.x - b.x, a.y - b.y) / 4) + amount / loadingSpeed(from.game)
-  return Math.round(minutes * 60_000 * (from.game.research.includes('haritacilik') ? .85 : 1) * travelFactor(from.game))
+  const distance = Math.hypot(a.x - b.x, a.y - b.y)
+  const factor = (from.game.research.includes('haritacilik') ? .85 : 1) * travelFactor(from.game)
+  if (usesStandardPace(from.game) && !existingLegacyRoute) {
+    const loadingMs = Math.round(amount / loadingSpeed(from.game) * 60_000)
+    // Payitaht island distances, not a claim about Ikariam coordinates or ship speed.
+    const sailingMs = Math.round((6 + distance * 3) * 60_000 * factor)
+    return { totalMs: loadingMs + sailingMs, loadingMs, sailingMs }
+  }
+  // Preserve the old preview and route marker for existing loads without a saved loading end.
+  const acceleratedLoad = Math.max(1, from.game.buildings.liman) * 300 * (from.game.research.includes('yabanci_kultur') ? 2 : 1)
+  const totalMs = Math.round((1 + Math.ceil(distance / 4) + amount / acceleratedLoad) * 60_000 * factor)
+  return { totalMs, loadingMs: 0, sailingMs: totalMs }
+}
+export function shipmentDuration(empire: Empire, to: string, amount: number): number {
+  return shipmentTiming(empire, to, amount).totalMs
 }
 
 export function shipResources(source: Empire, to: string, resource: Cargo, amount: number, now: number):
@@ -611,9 +627,12 @@ export function shipResources(source: Empire, to: string, resource: Cargo, amoun
   const from = activeCity(empire), per = Math.max(1, shipCargo(from.game))
   addStock(from.game, resource, -amount)
   bump(empire, 'shipments')
+  const timing = shipmentTiming(empire, to, amount)
+  const startAt = timing.loadingMs > 0 ? Math.ceil(now) : now
   empire.shipments.push({
     id: `shipment-${from.id}-${now}`, from: from.id, to, resource, amount, ships: Math.ceil(amount / per),
-    eta: now + shipmentDuration(empire, to, amount),
+    eta: startAt + timing.totalMs,
+    ...(timing.loadingMs > 0 ? { loadedAt: startAt + timing.loadingMs } : {}),
   })
   return { empire }
 }

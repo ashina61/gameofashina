@@ -1,4 +1,4 @@
-import { shipmentDuration, type Empire } from './empire'
+import { shipmentTiming, type Empire } from './empire'
 import { ISLANDS, type IslandId } from './islands'
 import { targetIsland, targetName } from './expeditions'
 import { RIVALS, seaMinutes } from './rivals'
@@ -24,10 +24,12 @@ export function atlasActivities(empire: Empire, now: number): AtlasActivity[] {
   for (const shipment of empire.shipments) {
     const from = empire.cities.find(c => c.id === shipment.from), to = empire.cities.find(c => c.id === shipment.to)
     if (!from || !to || shipment.eta <= now) continue
-    const duration = shipmentDuration({ ...empire, activeCityId: from.id }, to.id, shipment.amount)
+    const duration = shipment.loadedAt !== undefined ? shipment.eta - shipment.loadedAt
+      : shipmentTiming({ ...empire, activeCityId: from.id }, to.id, shipment.amount, true).totalMs
+    const loading = shipment.loadedAt !== undefined && now < shipment.loadedAt
     result.push({ id: `cargo:${shipment.id}`, kind: 'cargo', cityId: from.id, from: from.islandId, to: to.islandId,
       progress: progress(shipment.eta - now, duration), eta: shipment.eta,
-      title: `${from.name} → ${to.name}`, detail: `${shipment.amount} ${({...RESOURCE_NAMES, ...LUXURY_NAMES})[shipment.resource]} · ${shipment.ships ?? 1} ticaret gemisi` })
+      title: `${from.name} → ${to.name}`, detail: `${loading ? 'Limanda yükleniyor · ' : ''}${shipment.amount} ${({...RESOURCE_NAMES, ...LUXURY_NAMES})[shipment.resource]} · ${shipment.ships ?? 1} ticaret gemisi` })
   }
   for (const delivery of empire.world?.deliveries ?? []) {
     const from = RIVALS.find(r => r.city === delivery.from), to = empire.cities.find(c => c.id === delivery.cityId)
