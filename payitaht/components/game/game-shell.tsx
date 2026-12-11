@@ -54,6 +54,7 @@ import { SovereignPage } from './sovereign-page'
 import { JournalPage, ChangelogPage } from './chronicle-pages'
 import { GodsPanel } from './gods-panel'
 import { ObjectivesPage } from './objectives-page'
+import { showProgress } from './progress-toast'
 
 import { asset } from '@/lib/asset'
 import { cityBuildingImage } from '@/lib/game/city-map/building-art-catalogue'
@@ -82,7 +83,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     }
     return panel ? map[panel] ?? undefined : undefined
   }
-  function runOp(op: Op, ok?: string) { const e = run(op); if (e) say.no(e); else if (ok) say.ok(ok) }
+  function runOp(op: Op, ok?: string) { const e = run(op); if (e) { say.no(e); return false } if (ok) say.ok(ok); return true }
   function openRival(id: string, envoy: EnvoyTab | null = null) {
     setBuildingReturn(null); setEnvoyTab(envoy); setPanel(null); setSelected(null); setPlot(null); setNpc(id)
   }
@@ -169,8 +170,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     completionRef.current = { cityId, levels: { ...game.buildings } }
     if (!completed.length) return
     const id = completed[0]
-    const lv = game.buildings[id]
-    say.ok(`${BUILDINGS[id].name} tamamlandı · Seviye ${lv}`, 'fanfare')
+    showProgress({ kind: 'build', id, level: game.buildings[id] })
   }, [game, empire])
   // V2 Faz 3.7 / 3.5: biten araştırmaya parşömen sesi, seferden dönen orduya davul yürüyüşü.
   const learnedRef = useRef<{ cityId: string; n: number } | null>(null)
@@ -346,6 +346,7 @@ export default function GameShell({ onTitle }: { onTitle?: () => void } = {}) {
     try {
       const error = importSave(await file.text())
       if (error) { say.no(error); return }
+      completionRef.current = null
       say.ok('Kayıt yedeği geri yüklendi.')
       setBuildingReturn(null); setPlacement(null); setPanel(null); setSelected(null); setPlot(null); setMoving(null); setMovePlot(null)
     } catch {
