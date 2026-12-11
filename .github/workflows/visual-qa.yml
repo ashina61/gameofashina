@@ -161,7 +161,7 @@ jobs:
             layout)   node --check tools/layout-qa.cjs && node tools/layout-qa.cjs && node tools/building-art-consistency-qa.cjs && node --import tsx tools/vizier-paths-qa.cjs ;;
             refund) node tools/refund-qa.cjs && node tools/market-reopen-qa.cjs ;;
             troops) node tools/troops-qa.cjs && node tools/combat-reopen-qa.cjs && node tools/training-reopen-qa.cjs && node tools/naval-retreat-qa.cjs ;;
-            cargo) node tools/cargo-qa.cjs ;;
+            cargo) node tools/cargo-qa.cjs && node --import tsx tools/cargo-plan-qa.cjs ;;
             market) node tools/market-qa.cjs && node --import tsx tools/exchange-qa.cjs && node tools/rival-delivery-qa.cjs ;;
             decisions) node tools/decision-clarity-qa.cjs && DESIGN_PHASE=release node tools/mobile-design-audit.cjs && node tools/backup-reopen-qa.cjs ;;
             heraldry) node --check tools/heraldry-qa.cjs && node tools/heraldry-qa.cjs ;;
