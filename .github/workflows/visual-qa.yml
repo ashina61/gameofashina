@@ -152,6 +152,7 @@ jobs:
               mkdir -p visual-review/standard-pace
               FIRST_SESSION_SCREENSHOT=visual-review/standard-pace/first-colony.png node tools/standard-first-session-qa.cjs &&
               ENTRY_NEXT_SCREENSHOT=visual-review/standard-pace/first-medrese-hourly.png node tools/standard-entry-ten-qa.cjs &&
+              DAILY_SCREENSHOT=visual-review/standard-pace/daily-goals.png WEEKLY_SCREENSHOT=visual-review/standard-pace/pact-goals.png node --import tsx tools/objective-variety-qa.cjs &&
               STANDARD_FOREST_TIMER=1 FOREST_TIMER_SCREENSHOT=visual-review/standard-pace/forest.png node --import tsx tools/standard-pace-qa.cjs &&
               VOYAGE_SCREENSHOT=visual-review/standard-pace/voyage.png node --import tsx tools/standard-colony-qa.cjs &&
               node --import tsx tools/standard-palace-qa.cjs &&
