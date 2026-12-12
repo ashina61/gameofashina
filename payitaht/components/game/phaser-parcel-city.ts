@@ -481,6 +481,23 @@ export class ParcelCityScene extends CityScene {
       shape([nearB,farB,topFar,topB],'#796649')
       shape([topA,topB,topFar,at(u,.52,toothHeight)],'#ccba92')
     }
+    // Break up the ruler-straight contact with the hillside. Seed from the
+    // ground coordinates so grass and scree stay put through wall upgrades.
+    let seed=Math.round(a.x*997+a.y*31)
+    const noise=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
+    for(let t=10;t<length-9;t+=12+noise()*29){
+      const x=a.x+dx*t/length,y=a.y+dy*t/length+1
+      const tuft=noise()>.36
+      ctx.fillStyle='rgba(47,37,12,.32)'
+      ctx.beginPath();ctx.ellipse(x+2,y+2,9,3,0,0,Math.PI*2);ctx.fill()
+      for(let n=0;n<12;n++){
+        const px=x+noise()*14-7,py=y+noise()*5-2
+        const h=tuft?3+noise()*8:2+noise()*3
+        const lean=noise()*8-4
+        const tone=tuft?['#464720','#717029','#a49842']:['#675038','#907957','#bc9f72']
+        shape([{x:px-2,y:py},{x:px+lean,y:py-h},{x:px+2,y:py}],tone[n%3])
+      }
+    }
     texture.refresh()
     this.wallTap(this.add.image(left,top,key).setOrigin(0).setDisplaySize(width,canvasHeight).setDepth(wallSpanDepth(span)))
   }
@@ -509,7 +526,7 @@ export class ParcelCityScene extends CityScene {
       // One low ground shadow ties adjacent spans to the hillside.
       const footing=this.add.graphics().setDepth(-810)
       for(const w of [32,22]){
-        footing.lineStyle(w,0x382813,w===32?.18:.29)
+        footing.lineStyle(w,0x382813,w===32 ? .18 : .29)
         for(const span of spans)footing.lineBetween(span.start.x+4,span.start.y+1,span.end.x+4,span.end.y+1)
       }
       this.pieces.push(footing)

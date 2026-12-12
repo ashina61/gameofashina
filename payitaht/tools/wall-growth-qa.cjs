@@ -4,7 +4,8 @@ const { chromium } = require('playwright')
 const { initialEmpire } = require('../lib/game/empire.ts')
 const { OBJECTIVES } = require('../lib/game/engine.ts')
 const { SAVE_KEY, qaOrigin, seedSave, skipGuide, enterGame } = require('./lib/qa.cjs')
-const cases = [[360,1,0,6],[360,5,1,10],[390,10,5,14],[390,15,10,17],[430,20,15,20]]
+const { WALL_GROWTH } = require("../lib/game/city-map/parcel-wall-ring.ts")
+const cases = WALL_GROWTH.map(({level,towerCount},i)=>[ [360,360,390,390,430][i],level,WALL_GROWTH[i-1]?.level??0,towerCount ])
 async function run(){
   const browser=await chromium.launch({headless:true,executablePath:process.env.QA_CHROME_PATH,args:['--no-sandbox','--enable-unsafe-swiftshader']})
   try{
@@ -30,6 +31,7 @@ async function run(){
         await page.waitForFunction(lv=>JSON.parse(document.documentElement.dataset.wallReview??'null')?.stage===lv,level)
         const after=await review()
         assert.equal(after.towers,towers)
+        assert.ok(after.towers>before.towers,"upgrade must add visible towers")
         assert.deepEqual(after.gate,before.gate)
         assert.equal(await page.evaluate(()=>document.querySelector('canvas')===window.__testCanvas),true)
         assert.deepEqual(errors,[])

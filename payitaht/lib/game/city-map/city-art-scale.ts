@@ -9,8 +9,8 @@ const streetWidths: Readonly<Record<string, number>> = {
 
 const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, number>>> = {
  muze: {1:155,5:181,10:207,15:225,20:236},
- carsi: {1:150,5:175,10:200,15:227,20:240},
- hamam: {1:145,5:169,10:194,15:216,20:229},
+ carsi: {1:172,5:192,10:200,15:227,20:240},
+ hamam: {1:156,5:179,10:194,15:216,20:229},
  ormanci: {1:142,5:161,10:179,15:193,20:210},
  mimar: {1:144,5:163,10:182,15:196,20:213},
  gozlukcu: {1:138,5:155,10:173,15:190,20:206},
@@ -24,15 +24,15 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  harita_arsivi: {1:147,5:170,10:181,15:193,20:206},
  siginak: {1:150,5:174,10:185,15:197,20:208},
  tekke: {1:148,5:177,10:193,15:205,20:218},
- mabet: {1:156,5:180,10:194,15:207,20:222},
+ mabet: {1:170,5:187,10:194,15:207,20:222},
  karagoz: {1:151,5:178,10:190,15:204,20:216},
  ambar: {1:211,5:217,10:225,15:229,20:232},
- divan: {1:252,5:256,10:260,15:264,20:270},
+ divan: {1:270,5:275,10:280,15:285,20:290},
  saray: {1:196,5:200,10:208,15:216,20:228},
  valilik: {1:212,5:222,10:230,15:239,20:247},
  // These outlines get larger in detail and mass, but not by flooding the lot.
- cami: {1:162,5:190,10:210,15:222,20:234},
- medrese: {1:200,5:208,10:216,15:224,20:232},
+ cami: {1:162,5:188,10:210,15:222,20:234},
+ medrese: {1:196,5:201,10:216,15:224,20:232},
  elcilik: {1:156,5:164,10:173,15:192,20:212},
  konut: {1:182,5:188,10:194,15:200,20:213},
  kahvehane: {1:164,5:174,10:184,15:194,20:204},
@@ -40,7 +40,7 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  tasci: {1:142,5:155,10:167,15:178,20:190},
  marangoz: {1:174,5:182,10:190,15:198,20:206},
  camci: {1:158,5:171,10:184,15:195,20:206},
- kisla: {1:174,5:188,10:204,15:208,20:230},
+ kisla: {1:174,5:188,10:191,15:192,20:230},
 }
 
 export function landArtSize(id: string, level: number, civicPlot: boolean){
