@@ -16,11 +16,11 @@ export const WALL_MASONRY = { width: 72, height: 24 }
 // All five silhouettes use the same surveyed ground path. Growth adds visible
 // masonry and bastions without shifting a gate, a road or the coastline.
 export const WALL_GROWTH = [
-  {level:1,height:34,towerCount:6,merlonStep:0,merlonWidth:0,walkTrim:false},
-  {level:5,height:40,towerCount:10,merlonStep:34,merlonWidth:10,walkTrim:false},
-  {level:10,height:46,towerCount:14,merlonStep:30,merlonWidth:12,walkTrim:false},
-  {level:15,height:52,towerCount:17,merlonStep:27,merlonWidth:12,walkTrim:true},
-  {level:20,height:58,towerCount:20,merlonStep:25,merlonWidth:14,walkTrim:true},
+  {level:1,height:34,towerCount:11,merlonStep:0,merlonWidth:0,walkTrim:false},
+  {level:5,height:40,towerCount:15,merlonStep:34,merlonWidth:10,walkTrim:false},
+  {level:10,height:46,towerCount:18,merlonStep:30,merlonWidth:12,walkTrim:false},
+  {level:15,height:52,towerCount:21,merlonStep:27,merlonWidth:12,walkTrim:true},
+  {level:20,height:58,towerCount:24,merlonStep:25,merlonWidth:14,walkTrim:true},
 ] as const
 export type WallGrowth = (typeof WALL_GROWTH)[number]
 export function wallGrowth(level:number):WallGrowth {
@@ -72,14 +72,16 @@ export function wallDistanceToSegment(point:ParcelPoint,a:ParcelPoint,b:ParcelPo
 // to those footings without tracing a wall across the waterfront.
 const westCliff = [195,725] as const
 const eastCliff = [1447,764] as const
+// One break per road or stream. The east approach meets the lower track,
+// not the dead end behind the orchard. Keep the high ridge in long sweeps.
 const landRuns = [
-  [westCliff,[190,701],[147,676],[131,635],[135,599],[119,549],[131,482],[142,444]],
-  [[153,393],[137,354],[175,300],[231,261],[252,227],[299,199],[365,157]],
-  [[428,141],[484,113],[534,118],[587,104],[641,108],[699,101],[752,109],[803,96],
-   [854,106],[910,103],[958,112],[1016,103],[1071,108],[1115,94]],
-  [[1221,112],[1273,149],[1331,172],[1385,208],[1435,261],[1466,300],[1492,354],[1489,419]],
-  [[1498,474],[1505,526],[1491,567],[1501,607]],
-  [[1505,659],[1483,708],[1456,745],eastCliff],
+  [westCliff,[169,693],[137,657],[120,593],[119,549],[129,490],[154,445]],
+  [[151,389],[133,349],[175,300],[231,261],[252,227],[299,199],[365,157]],
+  [[428,141],[486,118],[560,109],[630,108],[699,101],[784,102],
+   [864,109],[950,109],[1032,101],[1115,94]],
+  [[1221,112],[1273,149],[1331,172],[1385,208],[1435,261],[1466,311],
+   [1482,367],[1498,428],[1515,496],[1490,555],[1455,611]],
+  [[1491,680],[1483,708],[1456,745],eastCliff],
 ] as const
 
 const runs=landRuns.map(line=>line.map(worldPoint))
@@ -93,7 +95,7 @@ const gates=[
 
 function offsetFromWall(a:ParcelPoint,b:ParcelPoint){
   const length=distance(a,b)
-  return {x:(b.y-a.y)*17/length,y:(a.x-b.x)*10/length}
+  return {x:(b.y-a.y)*23/length,y:(a.x-b.x)*13/length}
 }
 
 function toSpans(line:ParcelPoint[]):WallSpan[]{
@@ -113,12 +115,16 @@ function toSpans(line:ParcelPoint[]):WallSpan[]{
 }
 
 const spans=runs.flatMap(toSpans)
-const towers=([
-  westCliff,[131,635],[119,549],[142,444],[153,393],[175,300],[252,227],
-  [534,118],[699,101],[854,106],[1016,103],
-  [1331,172],[1435,261],[1492,354],[1489,419],[1498,474],
-  [1491,567],[1501,607],[1505,659],eastCliff,
-] as const).map(worldPoint)
+// The first eight protect both cliff ends and all unarched openings.
+// Additional bastions are placed on actual joints of the same curtain.
+const towers = [
+  runs[0][0],last(4),last(0),runs[1][0],last(2),runs[3][0],last(3),runs[4][0],
+  runs[2][4],runs[1][4],runs[3][4],
+  runs[0][3],runs[2][2],runs[2][7],runs[3][7],
+  runs[1][2],runs[3][2],runs[3][9],
+  runs[0][2],runs[2][5],runs[4][1],
+  runs[0][5],runs[2][8],runs[3][5],
+]
 
 export const CITY_WALL_PLAN={
   gates,spans,towers,
@@ -126,7 +132,5 @@ export const CITY_WALL_PLAN={
 }
 
 
-// Endpoints and main bends first, then fill in the long curtains.
-const TOWER_ORDER=[0,3,4,13,17,19,1,6,11,16,2,8,10,15,5,9,18,7,12,14]
 export const wallGrowthTowers=(stage:WallGrowth):ParcelPoint[]=>
-  TOWER_ORDER.slice(0,stage.towerCount).map(index=>CITY_WALL_PLAN.towers[index])
+  CITY_WALL_PLAN.towers.slice(0,stage.towerCount)

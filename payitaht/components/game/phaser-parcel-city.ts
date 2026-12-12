@@ -16,6 +16,8 @@ import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import { lowMotion } from '@/lib/motion'
 import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
+import { quayLayout } from '@/lib/game/city-map/quays'
+import { paintQuay } from './city/quay'
 import { paintEntrancePath, pathBounds } from './city/entrance-path'
 
 /** Main game renderer. Engine plot IDs and saved placements never change. */
@@ -271,6 +273,22 @@ export class ParcelCityScene extends CityScene {
     hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{if(isTap(pointer)&&!this.moving&&!this.pinchStart)this.events$.onPlot(p.index)})
     this.pieces.push(hit)
   }
+  private drawQuay(p:CityParcel,outline:ParcelPoint[],yard:boolean,preview:boolean){
+    const layout=quayLayout(p,outline)
+    if(!layout)return
+    const {x,y,w,h}=pathBounds([...layout.walk,
+      {x:layout.anchor.x-120,y:layout.anchor.y-56},{x:layout.anchor.x+120,y:layout.berth.y+14}])
+    const key=`parcel-quay-${this.sys.settings.key}-${p.index}`
+    const texture=this.textures.createCanvas(key,w*2,h*2)
+    if(!texture)return
+    this.entranceTextureKeys.push(key)
+    texture.context.scale(2,2);texture.context.translate(-x,-y)
+    const tile=this.textures.get('parcel-terrain-1-1').getSourceImage() as HTMLImageElement
+    const stone=this.textures.get('parcel-wall-masonry').getSourceImage() as HTMLImageElement
+    paintQuay(texture.context,tile,stone,layout,yard)
+    texture.refresh()
+    this.pieces.push(this.add.image(x,y,key).setOrigin(0).setDisplaySize(w,h).setDepth(-840).setAlpha(preview ? .78 : 1))
+  }
   drawParcelBuilding(id:BuildingId,p:CityParcel,active:boolean,preview=false){
     const level=preview?1:this.state.buildings[id],facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const variant=parcelBuildingName(id,p.index)
@@ -281,6 +299,7 @@ export class ParcelCityScene extends CityScene {
     const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
     const f=cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
     if(f.width<=0||f.height<=0)return
+    if(level>0&&(id==='tersane'||id==='liman'))this.drawQuay(p,f.polygon,id==='tersane',preview)
     if(preview){
       // Render the real first stage, without registering a building, workers or a timer.
       const ghost=this.add.image(f.x,f.y,key).setDisplaySize(f.width,f.height).setFlipX(flip)
@@ -391,6 +410,16 @@ export class ParcelCityScene extends CityScene {
       ctx.closePath()
       if(fill){ctx.fillStyle=fill;ctx.fill()}
     }
+    // Cover the complete footprint even where the projected face becomes
+    // edge-on. The end return closes the vertical seam at each change of slope.
+    shape(corners,'#796745')
+    const near=a.y>b.y?[a,d]:[b,c]
+    const [u,v]=near
+    const endFace=[u,v,{x:v.x,y:v.y-height},{x:u.x,y:u.y-height}]
+    ctx.save();shape(endFace,'#917752');ctx.clip()
+    for(let y=Math.min(u.y,v.y)-height;y<Math.max(u.y,v.y);y+=20)
+      ctx.drawImage(stone,Math.min(u.x,v.x),y,50,20)
+    shape(endFace,'rgba(58,44,22,.28)');ctx.restore()
     ctx.save()
     ctx.translate(a.x,a.y)
     ctx.transform(dx/length,dy/length,0,1,0,0)
@@ -457,7 +486,7 @@ export class ParcelCityScene extends CityScene {
   }
   drawParcelWallTower(x:number,y:number,height:number){
     const source=this.textures.get('parcel-wall-tower').getSourceImage() as HTMLImageElement
-    const h=height*1.65
+    const h=height*1.72
     this.pieces.push(this.add.image(x+5,y+4,'parcel-contact-shade').setDisplaySize(h*1.42,h*.58).setDepth(y-1))
     this.wallTap(this.add.image(x,y+4,'parcel-wall-tower').setOrigin(.5,.96)
       .setDisplaySize(h*source.width/source.height,h).setDepth(wallTowerDepth({x,y},CITY_WALL_PLAN.spans)))
@@ -477,6 +506,13 @@ export class ParcelCityScene extends CityScene {
     const visibleTowers=level>0?wallGrowthTowers(stage):[]
     if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.wallReview=JSON.stringify({level,stage:level>0?stage.level:0,towers:visibleTowers.length,gate:north.center})
     if(level>0){
+      // One low ground shadow ties adjacent spans to the hillside.
+      const footing=this.add.graphics().setDepth(-810)
+      for(const w of [32,22]){
+        footing.lineStyle(w,0x382813,w===32?.18:.29)
+        for(const span of spans)footing.lineBetween(span.start.x+4,span.start.y+1,span.end.x+4,span.end.y+1)
+      }
+      this.pieces.push(footing)
       for(const span of spans)this.drawParcelWallSpan(span,stage)
       for(const point of visibleTowers)this.drawParcelWallTower(point.x,point.y,height)
       for(const gate of gates){

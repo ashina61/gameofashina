@@ -127,3 +127,18 @@ test('both seaward curtain returns end on painted bedrock, clear of open water',
     assert.ok(Array.from({length:56},(_,i)=>20+i*4).some(dy=>water(point.x,point.y+dy)),side+' tower no longer borders the coast')
   }
 })
+
+test('each gap is a named crossing with an arch or two permanent end towers',()=>{
+ const {spans,gates}=CITY_WALL_PLAN
+ const towers=wallGrowthTowers(wallGrowth(1))
+ const gaps=spans.flatMap((span,i)=>{
+   const next=spans[i+1]
+   return next&&distance(span.end,next.start)>1?[[span.end,next.start]]:[]
+ })
+ assert.equal(gaps.length,gates.length)
+ for(const [a,b] of gaps){
+   const gate=gates.find(g=>distance(g.left,a)<1&&distance(g.right,b)<1)
+   assert.ok(gate)
+   if(!gate.arch)for(const end of [a,b])assert.ok(towers.some(t=>distance(t,end)<1))
+ }
+})

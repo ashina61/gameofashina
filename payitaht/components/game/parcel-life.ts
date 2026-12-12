@@ -1,13 +1,14 @@
 import * as Phaser from 'phaser'
 import { cityLifePlan, EMPTY_LIFE_FLEET, sampleLifePath, type CityLifeFleet, type CityLifePlan, type LifePath, type LifeRole } from '@/lib/game/city-life-plan'
-import { harbourSailingRoute, parcelPlot, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
+import { quayLayout } from '@/lib/game/city-map/quays'
+import { parcelPlot, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
 import type { BuildingId, Game } from '@/lib/game/engine'
 import { PEACEFUL_CITY, type SiegeAppearance } from '@/lib/game/siege-appearance'
 import { liteMode, lowMotion, onLiteChange, onMotionChange } from '@/lib/motion'
 
 export type LifeFrame={left:number;top:number;width:number;height:number;flip:boolean;depth:number;outline:ParcelPoint[]}
 type Actor={body:Phaser.GameObjects.Container;figure:Phaser.GameObjects.Image;cargo?:Phaser.GameObjects.Image;id:string;role:LifeRole|'drill';path:LifePath;distance:number;speed:number;depth?:number}
-type Boat={image:Phaser.GameObjects.Image;id:string;x:number;y:number}
+type Boat={shadow:Phaser.GameObjects.Ellipse;image:Phaser.GameObjects.Image;id:string;x:number;y:number}
 let ordinal=0
 
 /** Reconciles a small, non-interactive layer without rebuilding terrain, buildings or their taps. */
@@ -86,20 +87,22 @@ export class ParcelLifeLayer{
   for(const spec of plan.boats){
    const f=this.frame(spec.building),p=parcelPlot(spec.plot)
    if(!f||!p)continue
-   const width=spec.kind==='merchant'?72:80,texture=spec.kind==='merchant'?'parcel-ship-a':'parcel-ship-b'
+   const width=spec.kind==='merchant'?94:100,texture=spec.kind==='merchant'?'parcel-ship-a':'parcel-ship-b'
    const source=this.scene.textures.get(texture).getSourceImage() as HTMLImageElement
-   const route=harbourSailingRoute(p,f.outline,width*source.height/source.width)
-   if(!route)continue
+   const quay=quayLayout(p,f.outline)
+   if(!quay)continue
    wanted.add(spec.id)
    let boat=this.boats.get(spec.id)
    if(!boat){
-    const image=this.scene.add.image(route.start.x,route.start.y,texture).setDisplaySize(width,width*source.height/source.width)
-    boat={image,id:spec.id,x:route.start.x,y:route.start.y};this.boats.set(spec.id,boat)
+    const image=this.scene.add.image(quay.berth.x,quay.berth.y,texture).setDisplaySize(width,width*source.height/source.width)
+    const shadow=this.scene.add.ellipse(0,0,width*.86,13,0x073544,.43)
+    boat={image,shadow,id:spec.id,x:quay.berth.x,y:quay.berth.y};this.boats.set(spec.id,boat)
    }
-   boat.x=route.start.x;boat.y=route.start.y
-   boat.image.setFlipX(spec.plot===26)
+   boat.x=quay.berth.x;boat.y=quay.berth.y
+   boat.shadow.setPosition(boat.x,boat.y+width*.23).setAngle(quay.side*12).setDepth(boat.y-1)
+   boat.image.setFlipX(quay.side<0)
   }
-  for(const [id,boat] of this.boats)if(!wanted.has(id)){boat.image.destroy();this.boats.delete(id)}
+  for(const [id,boat] of this.boats)if(!wanted.has(id)){boat.image.destroy();boat.shadow.destroy();this.boats.delete(id)}
  }
  update(seconds:number){
   if(this.destroyed)return
@@ -132,7 +135,7 @@ export class ParcelLifeLayer{
   if(this.destroyed)return
   this.destroyed=true;this.offMotion();this.offLite();this.media.removeEventListener('change',this.refresh)
   for(const actor of this.actors.values())actor.body.destroy(true)
-  for(const boat of this.boats.values())boat.image.destroy()
+  for(const boat of this.boats.values()){boat.image.destroy();boat.shadow.destroy()}
   this.actors.clear();this.boats.clear()
   if(document.documentElement.dataset.cityLifeOwner===this.owner){delete document.documentElement.dataset.cityLifeOwner;delete document.documentElement.dataset.cityLifeReview}
  }
