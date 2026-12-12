@@ -15,6 +15,8 @@ import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import { lowMotion } from '@/lib/motion'
+import { TOPKAPI_GATES, TOPKAPI_PLOTS, TOPKAPI_WORLD, topkapiFrame, topkapiRoad } from '@/lib/game/city-map/topkapi-preview'
+
 import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
 import { paintEntrancePath, pathBounds } from './city/entrance-path'
 
@@ -24,12 +26,21 @@ export class ParcelCityScene extends CityScene {
   private lifeFleet:CityLifeFleet=EMPTY_LIFE_FLEET
   wallTextureKeys:string[]=[]
   private entranceTextureKeys:string[]=[]
-  private entranceReview:Array<{id:BuildingId;plot:number;flip:boolean;points:ParcelPoint[]}>=[]
+  private entranceReview:Array<{id:BuildingId|'lane';plot:number;flip:boolean;points:ParcelPoint[]}>=[]
   private buildTarget:BuildingId|null=null
   private chosenPlot:number|null=null
+  // The standard terrain remains the default, including on production builds.
+  private topkapi=false
+  private get plots(){return this.topkapi?TOPKAPI_PLOTS:PARCEL_PLOTS}
+  private plotAt(i:number|null|undefined){return this.topkapi?(i==null?undefined:TOPKAPI_PLOTS[i]):parcelPlot(i)}
+  private get mapWorld(){return this.topkapi?TOPKAPI_WORLD:PARCEL_WORLD}
   preload(){
+    this.topkapi=new URLSearchParams(window.location.search).get('topkapi')==='1'
+    if(this.topkapi)this.load.image('topkapi-city-terrain',asset('/images/game/city/topkapi/city.webp'))
+    else {
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
     for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
+    }
     this.load.image('parcel-citizen',asset('/images/game/ui/people/citizen-figure.webp'))
     this.load.image('parcel-logger',asset('/images/game/ui/production/lumberjack.webp'))
     this.load.image('parcel-trader',asset('/images/game/ui/commerce/shopkeeper.webp'))
@@ -42,7 +53,7 @@ export class ParcelCityScene extends CityScene {
     this.load.image('b_scaffold',asset('/images/game/buildings/scaffold.webp'))
     for(const id of BUILDING_IDS){
       const level=this.state.buildings[id]
-      if(level<=0||id==='surlar')continue
+      if(level<=0||id==='surlar'||(this.topkapi&&id==='divan'))continue
       const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
       const name=parcelBuildingName(id,this.state.placement[id])
       const art=cityBuildingArt(name,level,facing,cityArtSize())
@@ -50,7 +61,7 @@ export class ParcelCityScene extends CityScene {
     }
   }
   ensureBuildingTexture(id:BuildingId,level:number){
-    if(level<=0||id==='surlar')return
+    if(level<=0||id==='surlar'||(this.topkapi&&id==='divan'))return
     const name=parcelBuildingName(id,this.state.placement[id])
     const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const {key,src}=cityBuildingArt(name,level,facing,cityArtSize())
@@ -63,11 +74,12 @@ export class ParcelCityScene extends CityScene {
   }
   create(){
     this.cameras.main.setBackgroundColor('#969b60')
-    for(const tile of terrainTiles)this.add.image(tile.left,tile.top,`parcel-terrain-${tile.id}`).setOrigin(0).setDisplaySize(tile.width,tile.height).setDepth(-1000)
+    if(this.topkapi&&this.textures.exists('topkapi-city-terrain'))this.add.image(0,0,'topkapi-city-terrain').setOrigin(0).setDisplaySize(this.mapWorld.w,this.mapWorld.h).setDepth(-1000)
+    else for(const tile of terrainTiles)this.add.image(tile.left,tile.top,`parcel-terrain-${tile.id}`).setOrigin(0).setDisplaySize(tile.width,tile.height).setDepth(-1000)
     this.flagField=new FlagField(this);this.flagField.setLook(this.sceneBanner())
-    this.smoke=new SmokeField(this);this.sky=new SkyLayer(this,PARCEL_WORLD)
+    this.smoke=new SmokeField(this);this.sky=new SkyLayer(this,this.mapWorld)
     this.makeContactTexture()
-    this.life=new ParcelLifeLayer(this,id=>this.lifeFrame(id))
+    if(!this.topkapi)this.life=new ParcelLifeLayer(this,id=>this.lifeFrame(id))
     this.built=true;this.maxZoom=2.2;this.setupCamera();this.installCamera();this.redraw()
     // Fixture-only control makes maximum-zoom regressions reviewable in the
     // real scene without exposing extra controls to players.
@@ -95,15 +107,15 @@ export class ParcelCityScene extends CityScene {
     this.events.once('shutdown',cleanup);this.events.once('destroy',cleanup)
     this.events$.onReady?.()
   }
-  worldRect(){return PARCEL_WORLD}
-  townRect(){return {x:300,y:250,w:2600,h:1350}}
+  worldRect(){return this.mapWorld}
+  townRect(){if(this.topkapi)return {x:90,y:60,w:3060,h:1440};return {x:300,y:250,w:2600,h:1350}}
   townZoom(){
     const cam=this.cameras.main
-    return parcelCityZoom(cam.width,cam.height,PARCEL_WORLD,PARCEL_PLOTS[0].center.y)
+    return this.topkapi?Math.max(cam.width/this.mapWorld.w,cam.height/1550):parcelCityZoom(cam.width,cam.height,PARCEL_WORLD,PARCEL_PLOTS[0].center.y)
   }
   coverZoom(){
     const cam=this.cameras.main
-    return Math.max(cam.width/PARCEL_WORLD.w,cam.height/PARCEL_WORLD.h)
+    return Math.max(cam.width/this.mapWorld.w,cam.height/this.mapWorld.h)
   }
   cityViewport(){
     const canvas=this.game.canvas.getBoundingClientRect(),top=document.querySelector('.ika-top')?.getBoundingClientRect(),nav=document.querySelector('.ika-nav')?.getBoundingClientRect()
@@ -118,7 +130,7 @@ export class ParcelCityScene extends CityScene {
       const focus=measured?{x:cam.scrollX+cam.width/2,y:cam.scrollY+cam.height/2,zoom:cam.zoom}:null
       const v=this.cityViewport()
       cam.setViewport(v.x,v.y,v.width,v.height)
-      cam.setBounds(0,0,PARCEL_WORLD.w,PARCEL_WORLD.h)
+      cam.setBounds(0,0,this.mapWorld.w,this.mapWorld.h)
       this.minZoom=this.coverZoom();this.cityZoom=this.townZoom()
       if(focus){
         cam.setZoom(Phaser.Math.Clamp(focus.zoom,this.minZoom,this.maxZoom))
@@ -137,13 +149,13 @@ export class ParcelCityScene extends CityScene {
   centerInBand(x:number,y:number){this.cameras.main.centerOn(x,y)}
   setCityView(){
     this.cameras.main.setZoom(Phaser.Math.Clamp(this.cityZoom,this.minZoom,this.maxZoom))
-    const p=PARCEL_PLOTS[0]
-    this.centerInBand(p.center.x,p.center.y);this.velocity={x:0,y:0}
+    const p=this.plots[0]
+    this.centerInBand(p.center.x,p.center.y+(this.topkapi?285:0));this.velocity={x:0,y:0}
   }
-  setOverview(){this.cameras.main.setZoom(this.minZoom);this.centerInBand(PARCEL_WORLD.w/2,PARCEL_WORLD.h/2);this.velocity={x:0,y:0}}
+  setOverview(){this.cameras.main.setZoom(this.minZoom);this.centerInBand(this.mapWorld.w/2,this.mapWorld.h/2);this.velocity={x:0,y:0}}
   focusHarbour(){
-    const plots=[parcelPlot(this.state.placement.liman),parcelPlot(this.state.placement.tersane)].filter((p):p is CityParcel=>!!p)
-    const xs=(plots.length?plots:PARCEL_PLOTS.slice(25,28)).map(p=>p.center.x)
+    const plots=[this.plotAt(this.state.placement.liman),this.plotAt(this.state.placement.tersane)].filter((p):p is CityParcel=>!!p)
+    const xs=(plots.length?plots:this.plots.slice(25,28)).map(p=>p.center.x)
     this.cameras.main.setZoom(Math.max(this.minZoom,Math.min(this.maxZoom,this.scale.width/(Math.max(...xs)-Math.min(...xs)+660))))
     this.centerInBand((Math.min(...xs)+Math.max(...xs))/2,1570);this.velocity={x:0,y:0}
   }
@@ -164,7 +176,7 @@ export class ParcelCityScene extends CityScene {
   }
   updateMoveTarget(pointer:Phaser.Input.Pointer){
     const eligible=this.eligibleMovePlots(),point=this.cameras.main.getWorldPoint(pointer.x,pointer.y)
-    const p=PARCEL_PLOTS.filter(p=>eligible.has(p.index)).sort((a,b)=>Math.hypot(a.center.x-point.x,a.center.y-point.y)-Math.hypot(b.center.x-point.x,b.center.y-point.y))[0]
+    const p=this.plots.filter(p=>eligible.has(p.index)).sort((a,b)=>Math.hypot(a.center.x-point.x,a.center.y-point.y)-Math.hypot(b.center.x-point.x,b.center.y-point.y))[0]
     if(p&&p.index!==this.movePlot){this.movePlot=p.index;this.redraw();this.events$.onMovePlot(p.index)}
   }
   redraw(){
@@ -177,13 +189,14 @@ export class ParcelCityScene extends CityScene {
     for(const id of BUILDING_IDS){const at=id===this.moving&&this.movePlot!==null?this.movePlot:this.state.placement[id];if(at!=null&&id!=='surlar')occupied.set(at,id)}
     const running=activeJob(this.state)?.id,eligible=this.eligibleMovePlots()
     const buildPlots=this.buildTarget?new Set(freePlotsFor(this.state,this.buildTarget)):null
-    for(const p of PARCEL_PLOTS){
+    for(const p of this.plots){
       const id=occupied.get(p.index)
       if(id)this.drawParcelBuilding(id,p,running===id)
       else if(buildPlots?buildPlots.has(p.index):plotOpen(this.state,p.index))this.drawParcelEmpty(p)
       if(this.moving&&eligible.has(p.index))this.parcelFrame(p,p.index===this.movePlot?0x85c46f:0xe8ce93)
     }
-    this.drawParcelWalls();this.drawParcelSiege()
+    if(this.topkapi)this.drawTopkapiGates()
+    else {this.drawParcelWalls();this.drawParcelSiege()}
     this.life?.sync(this.state,this.siege,this.lifeFleet)
     this.markReady()
   }
@@ -202,11 +215,20 @@ export class ParcelCityScene extends CityScene {
     const water=p.slot.zone==='liman'
     const radius=active?30:25
     const {x,y}=p.center
+    if(this.topkapi){
+      if(!water){
+        this.drawTopkapiLane(p.index)
+        g.fillStyle(0xcaa56f,.48).fillPoints(p.polygon,true)
+      }
+      g.lineStyle(3,0x6e4c27).lineBetween(x,y,x,y-37)
+      g.fillStyle(water?0x22639c:0xa02d25,1).fillTriangle(x+1,y-36,x+26,y-30,x+1,y-23)
+    }else{
     g.fillStyle(water?0x234858:0x493921,active ? .94 : .72).fillCircle(x,y,radius)
     g.lineStyle(active?4:2,selected?0xa9d77c:0xecd49d,active ? 1 : .84).strokeCircle(x,y,radius)
     const arm=active?11:9
     g.lineStyle(active?4:3,0xffedc0,active ? 1 : .88)
       .lineBetween(x-arm,y,x+arm,y).lineBetween(x,y-arm,x,y+arm)
+    }
     this.pieces.push(g)
     if(active||this.placing)this.parcelFrame(p,selected?0xa9d77c:0xe8ce93)
     const hit=this.parcelHit(p).setDepth(p.center.y+2)
@@ -214,6 +236,15 @@ export class ParcelCityScene extends CityScene {
     this.pieces.push(hit)
   }
   drawParcelBuilding(id:BuildingId,p:CityParcel,active:boolean){
+    if(this.topkapi&&id==='divan'){
+      const hit=this.parcelHit(p).setDepth(p.center.y+2)
+      hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{if(isTap(pointer)&&!this.moving&&!this.buildTarget&&!this.pinchStart)this.events$.onBuilding(id)})
+      this.pieces.push(hit)
+      if(this.showLabels||active)this.pieces.push(this.makePaintedLabel(p.center.x,p.center.y+204,this.state.buildings[id],BUILDINGS[id].name,1e6))
+      const job=activeJob(this.state)
+      if(active&&job)this.pieces.push(this.makeTimer(p.center.x,p.center.y+249,job.start,job.end,1e6+1))
+      return
+    }
     const level=this.state.buildings[id],facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const variant=parcelBuildingName(id,p.index)
     const key=level>0?cityBuildingTextureKey(variant,level,facing):'b_site'
@@ -221,9 +252,10 @@ export class ParcelCityScene extends CityScene {
     const source=this.textures.get(key).getSourceImage() as HTMLImageElement,size:ArtSize=level>0?cityArtSize():'full'
     const name=level>0?(facing==='straight'?variant+'-duz':variant):'__site',flip=facing?facing==='right':this.state.flips.includes(id)
     const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
-    const f=cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
+    const f=this.topkapi?topkapiFrame(p,source.width,source.height,outline,flip):cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
     if(f.width<=0||f.height<=0)return
-    const route=cityEntranceRoute(id,p.index,level,flip,f)
+    if(this.topkapi)this.drawTopkapiLane(p.index,f.groundPolygon[2]&&{x:p.center.x,y:f.groundPolygon[2].y})
+    const route=this.topkapi?null:cityEntranceRoute(id,p.index,level,flip,f)
     if(route){
       const tile=this.textures.get('parcel-terrain-1-1').getSourceImage() as HTMLImageElement
       const {x,y,w,h}=pathBounds(route)
@@ -237,7 +269,7 @@ export class ParcelCityScene extends CityScene {
       }
       if(localStorage.getItem('payitaht-qa')==='1')this.entranceReview.push({id,plot:p.index,flip,points:route})
     }
-    if(p.index<25)this.drawContactShade(p,f.groundPolygon)
+    if(!this.topkapi&&p.index<25)this.drawContactShade(p,f.groundPolygon)
     const image=this.add.image(f.x,f.y,key).setDisplaySize(f.width,f.height).setFlipX(flip).setDepth(p.center.y+1)
     image.setData('parcelIndex',p.index).setData('parcelBuilding',id).setData('parcelOutline',f.polygon).setData('parcelGround',f.groundPolygon).setData('parcelFrame',f)
     this.pieces.push(image)
@@ -402,6 +434,27 @@ export class ParcelCityScene extends CityScene {
     for(const key of this.wallTextureKeys)this.textures.remove(key)
     this.wallTextureKeys=[]
   }
+  private drawTopkapiLane(index:number,from?:ParcelPoint){
+    const route=topkapiRoad(index,from)
+    if(!route)return
+    const g=this.add.graphics().setDepth(-850)
+    g.lineStyle(17,0x9e7953,.85).strokePoints(route)
+    g.lineStyle(12,0xe5c598,.96).strokePoints(route)
+    this.pieces.push(g)
+    if(localStorage.getItem('payitaht-qa')==='1')this.entranceReview.push({id:'lane',plot:index,flip:false,points:route})
+  }
+  private drawTopkapiGates(){
+    for(const gate of TOPKAPI_GATES){
+      const hit=this.add.rectangle(gate.x,gate.y-22,115,130,0xffffff,0).setInteractive({useHandCursor:true}).setDepth(gate.y+8)
+      hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{if(isTap(pointer)&&!this.moving&&!this.buildTarget&&!this.pinchStart)this.events$.onBuilding('surlar')})
+      this.pieces.push(hit)
+    }
+    const level=this.state.buildings.surlar,gate=TOPKAPI_GATES[0]
+    const job=activeJob(this.state)
+    if(this.showLabels)this.pieces.push(this.makePaintedLabel(gate.x,gate.y+13,level,BUILDINGS.surlar.name,1e6+4))
+    if(job?.id==='surlar')this.pieces.push(this.makeTimer(gate.x,gate.y+67,job.start,job.end,1e6+5))
+    if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.wallReview=JSON.stringify({level,gates:TOPKAPI_GATES})
+  }
   drawParcelWalls(){
     const level=this.state.buildings.surlar
     const {spans,gates}=CITY_WALL_PLAN,north=gates[0]
@@ -453,8 +506,8 @@ export class ParcelCityScene extends CityScene {
   }
   setRaidAlert(on:boolean){if(this.raidWanted===on)return;this.raidWanted=on;if(this.built)this.redraw()}
   fxSail(){
-    if(!this.built||lowMotion())return
-    const port=this.state.buildings.liman>0?parcelPlot(this.state.placement.liman):undefined
+    if(!this.built||this.topkapi||lowMotion())return
+    const port=this.state.buildings.liman>0?this.plotAt(this.state.placement.liman):undefined
     const outline=port?this.pieces.find(piece=>piece.getData('parcelBuilding')==='liman')?.getData('parcelOutline'):undefined
     const source=this.textures.get('parcel-ship-a').getSourceImage() as HTMLImageElement
     const width=HARBOUR_SHIP_WIDTH
@@ -468,7 +521,7 @@ export class ParcelCityScene extends CityScene {
       onUpdate:()=>ship.setDepth(ship.y),onComplete:()=>ship.destroy()})
     if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelDeparture=JSON.stringify(route)
   }
-  fxMarch(){if(!this.built||lowMotion())return;const road=CITY_ROADS[1];for(let i=0;i<5;i++){
+  fxMarch(){if(!this.built||this.topkapi||lowMotion())return;const road=CITY_ROADS[1];for(let i=0;i<5;i++){
     const figure=this.add.image(road[5].x-i*6,road[5].y,'parcel-citizen').setOrigin(.5,1).setDisplaySize(10,25).setDepth(road[5].y)
     this.tweens.chain({targets:figure,tweens:road.slice(0,5).reverse().map(p=>({x:p.x,y:p.y,duration:700+i*20})),onComplete:()=>figure.destroy()})
   }}
@@ -481,10 +534,10 @@ export class ParcelCityScene extends CityScene {
     this.game.events.once(Phaser.Core.Events.POST_RENDER,()=>{
       if(!this.built)return
       document.documentElement.dataset.cityReady=String(++this.readyCount)
-      document.documentElement.dataset.cityLayer='painted-town-v2'
+      document.documentElement.dataset.cityLayer=this.topkapi?'topkapi-preview':'painted-town-v2'
       if(localStorage.getItem('payitaht-qa')==='1'){const cam=this.cameras.main;document.documentElement.dataset.parcelCamera=JSON.stringify({x:cam.midPoint.x,y:cam.midPoint.y,zoom:cam.zoom})}
       if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.entranceReview=JSON.stringify(this.entranceReview)
-      if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelReview=JSON.stringify(this.pieces.filter(p=>p.getData('parcelBuilding')).map(p=>({id:p.getData('parcelBuilding'),index:p.getData('parcelIndex'),outline:p.getData('parcelOutline'),ground:p.getData('parcelGround'),boundary:cityBuildingVisualBoundary(p.getData('parcelBuilding'),PARCEL_PLOTS[p.getData('parcelIndex')])})))
+      if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.parcelReview=JSON.stringify(this.pieces.filter(p=>p.getData('parcelBuilding')).map(p=>({id:p.getData('parcelBuilding'),index:p.getData('parcelIndex'),outline:p.getData('parcelOutline'),ground:p.getData('parcelGround'),boundary:this.topkapi?this.plots[p.getData('parcelIndex')].polygon:cityBuildingVisualBoundary(p.getData('parcelBuilding'),PARCEL_PLOTS[p.getData('parcelIndex')])})))
     })
   }
 }
