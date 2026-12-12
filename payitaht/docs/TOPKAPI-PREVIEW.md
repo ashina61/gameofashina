@@ -8,3 +8,7 @@ Bu deneme varsayılan şehri değiştirmez. Oyunu `?topkapi=1` ile açıp başl�
 - Yeni sahnede eski koordinatlara bağlı ambiyans yaya/gemi animasyonları kapalı. Fiziksel cihaz ve yeni sahneye özel inşa animasyonu testi yapılmadı.
 
 Yerel kontrol: `pnpm dev`; `node --import tsx --test lib/game/city-map/topkapi-preview.test.ts`.
+
+## İlk bina seti
+
+Cami, Medrese ve Kışla şehir çizimleri yalnız Topkapı önizlemesindeki 1–4. seviyelerde seçilir. 5, 10, 15 ve 20. seviye görselleri ile yönetim paneli çizimleri şimdilik mevcut katalogdan gelir. Yapı özellikleri, kapladığı arsa sınıfı ve kayıt indeksi değişmez.

@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
 import { PARCEL_PLOTS } from './parcel-city'
-import { TOPKAPI_GATES, TOPKAPI_PLOTS, TOPKAPI_WORLD, topkapiRoad } from './topkapi-preview'
+import { TOPKAPI_GATES, TOPKAPI_PLOTS, TOPKAPI_WORLD, topkapiBuildingArt, topkapiRoad } from './topkapi-preview'
 
 test('Topkapı preview preserves all saved IDs and location classes',()=>{
  assert.equal(TOPKAPI_PLOTS.length,29)
@@ -23,4 +23,13 @@ test('all 24 land plots have a distinct lane contact and common dimensions',()=>
  assert.equal(topkapiRoad(0),null)
  assert.equal(topkapiRoad(25),null)
  assert.equal(topkapiRoad(28),null)
+})
+
+test('Ottoman assets change only the first appearance of the three selected buildings',()=>{
+ for(const id of ['cami','medrese','kisla']){
+  assert.equal(topkapiBuildingArt(id,0),null)
+  for(let level=1;level<5;level++)assert.equal(topkapiBuildingArt(id,level)?.key,`topkapi-bina-${id}-1`)
+  for(const level of [5,10,15,20])assert.equal(topkapiBuildingArt(id,level),null)
+ }
+ assert.equal(topkapiBuildingArt('hamam',1),null)
 })

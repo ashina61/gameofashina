@@ -15,7 +15,7 @@ import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import { lowMotion } from '@/lib/motion'
-import { TOPKAPI_GATES, TOPKAPI_PLOTS, TOPKAPI_WORLD, topkapiFrame, topkapiRoad } from '@/lib/game/city-map/topkapi-preview'
+import { TOPKAPI_GATES, TOPKAPI_PLOTS, TOPKAPI_WORLD, topkapiBuildingArt, topkapiFrame, topkapiRoad } from '@/lib/game/city-map/topkapi-preview'
 
 import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
 import { paintEntrancePath, pathBounds } from './city/entrance-path'
@@ -56,7 +56,8 @@ export class ParcelCityScene extends CityScene {
       if(level<=0||id==='surlar'||(this.topkapi&&id==='divan'))continue
       const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
       const name=parcelBuildingName(id,this.state.placement[id])
-      const art=cityBuildingArt(name,level,facing,cityArtSize())
+      const custom=this.topkapi?topkapiBuildingArt(id,level):null
+      const art=custom?{key:custom.key,src:asset(custom.path)}:cityBuildingArt(name,level,facing,cityArtSize())
       this.load.image(art.key,art.src)
     }
   }
@@ -64,7 +65,8 @@ export class ParcelCityScene extends CityScene {
     if(level<=0||id==='surlar'||(this.topkapi&&id==='divan'))return
     const name=parcelBuildingName(id,this.state.placement[id])
     const facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
-    const {key,src}=cityBuildingArt(name,level,facing,cityArtSize())
+    const custom=this.topkapi?topkapiBuildingArt(id,level):null
+    const {key,src}=custom?{key:custom.key,src:asset(custom.path)}:cityBuildingArt(name,level,facing,cityArtSize())
     if(this.textures.exists(key)||this.loadingBuildingTextures.has(key))return
     this.loadingBuildingTextures.add(key)
     this.load.image(key,src)
@@ -247,12 +249,13 @@ export class ParcelCityScene extends CityScene {
     }
     const level=this.state.buildings[id],facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const variant=parcelBuildingName(id,p.index)
-    const key=level>0?cityBuildingTextureKey(variant,level,facing):'b_site'
+    const custom=this.topkapi?topkapiBuildingArt(id,level):null
+    const key=level>0?(custom?.key??cityBuildingTextureKey(variant,level,facing)):'b_site'
     if(!this.textures.exists(key)){if(level>0)this.ensureBuildingTexture(id,level);return}
     const source=this.textures.get(key).getSourceImage() as HTMLImageElement,size:ArtSize=level>0?cityArtSize():'full'
     const name=level>0?(facing==='straight'?variant+'-duz':variant):'__site',flip=facing?facing==='right':this.state.flips.includes(id)
-    const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
-    const f=this.topkapi?topkapiFrame(p,source.width,source.height,outline,flip):cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
+    const outline=(!custom&&cityArtOutline(name,level,size))||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
+    const f=this.topkapi?topkapiFrame(p,source.width,source.height,outline,flip,!!custom&&id==='cami'):cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
     if(f.width<=0||f.height<=0)return
     if(this.topkapi)this.drawTopkapiLane(p.index,f.groundPolygon[2]&&{x:p.center.x,y:f.groundPolygon[2].y})
     const route=this.topkapi?null:cityEntranceRoute(id,p.index,level,flip,f)

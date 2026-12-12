@@ -34,14 +34,20 @@ export function topkapiRoad(index:number,from?:ParcelPoint):ParcelPoint[]|null{
  const start=from??{x:p.center.x+edge*dx,y:p.center.y+edge*dy}
  return [start,{x:start.x+(target.x-start.x)*.54,y:start.y+(target.y-start.y)*.50},target]
 }
-export function topkapiFrame(p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip:boolean){
+export function topkapiFrame(p:CityParcel,width:number,height:number,outline:ParcelPoint[],flip:boolean,highSilhouette=false){
  const pts=outline.map(q=>({x:(flip?1-q.x:q.x)*width,y:q.y*height}))
  const xs=pts.map(q=>q.x),ys=pts.map(q=>q.y)
  const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys)
- const s=Math.min((p.index<25?172:235)/Math.max(1,maxX-minX),(p.index<25?146:220)/Math.max(1,maxY-minY))
+ const s=Math.min((p.index<25?172:235)/Math.max(1,maxX-minX),(p.index<25?(highSilhouette?187:146):220)/Math.max(1,maxY-minY))
  const left=p.center.x-(minX+maxX)/2*s,top=p.center.y+p.height*.19-maxY*s
  const polygon=pts.map(q=>({x:left+q.x*s,y:top+q.y*s}))
  const bottom=top+maxY*s
  return {left,top,x:left+width*s/2,y:top+height*s/2,width:width*s,height:height*s,polygon,
   groundPolygon:[{x:p.center.x-32,y:bottom-16},{x:p.center.x+32,y:bottom-16},{x:p.center.x+30,y:bottom},{x:p.center.x-30,y:bottom}]}
+}
+
+// The first Ottoman art pass is deliberately limited to visual stage 1.
+export function topkapiBuildingArt(id:string,level:number):{key:string;path:string}|null{
+ if(level<1||level>=5||!['cami','medrese','kisla'].includes(id))return null
+ return {key:`topkapi-bina-${id}-1`,path:`/images/game/city/topkapi/${id}-1.webp`}
 }
