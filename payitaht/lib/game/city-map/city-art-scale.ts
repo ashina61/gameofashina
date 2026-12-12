@@ -31,7 +31,7 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  saray: {1:196,5:200,10:208,15:216,20:228},
  valilik: {1:212,5:222,10:230,15:239,20:247},
  // These outlines get larger in detail and mass, but not by flooding the lot.
- cami: {1:152,5:186,10:210,15:222,20:234},
+ cami: {1:162,5:190,10:210,15:222,20:234},
  medrese: {1:200,5:208,10:216,15:224,20:232},
  elcilik: {1:156,5:164,10:173,15:192,20:212},
  konut: {1:182,5:188,10:194,15:200,20:213},
@@ -40,7 +40,7 @@ const civicWidths: Readonly<Record<string, Record<BuildingVisualMilestone, numbe
  tasci: {1:142,5:155,10:167,15:178,20:190},
  marangoz: {1:174,5:182,10:190,15:198,20:206},
  camci: {1:158,5:171,10:184,15:195,20:206},
- kisla: {1:174,5:188,10:204,15:195,20:230},
+ kisla: {1:174,5:188,10:204,15:208,20:230},
 }
 
 export function landArtSize(id: string, level: number, civicPlot: boolean){

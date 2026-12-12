@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, type ReactNode } from 'react'
-import { Sun, Sunset, Moon, Flag, Move, Anchor, Landmark, Settings } from './ui-art'
+import { Sun, Sunset, Moon, Flag, Move, Anchor, Landmark, Settings, Ship, Castle, ChevronRight } from './ui-art'
 import { skyTint } from '@/lib/game/sky'
 import type { BannerLook } from '@/lib/game/banner'
 import { BUILDINGS, BUILDING_IDS, freePlotsFor, type Game, type BuildingId } from '@/lib/game/engine'
@@ -61,15 +61,24 @@ export function CityScene({ game, placing, buildTarget, chosenPlot, onBuilding, 
     {shortcuts}
 
     <div className="map-top-tools">
+      {buildTarget ? (chosenPlot === null && freePlotsFor(game, buildTarget).length > 1 &&
+        <button type="button" className="next-site" onClick={() => controls.current?.nextSite()}>
+          Sonraki arsa <ChevronRight size={18} />
+        </button>) : <>
       <button type="button" aria-label="Harita araçları" aria-expanded={toolsOpen} onClick={() => setToolsOpen(v => !v)}><Settings size={28} /></button>
       {toolsOpen && <>
       <button aria-label={labels ? t.city.labelsHide : t.city.labelsShow}
         onClick={() => setLabels(v => !v)} aria-pressed={labels}><Flag painted /></button>
       <button aria-label={t.city.harbour} title={t.city.harbour}
         onClick={() => controls.current?.focusHarbour()}><Anchor painted /></button>
+      <button aria-label="Tersaneye git" title="Tersaneye git"
+        onClick={() => controls.current?.focusHarbour('tersane')}><Ship painted /></button>
+      <button aria-label="Sur kapısına git" title="Sur kapısına git"
+        onClick={() => controls.current?.focusGate()}><Castle painted /></button>
       <button aria-label={t.city.recenter} title={t.city.recenter}
         onClick={() => controls.current?.recenter()}><Landmark painted /></button>
 
+      </>}
       </>}
     </div>
 

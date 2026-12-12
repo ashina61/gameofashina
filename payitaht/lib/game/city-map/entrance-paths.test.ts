@@ -102,7 +102,7 @@ test('surveyed doorstep spurs follow five visible stages, both directions and im
  }).flatMap(([plot, ids])=>ids.map(id=>[id,Number(plot)] as const))
  const fixedOrWaterfront=['divan','surlar','liman','tersane','korsan_kalesi'] as const
  for(const [id,plot] of finalLandApproaches) assert.ok(plotFits(plot,id as BuildingId))
- const allApproaches=[['konut',2],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches,...commerceApproaches,...finalLandApproaches] as const
+ const allApproaches=[['konut',2],['cami',3],['medrese',3],['kereste',4],['carsi',5],['ambar',8],['hamam',9],['kisla',11],['konut',5],['carsi',2],...sharedApproaches,...civicApproaches,...tradeApproaches,...westApproaches,...creekApproaches,...workshopApproaches,...productionApproaches,...artisanApproaches,...commerceApproaches,...finalLandApproaches] as const
  assert.deepEqual([...new Set([...allApproaches.map(([id])=>id),...fixedOrWaterfront])].sort(),Object.keys(BUILDINGS).sort())
  for(const [id,plot] of allApproaches){
   for(const level of [1,5,10,15,20])for(const size of ['sm','full'] as const){

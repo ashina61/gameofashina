@@ -58,7 +58,7 @@ const doors:Readonly<Record<string,Doors>>={
 const approaches:Readonly<Record<number,Approach>>={
  1:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','kahvehane', 'marangoz', 'tasci'],stepOutPx:14,joints:[{x:1932,y:647},{x:1935,y:698}]},
  2:{reviewedBuildings:['tekke','mabet','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','carsi','cami','muze','elcilik','kahvehane','marangoz','tasci'],joints:[{x:1380,y:672}]},
- 3:{reviewedBuildings:['medrese'],joints:[{x:1296,y:1116},{x:1246,y:1164}]},
+ 3:{reviewedBuildings:['medrese','cami'],joints:[{x:1296,y:1136},{x:1246,y:1164}]},
  4:{reviewedBuildings:['kereste'],stepOutPx:14,joints:[{x:2016,y:1125},{x:2080,y:1122}]},
  5:{reviewedBuildings:['tekke','karagoz','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','carsi','konut'],joints:[{x:1640,y:414}]},
  6:{reviewedBuildings:['tekke','karagoz','bagci','barutane','tophane','siginak','saray','valilik','ticaret_merkezi','depo','harita_arsivi','ormanci','gozlukcu','mimar','mahzen','simyahane','kara_pazar','camci','konut','medrese','kereste','carsi','kisla','muze','elcilik','marangoz','tasci'],stepOutPx:10,joints:[{x:1076,y:767},{x:1113,y:813}]},

@@ -21,7 +21,7 @@ import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
  */
 
 /** Arayuzun kameraya verebilecegi komutlar. */
-export type CityControls = { recenter: () => void; zoomBy: (factor: number) => void; focusHarbour: () => void }
+export type CityControls = { recenter: () => void; zoomBy: (factor: number) => void; focusHarbour: (id?: 'liman' | 'tersane') => void; focusGate: () => void; nextSite: () => void }
 
 type Props = {
   game: Game
@@ -107,7 +107,9 @@ export function CityCanvas({ game, fleet=EMPTY_LIFE_FLEET, showLabels, placing, 
       controls.current = {
         recenter: () => view.recenter(),
         zoomBy: (factor: number) => view.zoomBy(factor),
-        focusHarbour: () => view.focusHarbour(),
+        focusHarbour: id => view.focusHarbour(id),
+        focusGate: () => view.focusGate(),
+        nextSite: () => view.nextSite(),
       }
 
       instance = new Phaser.Game({

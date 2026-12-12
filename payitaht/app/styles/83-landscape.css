@@ -60,3 +60,43 @@
     & .barracks-unit-information { grid-column: 1 / -1; }
   }
 }
+
+.game-shell .map-top-tools button.next-site {
+  display: flex;
+  width: auto;
+  gap: 5px;
+  align-items: center;
+  padding: 0 13px;
+  border-radius: 22px;
+  border: 1px solid var(--c-gold-pale);
+  color: var(--c-cream);
+  background: var(--c-wood-dark);
+  font: 700 14px Georgia, serif;
+}
+@media (max-height: 650px) {
+  .game-shell .city-scene .map-top-tools {
+    flex-direction: row;
+    bottom: calc(var(--ika-nav) + 66px);
+    gap: 4px;
+  }
+}
+
+/* Only a pending site reserves camera space. Existing building cards stay modeless. */
+.game-shell.has-building-preview .building-inspector[data-site] {
+  left: 0;
+  bottom: var(--ika-nav);
+  transform: none;
+  animation: none;
+  width: 100%;
+  max-width: none;
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  .game-shell.has-building-preview .building-inspector[data-site] {
+    --site-side: right;
+    top: var(--ika-top);
+    left: auto;
+    right: 0;
+    width: min(42vw, 390px);
+    max-height: none;
+  }
+}

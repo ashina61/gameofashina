@@ -57,7 +57,7 @@ const coastMasonryPins:readonly ParcelPoint[]=[
 ]
 export const coastContactTarget=(p:CityParcel)=>coastMasonryPins[p.index-25]??p.center
 const seaportWidth:Record<string,number>={
- liman:175,'liman-duz':175,tersane:190,'tersane-duz':190,
+ liman:187,'liman-duz':187,tersane:206,'tersane-duz':206,
 }
 export const HARBOUR_SHIP_WIDTH=96
 /** Depart from the saved harbour's seaward edge, clear of its piers. */
@@ -212,11 +212,12 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
    if(support>0)scale=Math.min(scale,room/support)
   }
   let candidate=frame(scale,x,y)
-  if(isLand&&!buildingRoadClear(candidate.polygon)){
+  const clearance=isLand?contact.roadClearance:7
+  if((isLand||dock)&&!buildingRoadClear(candidate.polygon,clearance)){
    let lo=0,hi=scale
    for(let i=0;i<12;i++){
     const mid=(lo+hi)/2
-    if(buildingRoadClear(frame(mid,x,y).polygon))lo=mid
+    if(buildingRoadClear(frame(mid,x,y).polygon,clearance))lo=mid
     else hi=mid
    }
    scale=lo;candidate=frame(scale,x,y)
