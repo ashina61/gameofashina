@@ -9,7 +9,7 @@ import { PEACEFUL_CITY, siegeAppearanceKey, type SiegeAppearance } from '@/lib/g
 import { PARCEL_PLOTS, PARCEL_WORLD, parcelPlot, CITY_ROADS, parcelContainsPoint, buildingRoadClear, parcelArtFrame, cityBuildingArtFrame, parcelBuildingName, cityBuildingVisualBoundary, harbourSailingRoute, HARBOUR_SHIP_WIDTH, type CityParcel, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
 import { cityArtOutline, cityBuildingArt, cityBuildingTextureKey, CITY_WALL_ART } from '@/lib/game/city-map/building-art-catalogue'
 import { cityArtSize, isTap } from './city/shared'
-import { parcelCameraViewport, parcelCityZoom } from '@/lib/game/city-map/parcel-camera'
+import { parcelLabelFits, parcelCameraViewport, parcelCityZoom } from '@/lib/game/city-map/parcel-camera'
 import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallSpanDepth, wallTowerDepth, wallGrowth, wallGrowthTowers, type WallGrowth, type WallSpan } from '@/lib/game/city-map/parcel-wall-ring'
 import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
@@ -474,6 +474,15 @@ export class ParcelCityScene extends CityScene {
   }}
   update(time:number,delta:number){
     super.update(time,delta)
+    // Phaser refreshes worldView during preRender, after this update.
+    const cam=this.cameras.main
+    const midX=cam.width/2,midY=cam.height/2
+    for(const label of this.labelOf.values()){
+      const width=label.getData('labelWidth')*label.scaleX*cam.zoom
+      const x=(label.x-cam.scrollX-midX)*cam.zoom+midX+width/2
+      const y=(label.y-cam.scrollY-midY)*cam.zoom+midY
+      label.setVisible(parcelLabelFits(x,y,width+4,56*label.scaleY*cam.zoom+4,cam.width,cam.height))
+    }
     this.life?.update(Math.min(delta,100)/1000)
   }
   markReady(){

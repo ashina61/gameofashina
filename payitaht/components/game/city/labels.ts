@@ -14,17 +14,19 @@ export function headingFont(scene: CityScene) {
 /** Ikariam etiketi: kahverengi seviye dairesi + parşömen isim şeridi (vektör). */
 export function makePaintedLabel(scene: CityScene, x: number, y: number, level: number, name: string, depth: number) {
   const f = scene.headingFont()
+  // Keep glyph textures and the painted frame in the same coordinate space.
+  // fitHudItem already applies the screen pixel ratio and camera zoom.
   const nameText = scene.add.text(57, 0, name, { fontFamily: f.heading, fontSize: '28px', color: '#fff0c5', fontStyle: '700' })
-    .setOrigin(0, .5).setResolution(2)
+    .setOrigin(0, .5)
   const w = Math.round(57 + nameText.width + 18)
   const g = scene.add.graphics()
   g.fillStyle(0x251d13, .94).fillRoundedRect(0, -26, w, 52, 9)
   g.lineStyle(2, 0xd5b56d, 1).strokeRoundedRect(0, -26, w, 52, 9)
   g.fillStyle(0x6c421e, 1).fillRoundedRect(4, -22, 43, 44, 7)
   const lvl = scene.add.text(25, 0, String(level), { fontFamily: f.heading, fontSize: '28px', color: '#ffe4a2', fontStyle: '800' })
-    .setOrigin(.5, .5).setResolution(2)
+    .setOrigin(.5, .5)
   const c = scene.add.container(x, y, [g, nameText, lvl]).setData('labelWidth', w).setDepth(4e5 + depth / 1e4)
-  scene.hudItems.push({ c, width: w, height: 56, css: 28, max: 3 })
+  scene.hudItems.push({ c, width: w, height: 56, css: 26, max: 3 })
   scene.fitHudItem(scene.hudItems[scene.hudItems.length - 1])
   return c
 }
@@ -36,7 +38,7 @@ export function makeLevelBadge(scene: CityScene, x: number, y: number, level: nu
   g.fillStyle(0x5a3517, 1); g.fillCircle(60, 0, 56)
   g.lineStyle(7, 0xe2bd78, 1); g.strokeCircle(60, 0, 53)
   const t = scene.add.text(60, 2, String(level), { fontFamily: f.heading, fontSize: '58px', color: '#fbe9bb', fontStyle: '800' })
-    .setOrigin(0.5, 0.5).setResolution(2)
+    .setOrigin(0.5, 0.5)
   const c = scene.add.container(x, y, [g, t]).setDepth(4e5 + depth / 1e4)
   scene.hudItems.push({ c, width: 120, height: 120, css: 24, max: 4 }) // uzak görünümde de okunur
   scene.fitHudItem(scene.hudItems[scene.hudItems.length - 1])
@@ -65,7 +67,7 @@ export function makeTimer(scene: CityScene, x: number, y: number, start: number,
   frame.fillStyle(0xe2bd78, 1); frame.fillTriangle(430, -22, 414, 2, 446, 2); frame.fillRect(424, 0, 12, 16)
   const bar = scene.add.graphics()
   const text = scene.add.text(205, -2, '', { fontFamily: f.body, fontSize: '40px', color: '#2e1807', fontStyle: '800' })
-    .setOrigin(0.5, 0.5).setResolution(2)
+    .setOrigin(0.5, 0.5)
   const parts: Phaser.GameObjects.GameObject[] = [frame, bar, text]
   // Etiket ve sayaçlar gece örtüsünün (city-sky, 3e5) üstünde: karanlıkta da okunur.
   const c = scene.add.container(x, y, parts).setDepth(4e5 + depth / 1e4)

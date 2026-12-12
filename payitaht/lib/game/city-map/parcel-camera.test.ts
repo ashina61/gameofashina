@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { parcelCameraViewport, parcelCityZoom } from './parcel-camera'
+import { parcelCameraViewport, parcelCityZoom, parcelLabelFits } from './parcel-camera'
 import { PARCEL_WORLD, PARCEL_PLOTS } from './parcel-city'
 
 // Reproduce the camera's bounds clamp, then check what a player actually sees.
@@ -18,4 +18,10 @@ test('town hall and its complete parcel stay inside the measured HUD band on pho
     assert.ok(v.width/z>=1000,`${w}: adjacent parcels must remain visible`)
     assert.ok(v.width/z<=PARCEL_WORLD.w&&v.height/z<=PARCEL_WORLD.h)
   }
+})
+
+test('labels disappear at all four edges before any glyph is clipped',()=>{
+  const fits=(x:number,y:number)=>parcelLabelFits(x,y,100,26,844,300)
+  assert.ok(fits(50,13) && fits(794,287))
+  assert.ok(!fits(49,150) && !fits(795,150) && !fits(300,12) && !fits(300,288))
 })

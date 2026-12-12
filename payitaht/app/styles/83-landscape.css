@@ -1,0 +1,62 @@
+.sovereign-identity, .sovereign-record { display: contents; }
+
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 640px) {
+  .game-shell:has(.exact-hud:not(.resources-expanded)):not(:has(.ika-res-large)) {
+    --ika-top: calc(var(--sa-top) + 45px) !important;
+  }
+  .game-shell:has(.exact-hud) { --nav-compact-height: 45px; min-height: 0; }
+  .game-shell .exact-nav.compact-nav .ika-nav-item { flex-direction: row; gap: 7px; }
+  .game-shell .exact-nav.compact-nav .ika-nav-icon { margin: 0 !important; }
+  .game-shell .compact-nav .ika-badge { right: 6px; }
+  .game-shell .exact-hud:not(.resources-expanded):not(:has(.ika-res-large)) {
+    display: grid !important;
+    grid-template-columns: minmax(314px, 45%) minmax(0, 1fr);
+    align-items: start;
+    height: 45px !important;
+    & :is(.ika-ribbon,.ika-advisors,.ika-advisor,.ika-res,.ika-chip,.ika-stock-open) {
+      height: 44px !important;
+      min-height: 44px !important;
+    }
+    & .ika-advisor-ring { width: 28px !important; height: 28px !important; }
+    & .ika-res { grid-template-rows: 44px !important; }
+    & .ika-stock-open { padding: 1px 3px !important; grid-template-rows: 14px 24px; }
+    & .ika-city-name small { display: none !important; }
+    & .ika-city { display: flex !important; align-items: center; }
+    & .ika-city-name { min-width: 0; }
+  }
+  .game-shell.has-page .bp.bp-profile .sovereign-page {
+    display: grid;
+    grid-template-columns: minmax(0, min(39%, max(236px, calc((100dvh - 235px) * 1.8)))) minmax(0, 1fr);
+    align-items: start;
+  }
+  .game-shell.has-page .bp.bp-profile :is(.sovereign-identity,.sovereign-record) {
+    display: block;
+    min-width: 0;
+    container-type: inline-size;
+  }
+  .game-shell.has-page .bp.bp-profile .royal-edit { min-height: 44px; }
+  .game-shell.has-page .bp.bp-profile .royal-summary { min-height: 44px; }
+
+
+
+  .game-shell.has-page .bp:is(.bp-of-kisla,.bp-of-tersane,.bp-muster) {
+    & .barracks-roster > h2 { display: none; }
+    & .barracks-entry.is-selected {
+      display: grid;
+      grid-template-columns: minmax(125px, 21%) minmax(0, 1fr);
+      align-items: start;
+    }
+    & .barracks-entry.is-selected .barracks-unit-toggle {
+      display: flex; flex-direction: column; align-items: center; text-align: center;
+      padding: 8px 4px; gap: 4px;
+    }
+    & .barracks-training {
+      display: grid; grid-template-columns: minmax(215px, 1fr) minmax(0, 1fr);
+      gap: 5px 12px; align-items: start; padding: 6px 8px;
+    }
+    & .barracks-quantity { grid-row: 1 / 3; gap: 0; }
+    & .barracks-training > .fine-print { margin: 0; }
+    & .barracks-training > .unit-bottom { margin: 0; gap: 4px; }
+    & .barracks-unit-information { grid-column: 1 / -1; }
+  }
+}
