@@ -33,3 +33,14 @@ test('Divanhane never visibly shrinks on a milestone; stage 20 remains less than
   assert.ok(stages[4].w<=stages[0].w*1.08,JSON.stringify(stages))
  }
 })
+
+test('landmarks retain their visible width across upgrades on the neighbourhood reference plot',async()=>{
+ for(const id of ['cami','kisla','medrese','carsi','hamam','mabet']){
+  for(const format of ['sm','full'] as const){
+   const stages=await Promise.all(BUILDING_VISUAL_MILESTONES.map(level=>size(id,level,format,3)))
+   for(let i=1;i<stages.length;i++){
+    assert.ok(stages[i].w>=stages[i-1].w-1,`${id} ${format} L${BUILDING_VISUAL_MILESTONES[i]}: ${JSON.stringify(stages)}`)
+   }
+  }
+ }
+})

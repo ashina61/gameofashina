@@ -6,16 +6,18 @@ import { asset, type ArtSize } from '@/lib/asset'
 import { BUILDINGS, BUILDING_IDS, activeJob, freePlotsFor, plotOpen, type BuildingId, type Game } from '@/lib/game/engine'
 import { visualSignature } from '@/lib/game/city-render'
 import { PEACEFUL_CITY, siegeAppearanceKey, type SiegeAppearance } from '@/lib/game/siege-appearance'
-import { PARCEL_PLOTS, PARCEL_WORLD, parcelPlot, CITY_ROADS, parcelContainsPoint, buildingRoadClear, parcelArtFrame, cityBuildingArtFrame, parcelBuildingName, cityBuildingVisualBoundary, harbourSailingRoute, HARBOUR_SHIP_WIDTH, type CityParcel, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
+import { PARCEL_PLOTS, PARCEL_WORLD, parcelPlot, coastContactTarget, CITY_ROADS, parcelContainsPoint, buildingRoadClear, parcelArtFrame, cityBuildingArtFrame, parcelBuildingName, cityBuildingVisualBoundary, harbourSailingRoute, HARBOUR_SHIP_WIDTH, type CityParcel, type ParcelPoint } from '@/lib/game/city-map/parcel-city'
 import { cityArtOutline, cityBuildingArt, cityBuildingTextureKey, CITY_WALL_ART } from '@/lib/game/city-map/building-art-catalogue'
 import { cityArtSize, isTap } from './city/shared'
-import { parcelCameraViewport, parcelCityZoom } from '@/lib/game/city-map/parcel-camera'
+import { parcelLabelFits, parcelCameraViewport, parcelCityZoom } from '@/lib/game/city-map/parcel-camera'
 import { CITY_WALL_PLAN, WALL_MASONRY, wallMasonrySlices, wallSpanDepth, wallTowerDepth, wallGrowth, wallGrowthTowers, type WallGrowth, type WallSpan } from '@/lib/game/city-map/parcel-wall-ring'
 import terrainTiles from '@/lib/game/city-map/terrain-tiles.json'
 import { ParcelLifeLayer, type LifeFrame } from './parcel-life'
 import { EMPTY_LIFE_FLEET, type CityLifeFleet } from '@/lib/game/city-life-plan'
 import { lowMotion } from '@/lib/motion'
 import { cityEntranceRoute } from '@/lib/game/city-map/entrance-paths'
+import { quayLayout } from '@/lib/game/city-map/quays'
+import { paintQuay } from './city/quay'
 import { paintEntrancePath, pathBounds } from './city/entrance-path'
 
 /** Main game renderer. Engine plot IDs and saved placements never change. */
@@ -27,6 +29,9 @@ export class ParcelCityScene extends CityScene {
   private entranceReview:Array<{id:BuildingId;plot:number;flip:boolean;points:ParcelPoint[]}>=[]
   private buildTarget:BuildingId|null=null
   private chosenPlot:number|null=null
+  private previewPlot:number|null=null
+  private refreshViewport?:()=>void
+  private siteObserver?:ResizeObserver
   preload(){
     for(const tile of terrainTiles)this.load.image(`parcel-terrain-${tile.id}`,asset(tile.file))
     for(const [key,path] of Object.entries(CITY_WALL_ART))this.load.image(key,asset(path))
@@ -90,6 +95,7 @@ export class ParcelCityScene extends CityScene {
       this.clearWallTextures();this.clearEntranceTextures()
       const target=Phaser.GameObjects.Graphics.TargetCamera
       if(target.scene===this){target.destroy();Object.assign(Phaser.GameObjects.Graphics,{TargetCamera:new Phaser.Cameras.Scene2D.BaseCamera(0,0,0,0)})}
+      delete document.documentElement.dataset.previewSite
       delete document.documentElement.dataset.cityReady;delete document.documentElement.dataset.cityLayer;delete document.documentElement.dataset.parcelCamera;delete document.documentElement.dataset.entranceReview
     }
     this.events.once('shutdown',cleanup);this.events.once('destroy',cleanup)
@@ -108,8 +114,15 @@ export class ParcelCityScene extends CityScene {
   cityViewport(){
     const canvas=this.game.canvas.getBoundingClientRect(),top=document.querySelector('.ika-top')?.getBoundingClientRect(),nav=document.querySelector('.ika-nav')?.getBoundingClientRect()
     const scale=this.scale.height/Math.max(1,canvas.height)
-    return parcelCameraViewport(this.scale.width,this.scale.height,
+    const v=parcelCameraViewport(this.scale.width,this.scale.height,
       top?(top.bottom-canvas.top)*scale:undefined,nav?(nav.top-canvas.top)*scale:undefined)
+    const sheet=this.chosenPlot===null?null:document.querySelector<HTMLElement>('.building-inspector[data-site]')
+    if(sheet){
+      if(getComputedStyle(sheet).getPropertyValue('--site-side').trim()==='right'){
+        v.width=Math.max(1,v.width-sheet.offsetWidth*this.scale.width/Math.max(1,canvas.width))
+      }else v.height=Math.max(1,v.height-sheet.offsetHeight*scale)
+    }
+    return v
   }
   setupCamera(){
     const cam=this.cameras.main
@@ -120,19 +133,21 @@ export class ParcelCityScene extends CityScene {
       cam.setViewport(v.x,v.y,v.width,v.height)
       cam.setBounds(0,0,PARCEL_WORLD.w,PARCEL_WORLD.h)
       this.minZoom=this.coverZoom();this.cityZoom=this.townZoom()
-      if(focus){
+      if(this.chosenPlot!==null)this.showSite(this.chosenPlot)
+      else if(focus){
         cam.setZoom(Phaser.Math.Clamp(focus.zoom,this.minZoom,this.maxZoom))
         this.centerInBand(focus.x,focus.y);this.velocity={x:0,y:0}
       }else this.setCityView()
       measured=true;this.markReady()
     }
+    this.refreshViewport=layout
     layout()
     // Measure after React/HUD fonts settle as well as after orientation changes.
     this.time.delayedCall(0,layout)
     const observer=new ResizeObserver(()=>{if(this.built)layout()})
     for(const node of document.querySelectorAll('.ika-top,.ika-nav'))observer.observe(node)
     this.scale.on('resize',layout)
-    this.events.once('shutdown',()=>{observer.disconnect();this.scale.off('resize',layout)})
+    this.events.once('shutdown',()=>{observer.disconnect();this.siteObserver?.disconnect();this.refreshViewport=undefined;this.scale.off('resize',layout)})
   }
   centerInBand(x:number,y:number){this.cameras.main.centerOn(x,y)}
   setCityView(){
@@ -141,17 +156,57 @@ export class ParcelCityScene extends CityScene {
     this.centerInBand(p.center.x,p.center.y);this.velocity={x:0,y:0}
   }
   setOverview(){this.cameras.main.setZoom(this.minZoom);this.centerInBand(PARCEL_WORLD.w/2,PARCEL_WORLD.h/2);this.velocity={x:0,y:0}}
-  focusHarbour(){
-    const plots=[parcelPlot(this.state.placement.liman),parcelPlot(this.state.placement.tersane)].filter((p):p is CityParcel=>!!p)
-    const xs=(plots.length?plots:PARCEL_PLOTS.slice(25,28)).map(p=>p.center.x)
-    this.cameras.main.setZoom(Math.max(this.minZoom,Math.min(this.maxZoom,this.scale.width/(Math.max(...xs)-Math.min(...xs)+660))))
-    this.centerInBand((Math.min(...xs)+Math.max(...xs))/2,1570);this.velocity={x:0,y:0}
+  private focusSite(point:ParcelPoint){
+    const cam=this.cameras.main
+    // Keep the building and its approach above the quest strip, even on short screens.
+    const confirming=this.chosenPlot!==null
+    const zoom=Phaser.Math.Clamp(Math.min(cam.width/(confirming?460:560),cam.height/(confirming?330:460)),this.minZoom,this.maxZoom)
+    cam.setZoom(zoom)
+    this.centerInBand(point.x,point.y+(confirming?0:42))
+    this.velocity={x:0,y:0}
+  }
+  focusHarbour(id:'liman'|'tersane'='liman'){
+    if(!this.built)return
+    const plot=parcelPlot(this.state.placement[id]??freePlotsFor(this.state,id)[0]??(id==='liman'?25:26))
+    if(plot)this.focusSite(coastContactTarget(plot))
+  }
+  focusGate(){
+    if(this.built)this.focusSite(CITY_WALL_PLAN.gates[0].center)
+  }
+  private showSite(index:number){
+    const p=parcelPlot(index)
+    if(!p)return
+    this.previewPlot=index
+    this.focusSite(coastContactTarget(p))
+  }
+  nextSite(){
+    if(!this.built||!this.buildTarget||this.chosenPlot!==null)return
+    const slots=freePlotsFor(this.state,this.buildTarget)
+    if(!slots.length)return
+    const at=this.previewPlot===null?-1:slots.indexOf(this.previewPlot)
+    this.showSite(slots[(at+1)%slots.length])
+    this.redraw()
   }
   sync(game:Game,showLabels:boolean,placing:boolean,moving:BuildingId|null=null,movePlot:number|null=null,siege:SiegeAppearance=PEACEFUL_CITY,buildTarget:BuildingId|null=null,chosenPlot:number|null=null){
     this.state=game;this.showLabels=showLabels;this.placing=placing;this.moving=moving;this.movePlot=movePlot;this.siege=siege
-    if(this.built&&buildTarget&&!this.buildTarget)this.setCityView()
+    if(buildTarget!==this.buildTarget){
+      this.previewPlot=null
+      const first=buildTarget&&freePlotsFor(game,buildTarget)[0]
+      if(this.built&&first!=null)this.showSite(first)
+    }
+    const changedSite=chosenPlot!==this.chosenPlot
     this.buildTarget=buildTarget;this.chosenPlot=chosenPlot
     if(!this.built)return
+    if(changedSite){
+      this.siteObserver?.disconnect()
+      const sheet=document.querySelector('.building-inspector[data-site]')
+      if(chosenPlot!==null&&sheet&&this.refreshViewport){
+        this.siteObserver=new ResizeObserver(this.refreshViewport)
+        this.siteObserver.observe(sheet)
+      }
+      this.refreshViewport?.()
+      if(chosenPlot===null&&buildTarget&&this.previewPlot!==null)this.showSite(this.previewPlot)
+    }
     const next=`${visualSignature(game)}|${showLabels}|${placing}|${moving}|${movePlot}|${siegeAppearanceKey(siege)}|${buildTarget}|${chosenPlot}`
     if(next!==this.signature)this.redraw()
     this.life?.sync(game,siege,this.lifeFleet)
@@ -196,25 +251,46 @@ export class ParcelCityScene extends CityScene {
     return this.add.rectangle(p.center.x,p.center.y,p.width,p.height,0xffffff,0).setInteractive({hitArea:polygon,hitAreaCallback:Phaser.Geom.Polygon.Contains,useHandCursor:true})
   }
   drawParcelEmpty(p:CityParcel){
-    const g=this.add.graphics().setDepth(p.center.y)
     const active=this.buildTarget!==null
     const selected=p.index===this.chosenPlot
     const water=p.slot.zone==='liman'
+    const preview=active&&this.previewPlot===p.index
     const radius=active?30:25
     const {x,y}=p.center
-    g.fillStyle(water?0x234858:0x493921,active ? .94 : .72).fillCircle(x,y,radius)
-    g.lineStyle(active?4:2,selected?0xa9d77c:0xecd49d,active ? 1 : .84).strokeCircle(x,y,radius)
-    const arm=active?11:9
-    g.lineStyle(active?4:3,0xffedc0,active ? 1 : .88)
-      .lineBetween(x-arm,y,x+arm,y).lineBetween(x,y-arm,x,y+arm)
-    this.pieces.push(g)
-    if(active||this.placing)this.parcelFrame(p,selected?0xa9d77c:0xe8ce93)
+    if(preview&&this.buildTarget&&this.drawParcelBuilding(this.buildTarget,p,false,true)){
+      this.parcelFrame(p,0xa9d77c)
+    }else{
+      const g=this.add.graphics().setDepth(p.center.y)
+      g.fillStyle(water?0x234858:0x493921,active ? .94 : .72).fillCircle(x,y,radius)
+      g.lineStyle(active?4:2,selected?0xa9d77c:0xecd49d,active ? 1 : .84).strokeCircle(x,y,radius)
+      const arm=active?11:9
+      g.lineStyle(active?4:3,0xffedc0,active ? 1 : .88)
+        .lineBetween(x-arm,y,x+arm,y).lineBetween(x,y-arm,x,y+arm)
+      this.pieces.push(g)
+      if(active||this.placing)this.parcelFrame(p,selected?0xa9d77c:0xe8ce93)
+    }
     const hit=this.parcelHit(p).setDepth(p.center.y+2)
     hit.on('pointerup',(pointer:Phaser.Input.Pointer)=>{if(isTap(pointer)&&!this.moving&&!this.pinchStart)this.events$.onPlot(p.index)})
     this.pieces.push(hit)
   }
-  drawParcelBuilding(id:BuildingId,p:CityParcel,active:boolean){
-    const level=this.state.buildings[id],facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
+  private drawQuay(p:CityParcel,outline:ParcelPoint[],yard:boolean,preview:boolean){
+    const layout=quayLayout(p,outline)
+    if(!layout)return
+    const {x,y,w,h}=pathBounds([...layout.walk,
+      {x:layout.anchor.x-120,y:layout.anchor.y-56},{x:layout.anchor.x+120,y:layout.berth.y+14}])
+    const key=`parcel-quay-${this.sys.settings.key}-${p.index}`
+    const texture=this.textures.createCanvas(key,w*2,h*2)
+    if(!texture)return
+    this.entranceTextureKeys.push(key)
+    texture.context.scale(2,2);texture.context.translate(-x,-y)
+    const tile=this.textures.get('parcel-terrain-1-1').getSourceImage() as HTMLImageElement
+    const stone=this.textures.get('parcel-wall-masonry').getSourceImage() as HTMLImageElement
+    paintQuay(texture.context,tile,stone,layout,yard)
+    texture.refresh()
+    this.pieces.push(this.add.image(x,y,key).setOrigin(0).setDisplaySize(w,h).setDepth(-840).setAlpha(preview ? .78 : 1))
+  }
+  drawParcelBuilding(id:BuildingId,p:CityParcel,active:boolean,preview=false){
+    const level=preview?1:this.state.buildings[id],facing=id==='liman'||id==='tersane'?this.state.coastFacing[id]:undefined
     const variant=parcelBuildingName(id,p.index)
     const key=level>0?cityBuildingTextureKey(variant,level,facing):'b_site'
     if(!this.textures.exists(key)){if(level>0)this.ensureBuildingTexture(id,level);return}
@@ -223,6 +299,14 @@ export class ParcelCityScene extends CityScene {
     const outline=cityArtOutline(name,level,size)||[{x:0,y:0},{x:1,y:0},{x:1,y:1},{x:0,y:1}]
     const f=cityBuildingArtFrame(name,p,source.width,source.height,outline,flip,level)
     if(f.width<=0||f.height<=0)return
+    if(level>0&&(id==='tersane'||id==='liman'))this.drawQuay(p,f.polygon,id==='tersane',preview)
+    if(preview){
+      // Render the real first stage, without registering a building, workers or a timer.
+      const ghost=this.add.image(f.x,f.y,key).setDisplaySize(f.width,f.height).setFlipX(flip)
+        .setDepth(p.center.y+1).setAlpha(.84).setData('previewSite',p.index)
+      this.pieces.push(ghost)
+      return true
+    }
     const route=cityEntranceRoute(id,p.index,level,flip,f)
     if(route){
       const tile=this.textures.get('parcel-terrain-1-1').getSourceImage() as HTMLImageElement
@@ -247,7 +331,10 @@ export class ParcelCityScene extends CityScene {
       image.setTint(0xffedce);this.time.delayedCall(110,()=>{if(image.active)image.clearTint()});this.events$.onBuilding(id)
     })
     this.pieces.push(hit)
-    const labelY=Math.max(...f.groundPolygon.map(q=>q.y))+18
+    // Keep names landward of the quay. Ships occupy the seaward edge.
+    const labelY=p.index>=25&&p.index<=27
+      ? Math.min(...f.polygon.map(q=>q.y))-42
+      : Math.max(...f.groundPolygon.map(q=>q.y))+18
     if(this.showLabels||active){
       const label=this.makePaintedLabel(p.center.x,labelY,level,BUILDINGS[id].name,1e6+p.center.y)
       label.setInteractive(new Phaser.Geom.Rectangle(0,-40,label.getData('labelWidth'),80),Phaser.Geom.Rectangle.Contains)
@@ -323,6 +410,16 @@ export class ParcelCityScene extends CityScene {
       ctx.closePath()
       if(fill){ctx.fillStyle=fill;ctx.fill()}
     }
+    // Cover the complete footprint even where the projected face becomes
+    // edge-on. The end return closes the vertical seam at each change of slope.
+    shape(corners,'#796745')
+    const near=a.y>b.y?[a,d]:[b,c]
+    const [u,v]=near
+    const endFace=[u,v,{x:v.x,y:v.y-height},{x:u.x,y:u.y-height}]
+    ctx.save();shape(endFace,'#917752');ctx.clip()
+    for(let y=Math.min(u.y,v.y)-height;y<Math.max(u.y,v.y);y+=20)
+      ctx.drawImage(stone,Math.min(u.x,v.x),y,50,20)
+    shape(endFace,'rgba(58,44,22,.28)');ctx.restore()
     ctx.save()
     ctx.translate(a.x,a.y)
     ctx.transform(dx/length,dy/length,0,1,0,0)
@@ -384,12 +481,29 @@ export class ParcelCityScene extends CityScene {
       shape([nearB,farB,topFar,topB],'#796649')
       shape([topA,topB,topFar,at(u,.52,toothHeight)],'#ccba92')
     }
+    // Break up the ruler-straight contact with the hillside. Seed from the
+    // ground coordinates so grass and scree stay put through wall upgrades.
+    let seed=Math.round(a.x*997+a.y*31)
+    const noise=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296
+    for(let t=10;t<length-9;t+=12+noise()*29){
+      const x=a.x+dx*t/length,y=a.y+dy*t/length+1
+      const tuft=noise()>.36
+      ctx.fillStyle='rgba(47,37,12,.32)'
+      ctx.beginPath();ctx.ellipse(x+2,y+2,9,3,0,0,Math.PI*2);ctx.fill()
+      for(let n=0;n<12;n++){
+        const px=x+noise()*14-7,py=y+noise()*5-2
+        const h=tuft?3+noise()*8:2+noise()*3
+        const lean=noise()*8-4
+        const tone=tuft?['#464720','#717029','#a49842']:['#675038','#907957','#bc9f72']
+        shape([{x:px-2,y:py},{x:px+lean,y:py-h},{x:px+2,y:py}],tone[n%3])
+      }
+    }
     texture.refresh()
     this.wallTap(this.add.image(left,top,key).setOrigin(0).setDisplaySize(width,canvasHeight).setDepth(wallSpanDepth(span)))
   }
   drawParcelWallTower(x:number,y:number,height:number){
     const source=this.textures.get('parcel-wall-tower').getSourceImage() as HTMLImageElement
-    const h=height*1.65
+    const h=height*1.72
     this.pieces.push(this.add.image(x+5,y+4,'parcel-contact-shade').setDisplaySize(h*1.42,h*.58).setDepth(y-1))
     this.wallTap(this.add.image(x,y+4,'parcel-wall-tower').setOrigin(.5,.96)
       .setDisplaySize(h*source.width/source.height,h).setDepth(wallTowerDepth({x,y},CITY_WALL_PLAN.spans)))
@@ -409,6 +523,13 @@ export class ParcelCityScene extends CityScene {
     const visibleTowers=level>0?wallGrowthTowers(stage):[]
     if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.wallReview=JSON.stringify({level,stage:level>0?stage.level:0,towers:visibleTowers.length,gate:north.center})
     if(level>0){
+      // One low ground shadow ties adjacent spans to the hillside.
+      const footing=this.add.graphics().setDepth(-810)
+      for(const w of [32,22]){
+        footing.lineStyle(w,0x382813,w===32 ? .18 : .29)
+        for(const span of spans)footing.lineBetween(span.start.x+4,span.start.y+1,span.end.x+4,span.end.y+1)
+      }
+      this.pieces.push(footing)
       for(const span of spans)this.drawParcelWallSpan(span,stage)
       for(const point of visibleTowers)this.drawParcelWallTower(point.x,point.y,height)
       for(const gate of gates){
@@ -421,7 +542,11 @@ export class ParcelCityScene extends CityScene {
         this.wallTap(this.add.image(gate.center.x,gate.center.y+3,'parcel-wall-gate').setOrigin(.5,.78)
           .setDisplaySize(w,h).setDepth(gate.center.y+7))
       }
-      if(this.showLabels)this.pieces.push(this.makePaintedLabel(north.center.x,north.center.y-height-48,level,BUILDINGS.surlar.name,1e6))
+      if(this.showLabels){
+        const label=this.makePaintedLabel(north.center.x,north.center.y-height-48,level,BUILDINGS.surlar.name,1e6)
+        this.labelOf.set('surlar',label)
+        this.pieces.push(label)
+      }
     }else{
       // Before construction, only the northern foundation is marked; no ghost wall.
       const site=this.add.graphics().setDepth(north.center.y)
@@ -474,6 +599,15 @@ export class ParcelCityScene extends CityScene {
   }}
   update(time:number,delta:number){
     super.update(time,delta)
+    // Phaser refreshes worldView during preRender, after this update.
+    const cam=this.cameras.main
+    const midX=cam.width/2,midY=cam.height/2
+    for(const label of this.labelOf.values()){
+      const width=label.getData('labelWidth')*label.scaleX*cam.zoom
+      const x=(label.x-cam.scrollX-midX)*cam.zoom+midX+width/2
+      const y=(label.y-cam.scrollY-midY)*cam.zoom+midY
+      label.setVisible(parcelLabelFits(x,y,width+4,56*label.scaleY*cam.zoom+4,cam.width,cam.height))
+    }
     this.life?.update(Math.min(delta,100)/1000)
   }
   markReady(){
@@ -481,6 +615,7 @@ export class ParcelCityScene extends CityScene {
     this.game.events.once(Phaser.Core.Events.POST_RENDER,()=>{
       if(!this.built)return
       document.documentElement.dataset.cityReady=String(++this.readyCount)
+      if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.previewSite=String(this.pieces.find(p=>p.getData('previewSite')!=null)?.getData('previewSite')??'')
       document.documentElement.dataset.cityLayer='painted-town-v2'
       if(localStorage.getItem('payitaht-qa')==='1'){const cam=this.cameras.main;document.documentElement.dataset.parcelCamera=JSON.stringify({x:cam.midPoint.x,y:cam.midPoint.y,zoom:cam.zoom})}
       if(localStorage.getItem('payitaht-qa')==='1')document.documentElement.dataset.entranceReview=JSON.stringify(this.entranceReview)

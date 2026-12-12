@@ -30,7 +30,7 @@ async function run(browser,width,level){
    assert.ok([...loads].some(path=>path.endsWith(cityBuildingImage('cami',level))), 'expected city texture')
    // Calibrated in world pixels for the fixed Cami parcel and camera.
    // Hamam has its own progression; changing its silhouette cannot resize Cami.
-   const [min,max]={1:[150,154],5:[180,187],20:[190,235]}[level]
+   const [min,max]={1:[161,163],5:[187,189],20:[194,201]}[level]
    assert.ok(widths.cami>=min && widths.cami<=max, JSON.stringify(widths))
   }
   const move=detail=>page.evaluate(detail=>document.dispatchEvent(new CustomEvent('payitaht-qa-camera',{detail})),detail)

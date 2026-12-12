@@ -13,3 +13,9 @@ export function parcelCityZoom(width:number,height:number,world:{w:number;h:numb
   const headroom=Math.max(1,Math.min(focusY,world.h-focusY))
   return Math.max(cover,width/1800,height/(2*headroom)*1.03)
 }
+
+/** Screen-space bounds relative to the camera, excluding the header and dock. */
+export function parcelLabelFits(cx:number, cy:number, width:number, height:number, viewportWidth:number, viewportHeight:number) {
+  return cx >= width/2 && cx <= viewportWidth-width/2 &&
+    cy >= height/2 && cy <= viewportHeight-height/2
+}

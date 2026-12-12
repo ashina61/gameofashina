@@ -57,7 +57,7 @@ const coastMasonryPins:readonly ParcelPoint[]=[
 ]
 export const coastContactTarget=(p:CityParcel)=>coastMasonryPins[p.index-25]??p.center
 const seaportWidth:Record<string,number>={
- liman:175,'liman-duz':175,tersane:190,'tersane-duz':190,
+ liman:187,'liman-duz':187,tersane:206,'tersane-duz':206,
 }
 export const HARBOUR_SHIP_WIDTH=96
 /** Depart from the saved harbour's seaward edge, clear of its piers. */
@@ -147,9 +147,9 @@ export const barracksRoadClear=buildingRoadClear
 const groundSurveys: Record<string, number[][]> = buildingContacts
 const artFrames = new Map<string, ReturnType<typeof parcelArtFrame> & {groundPolygon:ParcelPoint[]}>()
 
-// The mosque has an asymmetric forecourt and minarets. Search a little
+// Landmark roofs and courtyards are asymmetric. Search a little
 // farther across its own plot before shrinking the entire building.
-const mosqueShifts=[0,8,16,24,32,40,48].flatMap(dy=>[-32,-24,-16,-8,0,8,16,24,32].map(dx=>[dx,dy]))
+const landmarkShifts=Array.from({length:14},(_,i)=>i*4).flatMap(dy=>Array.from({length:17},(_,i)=>[(i-8)*4,dy]))
 // Public counters and upper rooms need room above the surveyed step.
 const counterShifts=[0,8,16,24,32,40,48].flatMap(dy=>[-24,-16,-8,0,8,16,24].map(dx=>[dx,dy]))
 const standardShifts=[-8,0,8,16,24].flatMap(dy=>[-16,-8,0,8,16].map(dx=>[dx,dy]))
@@ -202,7 +202,7 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
  let best=frame(0,target.x,targetY),bestScore=0
  // Prefer the surveyed centre of the bare ground. A small change in the
  // anchor can make an asymmetric roof fit without shrinking the whole house.
- const shifts=isLand?(id==='cami'?mosqueShifts:(id==='kahvehane'||id==='kara_pazar'||id==='tasci'||id==='marangoz'||id==='camci'||(id==='mimar'&&level>=15)||(id==='bagci'&&level>=10)||(id==='ticaret_merkezi'&&level>=10)||(id==='mabet'&&level>=10))?counterShifts:standardShifts):[[0,0]]
+ const shifts=isLand?(['cami','divan'].includes(id)?landmarkShifts:(id==='kahvehane'||id==='kara_pazar'||id==='tasci'||id==='marangoz'||id==='camci'||(id==='mimar'&&level>=15)||(id==='bagci'&&level>=10)||(id==='ticaret_merkezi'&&level>=10)||(id==='mabet'&&level>=10))?counterShifts:standardShifts):[[0,0]]
  for(const [dx,dy] of shifts){
   const x=target.x+dx,y=targetY+dy
   let scale=limit
@@ -212,11 +212,12 @@ export function cityBuildingArtFrame(id:string,p:CityParcel,width:number,height:
    if(support>0)scale=Math.min(scale,room/support)
   }
   let candidate=frame(scale,x,y)
-  if(isLand&&!buildingRoadClear(candidate.polygon)){
+  const clearance=isLand?contact.roadClearance:7
+  if((isLand||dock)&&!buildingRoadClear(candidate.polygon,clearance)){
    let lo=0,hi=scale
    for(let i=0;i<12;i++){
     const mid=(lo+hi)/2
-    if(buildingRoadClear(frame(mid,x,y).polygon))lo=mid
+    if(buildingRoadClear(frame(mid,x,y).polygon,clearance))lo=mid
     else hi=mid
    }
    scale=lo;candidate=frame(scale,x,y)
